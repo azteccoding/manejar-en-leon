@@ -30,7 +30,7 @@ function defineMapa() {
   // Calle 5 de Febrero se abre en Calle Prado (oriente) y Calle Juan Valle (poniente), y en medio arranca la Calzada de los Héroes.
   const MADERO = new Camino('Calle Francisco I. Madero', 'calle', [[50, 350], [49, 362], [36, 384], [14, 402], [2, 414], [0, 424], [0, EXP.z13]]);
   new Camino('Calle 5 de Febrero', 'calle', [[0, EXP.z13], [0, 600]]);
-  // Mapa de Jorge (10-dic): el Templo Expiatorio queda sobre Madero entre Calle Gral. I. Zaragoza (con la Plaza Expiatorio) y Calle 13 de Septiembre;
+  // Mapa de Jorge y OpenStreetMap (10-dic): el Templo Expiatorio da a Madero, entre Calle Gral. I. Zaragoza (con la Plaza Expiatorio al costado) y Calle 13 de Septiembre;
   // Pedro Moreno corre paralela a Madero por el norte real (= oriente del juego) y cierra la manzana.
   new Camino('Calle Gral. I. Zaragoza', 'calle', [[-110, EXP.zZar], [150, EXP.zZar]]);
   new Camino('Calle 13 de Septiembre', 'calle', [[-110, EXP.z13], [150, EXP.z13]]);
@@ -101,8 +101,8 @@ function defineMapa() {
     { n: 'Mercado Aldama', sub: 'Centro de León', x: -100, z: 100, r: 60 },
     { n: 'Catedral Basílica', sub: 'Álvaro Obregón esquina Hidalgo', x: 200, z: -200, r: 60 },
     { n: 'Teatro Manuel Doblado', sub: 'Pedro Moreno esquina Hermanos Aldama', x: 200, z: 0, r: 55 },
-    { n: 'Templo Expiatorio', sub: 'Sagrado Corazón de Jesús · Calle Madero', x: 28, z: 528, r: 62 },
-    { n: 'Plaza Expiatorio', sub: 'Calle Madero y Gral. I. Zaragoza', x: 40, z: 462, r: 40 },
+    { n: 'Templo Expiatorio', sub: 'Sagrado Corazón de Jesús · Calle Madero', x: 40, z: 509, r: 52 },
+    { n: 'Plaza Expiatorio', sub: 'Calle Madero y Gral. I. Zaragoza', x: 44, z: 464, r: 34 },
     { n: 'Arco de la Calzada', sub: 'Arco Triunfal de León (1893)', x: 0, z: 660, r: 60 },
     { n: 'Calzada de los Héroes', sub: 'Paseo de cantera con jacarandas', x: 0, z: 730, r: 60 },
     { n: 'Puente del Amor', sub: 'Calzada de los Héroes sobre el Malecón del Río de los Gómez', x: 0, z: RIO.zCalz, r: 70 },
@@ -239,6 +239,7 @@ const GEO_TINACO = new THREE.CylinderGeometry(.55, .55, 1.1, 6);
 
 function estiloEn(x, z) {
   if (Math.abs(x) < 420 && Math.abs(z) < 420) return 'colonial';
+  if (x > -150 && x < 210 && z > 340 && z < 640) return 'colonial';   // barrio del Expiatorio: casonas bajas, nada que le tape las torres
   if (Math.abs(x) < 120 && z < 990) return R() < .6 ? 'colonial' : 'comercial';
   if (x > 950 && x < 1560 && z > 1010) return 'piel';
   if (x > 4850 && z < 380) return 'casa';   // Héroes de León y alrededores del ovni: puras casas de 1-2 pisos (solo el hospital y la universidad son altos)

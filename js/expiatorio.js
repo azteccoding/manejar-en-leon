@@ -1,13 +1,15 @@
 'use strict';
 // ============================================================
 //  TEMPLO EXPIATORIO DEL SAGRADO CORAZÓN DE JESÚS (la joya del juego, junto con el ovni) y PLAZA EXPIATORIO
-//  Mapa de Jorge (10-dic): el templo está sobre la Calle Madero, entre Calle Gral. I. Zaragoza y Calle 13 de Septiembre.
-//  La fachada principal mira al PONIENTE real, hacia la Plaza Expiatorio (explanada entre Zaragoza y la fachada);
-//  las Criptas quedan atrás/al norte. En el juego (Centro girado: oriente real = +z, norte real = +x) la fachada mira a -z.
+//  Mapa de Jorge y extracto de OpenStreetMap (10-dic): el templo está sobre la Calle Madero, entre Calle Gral. I. Zaragoza y
+//  Calle 13 de Septiembre. Según el contorno real (OSM), el frente ancho de las dos torres da a Madero, la nave corre perpendicular
+//  a Madero hacia el norte y el ábside y las Criptas quedan atrás; la Plaza Expiatorio es la explanada del costado poniente,
+//  entre Zaragoza y el templo. En el juego (Centro girado: oriente real = +z, norte real = +x): fachada hacia -x (Madero),
+//  nave hacia +x, plaza del lado -z. Para girarlo basta cambiar EXP.ang (0 = mira a +z, PI = a -z, -PI/2 = a -x).
 //  Todo el templo va en 2 mallas de cantera (cuerpo + detalle fino, que se apaga de lejos) y 1 de vitrales que brillan de noche.
 //  Con arte templo-expiatorio-frente/-3-4/-perfil/-3-4-atras/-atras se cambia por el impostor de imágenes.
 // ============================================================
-const EXP = { x: 28, z: 494, ang: Math.PI, zZar: 434, z13: 568, largo: 66 };
+const EXP = { x: 11, z: 509, ang: -Math.PI / 2, zZar: 434, z13: 546, largo: 66 };
 
 function ojivaShape(w, h) {   // arco apuntado (ojival) equilátero: ancho w, altura total h
   const sh = new THREE.Shape(), hs = Math.max(.05, h - w * .866);
@@ -234,31 +236,31 @@ function expiatorio() {
   { const p = W(21.2, -30), q = W(-21.2, -30); fachadaArte('templo-expiatorio-perfil', 66, p[0], 0, p[1], ang + Math.PI / 2); fachadaArte('templo-expiatorio-perfil', 66, q[0], 0, q[1], ang - Math.PI / 2, true); }
 }
 
-// ---------- Plaza Expiatorio (explanada frente a la fachada), Criptas del Santuario y vecinos de la Calle Madero ----------
+// ---------- Plaza Expiatorio (explanada al costado poniente del templo), Criptas del Santuario y vecinos de la Calle Madero ----------
 function plazaExpiatorio() {
-  const g = DEC.vc, x0 = 8.2, x1 = 78, z0 = EXP.zZar + 8, z1 = EXP.z - 3.6, cx = EXP.x;
+  const g = DEC.vc, x0 = 8.2, x1 = 80, z0 = EXP.zZar + 8, z1 = EXP.z - 22, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
   const CAN = col3('#bdb7ab'), CAN2 = col3('#8f887b'), OSC = col3('#6f695e'), HIE = col3('#23262a'), MADE = col3('#6b4a2b'), VER = col3('#4f7f3a');
-  reserva(x0 - .5, z0 - .5, x1 + .5, z1 + 4);
-  // piso: adoquín de cantera gris (textura que se repite) y, encima, cenefas que marcan el eje hacia la portada mayor
+  reserva(x0 - .5, z0 - .5, x1 + .5, z1 + 1.5);
+  // piso: adoquín de cantera gris (textura que se repite) y, encima, cenefas en retícula
   const tp = new THREE.CanvasTexture(lienzo(256, 256, (x, w, h) => {
     x.fillStyle = '#8f897d'; x.fillRect(0, 0, w, h); const r = rng(331);
     for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { const v = 168 + Math.floor(r() * 34); x.fillStyle = `rgb(${v},${v - 5},${v - 16})`; x.fillRect(i * 64 + 2 + (j % 2 ? 32 : 0) - (j % 2 && i === 3 ? 256 : 0), j * 64 + 2, 60, 60); if (j % 2 && i === 3) x.fillRect(226, j * 64 + 2, 30, 60), x.fillRect(0, j * 64 + 2, 30, 60); }
     ruido(x, w, h, 900, ['rgba(90,80,70,.07)', 'rgba(255,255,255,.07)'], 1, 3);
   }));
   tp.wrapS = tp.wrapT = THREE.RepeatWrapping; tp.anisotropy = LIG ? 1 : 4;
-  const piso = new Geo(); piso.quad([x0, .2, z1 + 3.6], [x1, .2, z1 + 3.6], [x1, .2, z0], [x0, .2, z0], [0, 0, (x1 - x0) / 5, 0, (x1 - x0) / 5, (z1 + 3.6 - z0) / 5, 0, (z1 + 3.6 - z0) / 5]);
+  const zp = z1 + 8;   // el piso entra hasta el muro del templo
+  const piso = new Geo(); piso.quad([x0, .2, zp], [x1, .2, zp], [x1, .2, z0], [x0, .2, z0], [0, 0, (x1 - x0) / 5, 0, (x1 - x0) / 5, (zp - z0) / 5, 0, (zp - z0) / 5]);
   const mp = piso.malla(new THREE.MeshLambertMaterial({ map: tp, color: 0xc9c4ba }), 'plaza-expiatorio'); scene.add(mp); LOSAS.push(mp);
   const banda = (a, b, c, d, col, y = .235) => DEC.vc2.quad([a, y, d], [c, y, d], [c, y, b], [a, y, b], undefined, col);
-  banda(x0, z0, x1, z0 + 1.2, CAN2); banda(x0, z1 + 2.2, x1, z1 + 3.4, CAN2); banda(x0, z0, x0 + 1.2, z1 + 3.4, CAN2); banda(x1 - 1.2, z0, x1, z1 + 3.4, CAN2);   // cenefa perimetral
-  banda(cx - 4.5, z0 + 1.2, cx - 3.9, z1 + 2.2, OSC); banda(cx + 3.9, z0 + 1.2, cx + 4.5, z1 + 2.2, OSC);                                                       // eje procesional
-  for (let zz = z0 + 9; zz < z1 - 2; zz += 9) banda(x0 + 1.2, zz, x1 - 1.2, zz + .5, CAN2);
-  for (const xx of [cx - 11.5, cx + 11.5]) banda(xx - .3, z1 - 16, xx + .3, z1 + 2.2, CAN2);                                                                     // ejes de las torres
+  banda(x0, z0, x1, z0 + 1.2, CAN2); banda(x0, z1 - .2, x1, z1 + 1, CAN2); banda(x0, z0, x0 + 1.2, z1 + 1, CAN2); banda(x1 - 1.2, z0, x1, z1 + 1, CAN2);   // cenefa perimetral
+  for (let zz = z0 + 10; zz < z1 - 4; zz += 11) banda(x0 + 1.2, zz, x1 - 1.2, zz + .5, CAN2);
+  for (let xx = x0 + 13; xx < x1 - 6; xx += 14.2) banda(xx, z0 + 1.2, xx + .5, z1 - .2, CAN2);
   // rosa de los vientos de cantera al centro de la plaza
-  { const rz = (z0 + z1) / 2 - 2; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, b = a + Math.PI / 8, R1 = k % 2 ? 3.4 : 6, q = (aa, rr) => [cx + Math.sin(aa) * rr, .25, rz + Math.cos(aa) * rr]; DEC.vc2.quad([cx, .25, rz], q(a - Math.PI / 8, 1.5), q(a, R1), q(b, 1.5), undefined, k % 2 ? CAN2 : OSC); } }
-  // guarnición hacia las calles (con pasos libres) y escalinata del atrio
-  for (const [gx, gz, w, d] of [[(x0 + x1) / 2 + 12, z0 - .25, x1 - x0 - 24, .5], [x1 + .25, (z0 + z1) / 2, .5, z1 - z0]]) { g.caja(gx, 0, gz, w, .45, d, 0, CAN2); colAgrega({ x: gx, z: gz, hx: w / 2, hz: d / 2, a: 0 }); }
-  g.caja(cx, .2, z1 + .8, 38, .16, 5.6, 0, CAN);
-  // faroles de hierro de dos brazos, bancas de cantera y madera, jardineras con laureles
+  for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, R1 = k % 2 ? 3.6 : 6.4, q = (aa, rr) => [cx + Math.sin(aa) * rr, .25, cz + Math.cos(aa) * rr]; DEC.vc2.quad([cx, .25, cz], q(a - Math.PI / 8, 1.6), q(a, R1), q(a + Math.PI / 8, 1.6), undefined, k % 2 ? CAN2 : OSC); }
+  // guarnición hacia Zaragoza (con paso libre en la esquina de Madero) y atrio frente a las portadas, sobre Madero
+  { const gx = cx + 12, w = x1 - x0 - 24; g.caja(gx, 0, z0 - .25, w, .45, .5, 0, CAN2); colAgrega({ x: gx, z: z0 - .25, hx: w / 2, hz: .25, a: 0 }); }
+  g.caja(9.4, 0, EXP.z, 3.6, .22, 38, 0, CAN);
+  // faroles de hierro de dos brazos, bancas de cantera y madera, jardineras con laureles y jacarandas
   const farol = (fx, fz) => {
     g.caja(fx, .2, fz, .5, .5, .5, 0, CAN2); g.caja(fx, .7, fz, .16, 4.3, .16, 0, HIE); g.caja(fx, 4.4, fz, 1.7, .1, .1, 0, HIE);
     for (const q of [-.8, .8]) { g.agregaGeom(GEO_FAROL, mat4(fx + q, 4.15, fz, 0, .8, .9, .8), col3('#fff3cf')); g.caja(fx + q, 4.45, fz, .34, .1, .34, 0, HIE); }
@@ -266,22 +268,21 @@ function plazaExpiatorio() {
   };
   const banca = (bx, bz, a) => { g.caja(bx, .2, bz, 2.4, .42, .7, a, CAN2); g.caja(bx, .62, bz, 2.5, .08, .78, a, MADE); g.caja(bx - Math.sin(a) * .34, .7, bz - Math.cos(a) * .34, 2.5, .5, .08, a, MADE); colAgrega({ x: bx, z: bz, hx: 1.25, hz: .4, a }); };
   const jardinera = (jx, jz, col = '#3f6e2c', forma = 1) => { g.caja(jx, .2, jz, 3.2, .5, 3.2, 0, CAN2); g.caja(jx, .2, jz, 2.7, .56, 2.7, 0, VER); ARBOLES.push([jx, jz, 6.5, 2.7, col, forma]); colAgrega({ x: jx, z: jz, hx: 1.6, hz: 1.6, a: 0 }); };
-  for (const zz of [z0 + 5, z0 + 19, z0 + 33]) { farol(cx - 7.5, zz + 4); farol(cx + 7.5, zz + 4); }
-  for (const xx of [cx + 22, cx + 36]) for (const zz of [z0 + 9, z0 + 27]) farol(xx, zz);
-  for (let k = 0; k < 5; k++) { const zz = z0 + 6 + k * 9.4; jardinera(x1 - 4, zz); if (k < 4) banca(x1 - 8, zz + 4.7, Math.PI / 2 + Math.PI); }   // costado norte: laureles y bancas mirando al templo
-  for (let k = 0; k < 4; k++) { const xx = cx + 18 + k * 9; jardinera(xx, z0 + 4, '#8e6bc7', 0); }
-  for (const zz of [z0 + 14, z0 + 23, z0 + 32]) { banca(cx - 9.5, zz, Math.PI / 2); banca(cx + 9.5, zz, -Math.PI / 2); }
-  for (const xx of [cx + 26, cx + 36, cx + 46]) banca(xx, z1 - 3, 0);
-  // jardín al norte del templo (entre la plaza y las criptas)
-  reserva(50, z1 + 3.6, x1 + .5, 536); DEC.vc2.quad([50, .08, 535], [x1, .08, 535], [x1, .08, z1 + 3.6], [50, .08, z1 + 3.6], undefined, col3('#5f8f3e'));
-  for (const [tx, tz, h] of [[56, 503, 9], [68, 500, 8], [74, 512, 9], [58, 518, 8], [70, 526, 9], [54, 530, 7]]) ARBOLES.push([tx, tz, h, 3.2, tz % 2 ? '#4f8a3a' : '#8e6bc7', 0]);
+  for (const fx of [17, 33, 55, 71]) for (const fz of [z0 + 9, z1 - 6]) farol(fx, fz);
+  for (const jx of [38, 47, 56, 65, 74]) jardinera(jx, z0 + 4, '#8e6bc7', 0);
+  for (const jz of [z0 + 13, z0 + 23, z0 + 33]) jardinera(x1 - 4, jz);
+  for (const bx of [24, 36, 52, 64]) { banca(bx, cz + 9, 0); banca(bx, z0 + 9, 0); }                       // bancas mirando al templo
   // placas con el nombre (se leen desde la Calle Madero y desde la plaza)
-  placaHito('TEMPLO EXPIATORIO', 11.2, z1 - 9, Math.PI / 2, 8);
-  placaHito('PLAZA EXPIATORIO', cx - 10, z0 + 2.6, 0, 8);
-  HITOS.push({ n: 'Plaza Expiatorio', x: cx + 14, z: (z0 + z1) / 2, h: 10, ico: '♣', col: '#2d8a5a' });
-  // ---- Criptas del Santuario Expiatorio: pabellón de acceso atrás/al norte del templo ----
-  { const F = marco(62, 538, Math.PI), C = col3('#dedad1'), C2 = col3('#c6c1b5'), T = col3('#5b626e'), O = col3('#1d1a20');
-    F.reserva(-9, -15, 9, 3); F.col(0, -6, 7, 6);
+  placaHito('TEMPLO EXPIATORIO', 10.6, z1 - 4.6, Math.PI / 2, 8);
+  placaHito('PLAZA EXPIATORIO', 18, z0 + 2.6, 0, 8);
+  HITOS.push({ n: 'Plaza Expiatorio', x: cx, z: cz, h: 10, ico: '♣', col: '#2d8a5a' });
+  // ---- jardín atrás del templo (norte real) con el pabellón de acceso a las Criptas del Santuario Expiatorio, y franja verde del costado oriente ----
+  reserva(x1 + .5, z0 - .5, 101, EXP.z13 - 7.6); reserva(x0 - .5, EXP.z + 21, x1 + .5, EXP.z13 - 7.6);
+  DEC.vc2.quad([x1, .08, EXP.z13 - 8], [100, .08, EXP.z13 - 8], [100, .08, z0], [x1, .08, z0], undefined, col3('#5f8f3e'));
+  DEC.vc2.quad([x0, .08, EXP.z13 - 8], [x1, .08, EXP.z13 - 8], [x1, .08, EXP.z + 21.4], [x0, .08, EXP.z + 21.4], undefined, col3('#5f8f3e'));
+  for (const [tx, tz, h] of [[86, 450, 9], [95, 462, 8], [86, 476, 9], [95, 490, 8], [86, 528, 9], [95, 520, 8], [20, 534, 7], [38, 534, 8], [56, 534, 7], [72, 534, 8]]) ARBOLES.push([tx, tz, h, 3.2, tx % 3 ? '#4f8a3a' : '#8e6bc7', 0]);
+  { const F = marco(90, 501, Math.PI), C = col3('#dedad1'), C2 = col3('#c6c1b5'), T = col3('#5b626e'), O = col3('#1d1a20');
+    F.col(0, -6, 7, 6);
     F.caja(0, 0, -6, 13, 7.5, 12, C); F.caja(0, 7.5, -6, 13.6, .5, 12.6, C2); F.caja(0, 0, -6, 13.4, 1, 12.4, C2);
     const gb = new THREE.Shape(); gb.moveTo(-6.8, 0); gb.lineTo(6.8, 0); gb.lineTo(0, 5.4); gb.closePath();
     F.geo(new THREE.ExtrudeGeometry(gb, { depth: 12.4, bevelEnabled: false }), 0, 8, -12.2, T);
@@ -291,10 +292,11 @@ function plazaExpiatorio() {
     for (const sx of [-1, 1]) { F.geo(new THREE.ExtrudeGeometry(ojivaShape(1.5, 4.2), { depth: .2, bevelEnabled: false, curveSegments: 3 }), sx * 4.3, 1.6, .02, col3('#3d4f7a')); F.caja(sx * 6.6, 0, .1, 1.1, 9, 1.1, C2); F.geo(new THREE.ConeGeometry(.85, 2.6, 4), sx * 6.6, 10.3, .1, C2, Math.PI / 4); F.luz(sx * 2.6, 3.2, .8); }
     cruz(F, 0, 13.4, -.1, .7, '#d8b45a');
     F.placa('CRIPTAS DEL SANTUARIO EXPIATORIO', 9.4, .9, 0, 7.05, .28, { fondo: '#c6c1b5', color: '#3a3430', borde: false, fuente: 'Georgia, serif' });
-    HITOS.push({ n: 'Criptas del Expiatorio', x: 62, z: 544, h: 16, ico: '†', col: '#77738f' }); }
-  // ---- vecinos del mapa: Casa de los Nacimientos y Restaurant Bar Jaibol (enfrente, cruzando Madero) y StarLight Café (esquina de Zaragoza) ----
-  const local = (lx, lz, w, d, h, ang, txt, o) => { reserva(lx - (ang ? d : w) / 2 - .5, lz - (ang ? w : d) / 2 - .5, lx + (ang ? d : w) / 2 + .5, lz + (ang ? w : d) / 2 + .5); edificio(lx, lz, w, d, h, ang, 'colonial'); return txt && o; };
-  local(-19.6, 522, 18, 22, 8.5, Math.PI / 2); letrero('CASA DE LOS NACIMIENTOS', 11, 1.1, -8.45, 6.4, 522, Math.PI / 2, { fondo: '#5a2d6b', color: '#f6e7c8', fuente: 'Georgia, serif' }, false);
-  local(-18.6, 470, 18, 20, 7.5, Math.PI / 2); letrero('RESTAURANT BAR JAIBOL · PARRILLA', 12, 1.1, -8.45, 5.6, 470, Math.PI / 2, { fondo: '#7a2318', color: '#ffe9c2' }, false);
+    DEC.vc2.quad([84, .1, 501], [96, .1, 501], [96, .1, 488], [84, .1, 488], undefined, CAN);   // andador de la plaza al pabellón
+    HITOS.push({ n: 'Criptas del Expiatorio', x: 90, z: 507, h: 16, ico: '†', col: '#77738f' }); }
+  // ---- vecinos del mapa: Restaurant Bar Jaibol y Casa de los Nacimientos (enfrente, cruzando Madero) y StarLight Café (esquina de Zaragoza) ----
+  const local = (lx, lz, w, d, h, ang) => { reserva(lx - (ang ? d : w) / 2 - .5, lz - (ang ? w : d) / 2 - .5, lx + (ang ? d : w) / 2 + .5, lz + (ang ? w : d) / 2 + .5); edificio(lx, lz, w, d, h, ang, 'colonial'); };
+  local(-19.6, 497, 18, 22, 8.5, Math.PI / 2); letrero('CASA DE LOS NACIMIENTOS', 11, 1.1, -8.45, 6.4, 497, Math.PI / 2, { fondo: '#5a2d6b', color: '#f6e7c8', fuente: 'Georgia, serif' }, false);
+  local(-18.6, 462, 18, 20, 7.5, Math.PI / 2); letrero('RESTAURANT BAR JAIBOL · PARRILLA', 12, 1.1, -8.45, 5.6, 462, Math.PI / 2, { fondo: '#7a2318', color: '#ffe9c2' }, false);
   local(32, EXP.zZar - 16.6, 22, 16, 8, 0); letrero('STARLIGHT CAFÉ · CENTRO EXPIATORIO', 12, 1.1, 32, 5.8, EXP.zZar - 8.45, 0, { fondo: '#2a2018', color: '#f2c14e' }, false);
 }
