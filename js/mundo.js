@@ -931,23 +931,53 @@ function plazaQuijote(q) {
     g.caja(p[0], 0, p[1], 2.4, .5, 2.4, q.ang, col3(CANTERA2)); ARBOLES.push([p[0], p[1], 7, 2.7, '#4f8a3a', 0]); colAgrega({ x: p[0], z: p[1], r: 1.3 }); }
   for (const [u, v, a] of [[.5, .35, 0], [.5, .75, 0], [.15, .55, Math.PI / 2], [.85, .55, Math.PI / 2]]) { const p = W(f0 + lf * u, r0 - sg * lr * v);
     g.caja(p[0], 0, p[1], 2.2, .45, .6, q.ang + a, col3(CANTERA)); colAgrega({ x: p[0], z: p[1], hx: 1.1, hz: .3, a: q.ang + a }); }
-  // Don Quijote en la esquina: pedestal de cantera y jinete de bronce flaco sobre Rocinante, lanza en alto
+  // Don Quijote en la esquina (foto de Jorge): figura DE PIE, alta y flaca, bronce con pátina verde, gorguera, barba de candado, jubón,
+  // calzas abombadas, piernas largas, capa recogida en el brazo izquierdo y la mano derecha sobre el muslo; pedestal de cantera clara
   const E = W(f0 + 3.2, r0 - sg * 3.2), aQ = q.ang + Math.PI + sg * Math.PI / 4;   // mira hacia el cruce
   conMarco(E[0], E[1], aQ, () => {
-    const Bz = col3(BRONCE), Bz2 = col3('#6e5a3c'), CA = col3('#d8c3a5');
-    g.caja(0, 0, 0, 3.2, .4, 3.2, 0, col3(CANTERA2)); g.caja(0, .4, 0, 2.6, 2.2, 2.6, 0, CA); g.caja(0, 2.6, 0, 3, .3, 3, 0, col3(CANTERA2));
-    letrero('DON QUIJOTE\nDE LA MANCHA', 2.2, .8, 0, 1.2, 1.32, 0, { fondo: '#d8c3a5', color: '#4a3026', borde: false, fuente: 'Georgia, serif' }, false);
-    const y = 2.9;
-    g.caja(0, y + 1.2, 0, .55, .6, 1.9, 0, Bz);                                             // cuerpo de Rocinante (flaco)
-    for (const [x, z] of [[-.18, .75], [.18, .75], [-.18, -.75], [.18, -.75]]) g.caja(x, y, z, .12, 1.25, .12, 0, Bz);   // patas
-    g.caja(0, y + 1.55, 1.05, .25, .9, .3, 0, Bz, null); g.caja(0, y + 2.25, 1.35, .22, .25, .6, 0, Bz);   // cuello y cabeza
-    g.caja(0, y + .9, -1.05, .08, .7, .08, 0, Bz);                                           // cola
-    g.caja(0, y + 1.8, -.05, .4, 1, .3, 0, Bz2); g.caja(0, y + 2.85, 0, .22, .3, .25, 0, Bz2);   // jinete: torso y cabeza
-    g.caja(0, y + 3.15, 0, .34, .08, .34, 0, Bz);                                            // bacía/yelmo de Mambrino
-    for (const s of [-1, 1]) g.caja(s * .3, y + 1.05, .15, .1, .9, .12, 0, Bz2);             // piernas largas
-    g.caja(-.45, y + 2.2, .2, .08, .08, .08, 0, Bz2); g.caja(-.45, y + 1.4, .9, .06, 3.6, .06, 0, Bz, null);   // lanza en alto
-    g.caja(.42, y + 1.7, .1, .08, .8, .6, 0, Bz2);                                           // escudo
-    colAgrega({ x: 0, z: 0, hx: 1.6, hz: 1.6, a: 0 });
+    const V = col3('#8fb9a3'), V2 = col3('#6e9884'), V3 = col3('#acd0bb'), CA = col3('#e2d6c5'), CA2 = col3('#cbbca7');
+    // pedestal: zócalo, dado con tablero rehundido, cornisa
+    g.caja(0, 0, 0, 1.7, .3, 1.7, 0, CA2); g.caja(0, .3, 0, 1.45, .18, 1.45, 0, CA); g.caja(0, .48, 0, 1.2, 1.25, 1.2, 0, CA);
+    for (const [x, z, a] of [[0, .6, 0], [0, -.6, 0], [.6, 0, Math.PI / 2], [-.6, 0, Math.PI / 2]]) { g.caja(x, .7, z, .8, .85, .04, a, CA2); g.caja(x * 1.02, .76, z * 1.02, .66, .73, .03, a, CA); }
+    g.caja(0, 1.73, 0, 1.42, .14, 1.42, 0, CA); g.caja(0, 1.87, 0, 1.55, .13, 1.55, 0, CA2);
+    letrero('DON QUIJOTE', .62, .2, 0, 1.12, .64, 0, { fondo: '#e2d6c5', color: '#4a3026', borde: false, fuente: 'Georgia, serif' }, false);
+    const Y = 2.0, M = new THREE.Matrix4(), up = new THREE.Vector3(0, 1, 0);
+    const pon = (geo, x, y, z, col, ry = 0, sx = 1, sy = 1, sz = 1, rx = 0, rz = 0) => g.agregaGeom(geo, mat4(x, Y + y, z, ry, sx, sy, sz, rx, rz), col);
+    const seg = (a, b, r0, r1, col, n = 8) => {   // cilindro de a a b (miembros del cuerpo)
+      const va = new THREE.Vector3(a[0], Y + a[1], a[2]), vb = new THREE.Vector3(b[0], Y + b[1], b[2]), d = vb.clone().sub(va), L = d.length();
+      M.compose(va.clone().add(vb).multiplyScalar(.5), new THREE.Quaternion().setFromUnitVectors(up, d.normalize()), new THREE.Vector3(1, 1, 1));
+      g.agregaGeom(new THREE.CylinderGeometry(r1, r0, L, n), M.clone(), col);
+    };
+    const S = (r, w = 8, h = 6) => new THREE.SphereGeometry(r, w, h);
+    pon(new THREE.CylinderGeometry(.42, .42, .05, 14), 0, .025, 0, V2);                                   // plinto de bronce
+    for (const s of [-1, 1]) {
+      pon(S(.09), s * .14, .09, .1, V, 0, 1, .7, 1.9);                                                    // zapatos
+      seg([s * .14, .12, .02], [s * .14, .62, 0], .065, .075, V);                                         // espinillas
+      pon(S(.085), s * .14, .64, .01, V3);                                                                // rodillas
+      seg([s * .14, .66, 0], [s * .15, 1.12, 0], .08, .1, V);                                             // muslos
+      pon(S(.06), s * .14, .17, .02, V2, 0, 1.2, .5, 1.2);                                                // tobillo / polaina
+    }
+    pon(S(.3, 10, 8), 0, 1.22, 0, V, 0, 1.15, .72, .85);                                                  // calzas abombadas
+    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; pon(new THREE.BoxGeometry(.04, .3, .04), Math.sin(a) * .31, 1.22, Math.cos(a) * .24, V2, a); }   // cuchilladas de las calzas
+    seg([0, 1.36, 0], [0, 1.98, 0], .23, .2, V, 12);                                                       // jubón
+    pon(new THREE.CylinderGeometry(.245, .245, .07, 12), 0, 1.42, 0, V2, 0, 1, 1, .85);                   // cinturón
+    for (let k = 0; k < 5; k++) pon(S(.025, 5, 4), 0, 1.5 + k * .1, .2, V3);                              // botonadura
+    pon(new THREE.CylinderGeometry(.25, .22, .1, 16), 0, 2.03, 0, V3); pon(new THREE.TorusGeometry(.2, .055, 6, 18), 0, 2.03, 0, V3, 0, 1, 1, 1, Math.PI / 2);   // gorguera
+    for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2; pon(S(.045, 5, 4), Math.sin(a) * .24, 2.03, Math.cos(a) * .24, V); }
+    seg([0, 2.06, 0], [0, 2.14, .01], .06, .06, V);                                                       // cuello
+    pon(S(.12, 10, 8), 0, 2.27, .01, V, 0, .92, 1.12, 1);                                                 // cabeza alargada
+    pon(new THREE.ConeGeometry(.075, .2, 8), 0, 2.1, .08, V2, 0, 1, 1, 1, Math.PI);                       // barba de candado
+    pon(S(.03, 5, 4), 0, 2.26, .12, V3); for (const s of [-1, 1]) pon(new THREE.BoxGeometry(.09, .02, .03), s * .05, 2.2, .11, V2, 0, 1, 1, 1, 0, s * -.3);   // nariz y bigote
+    pon(S(.125, 10, 6), 0, 2.33, -.01, V2, 0, 1, .55, 1);                                                 // pelo
+    // brazos: hombros abullonados; derecho colgando con la mano en el muslo; izquierdo doblado sosteniendo la capa
+    for (const s of [-1, 1]) pon(S(.1), s * .26, 1.92, 0, V3, 0, 1, .9, 1);
+    seg([.27, 1.9, 0], [.31, 1.52, .02], .065, .075, V); seg([.31, 1.52, .02], [.27, 1.18, .08], .055, .065, V); pon(S(.06), .27, 1.12, .1, V3, 0, .8, 1.2, .8);
+    seg([-.27, 1.9, 0], [-.3, 1.56, .02], .065, .075, V); seg([-.3, 1.56, .02], [-.1, 1.42, .16], .055, .065, V); pon(S(.06), -.06, 1.42, .17, V3);
+    // capa: cae del brazo izquierdo y cruza el frente a la cintura (pliegues)
+    for (let k = 0; k < 5; k++) pon(new THREE.CylinderGeometry(.05, .07, .75, 6), -.32 + k * .045, 1.08, .12 - k * .05, V2, 0, 1, 1, 1, .08, .05 * (k - 2));
+    pon(new THREE.CylinderGeometry(.27, .27, .16, 12, 1, true, -Math.PI * .45, Math.PI * .7), -.02, 1.43, 0, V2, 0, 1, 1, 1.05);
+    pon(S(.14, 8, 6), -.3, 1.4, .12, V2, 0, 1, 1.1, .8);
+    colAgrega({ x: 0, z: 0, hx: .85, hz: .85, a: 0 });
     HITOS.push({ n: 'Don Quijote · placita del Teatro Doblado', x: 0, z: 0, h: 8, ico: 'Q', col: '#5b4a32' });
   });
 }
