@@ -568,7 +568,7 @@ function centro() {
   // Catedral: sobre Álvaro Obregón, pasando la esquina de Hidalgo, del lado norte (fachada a Obregón)
   { const q = frenteA(calle('Calle Álvaro Obregón'), U.catedral.c, 24, 12); catedralBasilica(q.x, q.z, q.ang); }
   // Teatro Manuel Doblado: Pedro Moreno esquina Hermanos Aldama, del lado sur (fachada a Pedro Moreno)
-  { const q = frenteA(calle('Calle Pedro Moreno'), U.teatroDoblado.c, 14.5, 22); teatroDoblado(q.x, q.z, q.ang); }
+  { const q = frenteA(calle('Calle Pedro Moreno'), U.teatroDoblado.c, 17.5, 22); teatroDoblado(q.x, q.z, q.ang); }
   // Mercado Aldama: al poniente del Centro, junto a Belisario Domínguez (la entrada da a la calle)
   { const q = frenteA(calle('Calle Belisario Domínguez'), U.mercadoAldama.c, 53); conMarco(q.x, q.z, q.ang + Math.PI, () => { reserva(-45, -45, 45, 45); mercadoAldama(0, 0); }); }
   // Templo Expiatorio y su plaza: sobre la Calle Madero, entre Zaragoza y 13 de Septiembre (js/expiatorio.js); marco local sobre Madero

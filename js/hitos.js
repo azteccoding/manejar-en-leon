@@ -124,36 +124,101 @@ function catedralBasilica(x, z, ang) {
   F.plano('catedral-basilica-frente', 36, 0, .9);
 }
 
-// ---------- Teatro Manuel Doblado (Pedro Moreno esq. Hermanos Aldama): neoclásico de cantera rosa, pórtico de arcos y columnas ----------
+// ---------- Teatro Manuel Doblado (Pedro Moreno esq. Hermanos Aldama): neoclásico de cantera ocre (fotos reales): PÓRTICO COLOSAL de cuatro
+//            columnas corintias sobre pedestales altos entre dos machones almohadillados, entablamento con "TEATRO DOBLADO" y frontón triangular;
+//            al fondo del pórtico tres puertas de arco con reja y arriba tres ventanas de arco con balcón; alas y costados almohadillados
+//            (bandas horizontales) con ventanales de arco y balcones de hierro; cornisa con dentículos. ----------
 function teatroDoblado(x, z, ang) {
-  const F = marco(x, z, ang), C = col3('#dcbba8'), C2 = col3('#b98f7c'), C3 = col3('#ecd6c8'), O = col3('#3a2c26'), MAD = col3('#5a3b22');
-  F.reserva(-32, -46, 32, 7);
-  F.col(0, -20, 28, 20); F.col(0, 2.5, 13, 2.8);
+  const F = marco(x, z, ang);
+  const C = col3('#c9a27a'), C2 = col3('#b38b63'), C3 = col3('#dcbb93'), J = col3('#a37e58'), O = col3('#2a211c'), HI = col3('#1f1f1f'), VID = col3('#5b6a70'), MAD = col3('#7a4a24'), TECHO = col3('#e6dccb');
+  const W = 40, D = 46, H = 16.2, PW = 11.4, PD = 6.6;   // cuerpo: ancho, fondo, alto; pórtico: medio ancho y fondo
+  F.reserva(-W / 2 - 3, -D - 2, W / 2 + 3, PD + 3);
+  F.col(0, -D / 2, W / 2, D / 2); for (const s of [-1, 1]) F.col(s * (PW - .9), PD / 2, 1.4, PD / 2);
   HITOS.push({ n: 'Teatro Manuel Doblado', x, z, h: 36, ico: '♪', col: '#9b4d6a' });
-  for (const lx of [-20, -8, 8, 20]) F.luz(lx, 8, 3); F.luz(0, 23, 2);
-  { const p = F.P(-24, 5.2); placaHito('TEATRO MANUEL DOBLADO', p[0], p[1], ang, 9); }
+  for (const lx of [-6.3, -2.1, 2.1, 6.3]) F.luz(lx, 3.6, PD + .4); F.luz(0, 15, 3); for (const s of [-1, 1]) F.luz(s * 16, 9, .8);
+  { const p = F.P(-W / 2 + 2, PD + 2.6); placaHito('TEATRO MANUEL DOBLADO', p[0], p[1], ang, 9); }
   if (impostor('teatro-manuel-doblado', 30, x, 0, z, ang, { perfilNec: true })) return;
-  F.caja(0, 0, -20, 56, 17, 40, C); F.caja(0, 17, -20, 57.2, .9, 41.2, C2);
-  F.caja(0, 17.9, -22, 40, 7, 30, C); F.caja(0, 24.9, -22, 41, .7, 31, C2);                         // caja de la sala y tramoya
-  F.caja(0, 8.2, .05, 56.4, .7, .5, C2);                                                             // cornisa intermedia
-  for (let k = -6; k <= 6; k++) F.caja(k * 4.4, 17.9, -.4, .5, 1.3, .5, C3); F.caja(0, 19.2, -.4, 56, .3, .7, C2);   // balaustrada
-  for (const s of [-1, 1]) for (const lx of [17, 22.5]) {                                            // alas: ventanas con marco y balcón
-    F.caja(s * lx, 10, .02, 2.2, 4.6, .2, O); F.caja(s * lx, 14.7, .1, 3, .4, .4, C2); F.caja(s * lx, 9.4, .3, 3, .3, .8, C2);
-    F.geo(geoArco(2.4, 5.2, .2), s * lx, .2, .02, MAD);
+  const CIL = (r0, r1, h, n = 14) => new THREE.CylinderGeometry(r0, r1, h, n);
+  // cuerpo principal y caja del escenario
+  F.caja(0, 0, -D / 2, W, H, D, C);
+  F.caja(0, H + 1.4, -D * .62, W * .66, 8.5, D * .5, C); F.caja(0, H + 9.9, -D * .62, W * .66 + .8, .6, D * .5 + .8, C2);
+  F.caja(0, H + 1.4, -D * .62, W * .66 + .5, .5, D * .5 + .5, C2);
+  // almohadillado: bandas (juntas) horizontales en el frente de las alas y en los dos costados
+  for (let y = .9; y < H - 1.2; y += .72) {
+    for (const s of [-1, 1]) { F.caja(s * (PW + 4.3), y, .03, W / 2 - PW - .2, .1, .08, J); F.caja(s * (W / 2 + .03), y, -D / 2, .08, .1, D, J); }
+    F.caja(0, y, -D - .03, W, .1, .08, J);
   }
-  for (const s of [-1, 1]) { F.caja(s * 27.4, 0, .1, 1.4, 17, .5, C2); F.caja(s * 13.6, 0, .1, 1.2, 17, .5, C2); }   // pilastras
-  // pórtico central: cinco arcos abajo, columnas pareadas arriba, entablamento y frontón
-  F.caja(0, 0, 2.6, 26, 8.2, 4.6, C); F.caja(0, 8.2, 2.6, 27, .8, 5.4, C2);
-  for (let k = -2; k <= 2; k++) F.geo(geoArco(3.3, 6.6, 4.9), k * 5, .2, .2, O);
-  for (let k = -3; k <= 3; k++) { const lx = k * 4.1; F.geo(new THREE.CylinderGeometry(.42, .5, 9, 8), lx, 13.5, 4.3, C3); F.caja(lx, 9, 4.3, 1.1, .5, 1.1, C2); }
-  F.caja(0, 9, 1.2, 25, 9, 2, C); for (let k = -2; k <= 2; k++) F.caja(k * 5, 10.4, 2.22, 2, 5.4, .1, O);
-  F.caja(0, 18, 2.8, 27, 1.5, 5, C2);
-  const fr = new THREE.Shape(); fr.moveTo(-13.5, 0); fr.lineTo(13.5, 0); fr.lineTo(0, 5); fr.closePath();
-  F.geo(new THREE.ExtrudeGeometry(fr, { depth: 4.6, bevelEnabled: false }), 0, 19.5, .5, C);
-  F.caja(0, 0, 5.6, 27, .25, 1.6, C2); F.caja(0, 0, 6.4, 27, .12, 1, C2);                          // escalones
-  F.placa('TEATRO MANUEL DOBLADO', 20, 1.3, 0, 18.75, 5.36, { fondo: '#b98f7c', color: '#fff4e6', borde: false, fuente: 'Georgia, serif' });
-  for (const s of [-1, 1]) { F.geo(new THREE.CylinderGeometry(.07, .09, 7, 5), s * 12.5, 23.5, 2.6, col3('#ccc')); }
-  F.plano('teatro-manuel-doblado-frente', 56, 0, 5.5);
+  F.caja(0, 0, -D / 2, W + .5, .9, D + .5, C2); F.caja(0, 0, .2, W + .5, .9, .6, C2);   // zócalo
+  F.caja(0, 7.6, -D / 2, W + .4, .45, D + .4, C2);                                     // cornisa de entrepiso (impostas)
+  // cornisa alta con dentículos alrededor
+  F.caja(0, H, -D / 2, W + 1.4, .55, D + 1.4, C2); F.caja(0, H + .55, -D / 2, W + 2, .6, D + 2, C3); F.caja(0, H + 1.15, -D / 2, W + 1.6, .25, D + 1.6, C2);
+  for (let lx = -W / 2 - .5; lx <= W / 2 + .5; lx += .7) F.caja(lx, H - .32, .55, .3, .32, .3, C3);
+  for (const s of [-1, 1]) for (let lz = -D; lz <= 0; lz += .7) F.caja(s * (W / 2 + .55), H - .32, lz, .3, .32, .3, C3);
+  // ventanal de arco con balcón de hierro (arriba) y puerta o ventana de arco (abajo); u = 1 frente, u = −1/+1 en costados (da)
+  const vano = (lx, lz, da = 0) => {
+    F.geo(geoArco(2.5, 4.6, .12), lx, 9.2, lz, VID, da); F.geo(geoArco(3.1, 5, .1), lx, 8.95, lz - .02, C3, da);
+    const P = F.P(lx, lz), g = DEC.vc, c = Math.cos(ang + da), sn = Math.sin(ang + da), Q = (a, b) => [P[0] + a * c + b * sn, P[1] - a * sn + b * c];
+    { const q = Q(0, .55); g.caja(q[0], 8.85, q[1], 3.4, .22, 1.1, ang + da, C2); }                                  // losa del balcón
+    { const q = Q(0, 1.05); g.caja(q[0], 9.07, q[1], 3.3, 1.05, .05, ang + da, HI); }                                 // barandal de hierro
+    for (const e of [-1.6, 1.6]) { const q = Q(e, .55); g.caja(q[0], 9.07, q[1], .05, 1.05, 1, ang + da, HI); }
+    F.geo(geoArco(2.3, 5, .12), lx, .9, lz, MAD, da); F.geo(geoArco(2.9, 5.4, .1), lx, .75, lz - .02, C3, da);
+    for (let k = -2; k <= 2; k++) { const q = Q(k * .42, .13); g.caja(q[0], 2.4, q[1], .03, 1.5, .02, ang + da, col3('#c79a3a')); }   // herrajes de la puerta
+  };
+  for (const s of [-1, 1]) { vano(s * 15.6, .05); F.caja(s * (W / 2 - .7), .9, .2, 1.6, H - .9, .4, C3); F.caja(s * (PW + .9 + 1.6), .9, .2, 1.2, H - .9, .3, C3);
+    F.caja(s * (W / 2 - .7), H - 1.3, .3, 2, 1.1, .55, C2); }
+  for (const s of [-1, 1]) for (let lz = -5.5; lz > -D + 3; lz -= 7.4) vano(s * (W / 2 + .05), lz, s * Math.PI / 2);
+  // ---- pórtico ----
+  F.caja(0, 0, PD / 2 + .4, PW * 2 + 3.6, .5, PD + 2, C2); F.caja(0, 0, PD + 1.6, PW * 2 + 3.6, .25, 1.4, C2); F.caja(0, 0, PD + 2.3, PW * 2 + 3.6, .12, 1, C2);   // escalinata
+  F.caja(0, .5, PD / 2, PW * 2, .04, PD, col3('#b9a58c'));                                                            // piso del pórtico
+  // fondo del pórtico: tres puertas de arco con reja, tres ventanas de arco con balcón, pilastras, cornisa intermedia
+  for (const lx of [-5.6, 0, 5.6]) {
+    F.geo(geoArco(2.8, 5.2, .1), lx, .55, .05, O); F.geo(geoArco(3.6, 5.7, .08), lx, .5, .02, C3);
+    for (let k = -3; k <= 3; k++) F.caja(lx + k * .36, .55, .17, .05, 4.6, .05, HI);                                 // reja de hierro forjado
+    F.caja(lx, 3.6, .17, 2.8, .06, .06, HI);
+    F.geo(geoArco(2.4, 4.4, .1), lx, 8.6, .05, VID); F.geo(geoArco(3, 4.8, .08), lx, 8.4, .02, C3);
+    F.caja(lx, 8.3, .55, 3.2, .2, 1, C2); F.caja(lx, 8.5, 1.02, 3.1, 1, .05, HI);
+  }
+  for (const lx of [-8.4, -2.8, 2.8, 8.4]) F.caja(lx, .5, .2, .9, 15.5, .35, C3);
+  F.caja(0, 7.5, .3, PW * 2, .45, .6, C2);
+  for (const s of [-1, 1]) { F.caja(s * PW, .5, PD / 2, .3, 15.5, PD, C); for (let y = 1.2; y < 15.5; y += .72) F.caja(s * (PW - .17), y, PD / 2, .06, .1, PD, J); }
+  // techo artesonado del pórtico (molduras curvas como en la foto: aquí casetones)
+  F.caja(0, 16.1, PD / 2, PW * 2 + 2.6, .5, PD + .4, TECHO);
+  for (const lx of [-6.3, -2.1, 2.1, 6.3]) F.caja(lx, 15.75, PD / 2, .5, .4, PD, C3);
+  F.caja(0, 15.75, PD * .5, PW * 2, .4, .5, C3);
+  // machones almohadillados en las esquinas del pórtico, con pilastra corintia al frente
+  for (const s of [-1, 1]) {
+    const mx = s * (PW + .1); F.caja(mx, .5, PD / 2 + .1, 2.6, 16.1, PD + .2, C);
+    for (let y = 1.2; y < 15.6; y += .72) { F.caja(mx, y, PD + .22, 2.62, .1, .06, J); F.caja(mx + s * 1.31, y, PD / 2 + .1, .06, .1, PD + .2, J); }
+    F.caja(mx, .5, PD + .3, 1.5, 2.9, .25, C3); F.caja(mx, 3.4, PD + .35, 1.2, 11.6, .25, C3);
+    F.geo(CIL(.95, .65, 1.4, 4), mx, 15.5, PD + .3, C3, Math.PI / 4, 1, 1, .4);
+  }
+  // cuatro columnas corintias colosales sobre pedestales
+  for (const lx of [-6.3, -2.1, 2.1, 6.3]) {
+    const lz = PD - .3;
+    F.caja(lx, .5, lz, 2, .5, 2, C2); F.caja(lx, 1, lz, 1.7, 2.3, 1.7, C); F.caja(lx, 3.3, lz, 2, .4, 2, C2);          // pedestal
+    F.geo(CIL(.78, .8, .35, 16), lx, 3.87, lz, C3); F.geo(CIL(.68, .74, .3, 16), lx, 4.2, lz, C3);                    // basa
+    F.geo(CIL(.56, .64, 10.6, 16), lx, 9.65, lz, C);                                                                    // fuste con éntasis
+    for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; F.caja(lx + Math.sin(a) * .58, 4.4, lz + Math.cos(a) * .58, .07, 10.4, .07, C2, a); }   // estrías
+    F.geo(CIL(.82, .58, 1.3, 12), lx, 15.6, lz, C3);                                                                    // capitel: campana
+    for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; F.geo(new THREE.ConeGeometry(.22, .8, 4), lx + Math.sin(a) * .66, 15.3, lz + Math.cos(a) * .66, C2, a, 1, 1, 1, .35); }   // hojas de acanto
+    for (const [dx, dz] of [[-.7, -.7], [.7, -.7], [-.7, .7], [.7, .7]]) F.geo(new THREE.SphereGeometry(.2, 6, 4), lx + dx, 16.05, lz + dz, C3);   // volutas
+    F.caja(lx, 16.25, lz, 1.9, .3, 1.9, C2);                                                                          // ábaco
+  }
+  // entablamento: arquitrabe, friso con el nombre, cornisa con dentículos
+  const EY = 16.55, EW = PW * 2 + 2.9;
+  F.caja(0, EY, PD / 2 + .2, EW, .9, PD + .8, C3); F.caja(0, EY + .9, PD / 2 + .2, EW, 1.3, PD + .6, C);
+  F.caja(0, EY + 2.2, PD / 2 + .3, EW + .8, .35, PD + 1.2, C2); F.caja(0, EY + 2.55, PD / 2 + .35, EW + 1.2, .45, PD + 1.4, C3);
+  for (let lx = -EW / 2; lx <= EW / 2; lx += .55) F.caja(lx, EY + 1.95, PD + .62, .25, .25, .25, C3);
+  F.placa('TEATRO  DOBLADO', 16, 1.2, 0, EY + 1.55, PD + .52, { fondo: '#c9a27a', color: '#6a4a2e', borde: false, fuente: 'Georgia, serif' });
+  // frontón triangular: tímpano liso, cornisas inclinadas moldurada
+  const FY = EY + 3, FH = 5.2, FW = EW + .6;
+  const fr = new THREE.Shape(); fr.moveTo(-FW / 2, 0); fr.lineTo(FW / 2, 0); fr.lineTo(0, FH); fr.closePath();
+  F.geo(new THREE.ExtrudeGeometry(fr, { depth: PD + D * .35, bevelEnabled: false }), 0, FY, PD + .9 - PD - D * .35, C);
+  const fr2 = new THREE.Shape(); fr2.moveTo(-FW / 2 - .9, -.2); fr2.lineTo(FW / 2 + .9, -.2); fr2.lineTo(0, FH + .7); fr2.closePath();
+  const hole = new THREE.Path(); hole.moveTo(-FW / 2 + 1.4, .45); hole.lineTo(FW / 2 - 1.4, .45); hole.lineTo(0, FH - .75); hole.closePath(); fr2.holes.push(hole);
+  F.geo(new THREE.ExtrudeGeometry(fr2, { depth: .7, bevelEnabled: false }), 0, FY, PD + .55, C3);
+  F.geo(new THREE.ExtrudeGeometry(fr2, { depth: .25, bevelEnabled: false }), 0, FY + .35, PD + 1.25, C2, 0, .985, .97, 1);
+  F.plano('teatro-manuel-doblado-frente', 30, 0, PD + 2.6);
 }
 
 // ---------- Mercado Aldama (hierro y vidrio) ----------
