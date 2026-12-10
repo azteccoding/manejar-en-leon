@@ -110,7 +110,7 @@ function leeEntrada() {
   if (k('KeyA') || k('ArrowLeft')) giro = -1;
   if (k('KeyD') || k('ArrowRight')) giro = 1;
   if (k('KeyQ')) mx = -1; if (k('KeyE')) mx = 1;
-  // L3: acelerador fijo (se suelta con freno, freno de mano o L3 otra vez)
+  // L3: acelerador fijo (se suelta con freno, freno de mano o L3/R3 otra vez)
   if (TRANS.crucero > 0) { if (freno > .1 || b(1) || k('Space')) { TRANS.crucero = 0; aviso('Acelerador libre'); } else acel = Math.max(acel, TRANS.crucero); }
   ENT.acel = acel; ENT.freno = freno; ENT.reversa = reversa; ENT.giro = giro; ENT.mx = mx; ENT.my = my;
   ENT.mano = b(1) || k('Space'); { const ant = ENT.claxon; ENT.claxon = b(2) || k('KeyH'); if (ENT.claxon && !ant && enJuego && !pausa && traficoOn) respondePitazo(); } ENT.atras = (my > .85 || k('KeyB')) && !pausa;
@@ -128,7 +128,7 @@ function leeEntrada() {
       if (nuevo(0)) { if (b(4)) { TRANS.pideR = true; TRANS.lbUsado = true; } else alternaVolante(); } // LB + A = meter/sacar reversa; A sola = volante
       if (b(4)) TRANS.lbAbajo = true; else if (TRANS.lbAbajo) { TRANS.lbAbajo = false; if (!TRANS.lbUsado) alternaLuces(); TRANS.lbUsado = false; } // LB solo (al soltarlo) = luces
       if (nuevo(10)) alternaCrucero();
-      if (nuevo(11)) recoloca();
+      if (nuevo(11)) alternaCrucero();   // R3 = lo mismo que L3 (Jorge 10-dic); volver al camino solo con R en el teclado
       if (nuevo(8)) toggleMapa();
       // cruceta: ↑ ↓ cambios (sube / baja), ← → zoom del minimapa
       // cruceta ↑↓ = palanca: R ⇄ N ⇄ D (manual: R ⇄ N ⇄ 1ª ⇄ 2ª …). Abajo desde N mete la reversa.
@@ -153,11 +153,11 @@ const GUIA = [
   ['Luces', 'LB', 'L'],
   ['Freno de mano', 'B', 'Espacio'],
   ['Claxon', 'X', 'H'],
-  ['Acelerador fijo', 'L3 (presionar stick izq.)', 'K'],
+  ['Acelerador fijo', 'L3 o R3 (presionar un stick)', 'K'],
   ['Volante suave / rápido', 'A', 'T'],
   ['Cambiar cámara', 'Y', 'C'],
   ['Mirar alrededor (abajo = atrás)', 'Stick derecho', 'Q / E · B atrás'],
-  ['Volver al camino', 'R3 (presionar stick der.)', 'R'],
+  ['Volver al camino', '—', 'R'],
   ['Mapa grande', 'View', 'M'],
   ['Zoom del minimapa', 'Cruceta ← →', '+ / −'],
   ['Menú de pausa (con esta guía)', 'Start (Menu ☰)', 'F10 · P · Esc'],
@@ -180,7 +180,7 @@ function teclaUna(c) {
 }
 function alternaCrucero() {
   if (TRANS.crucero > 0) { TRANS.crucero = 0; aviso('Acelerador libre'); return; }
-  TRANS.crucero = Math.max(.15, ENT.acelCruda || 0); aviso('Acelerador fijo al ' + Math.round(TRANS.crucero * 100) + '% (L3 o freno para soltarlo)');
+  TRANS.crucero = Math.max(.15, ENT.acelCruda || 0); aviso('Acelerador fijo al ' + Math.round(TRANS.crucero * 100) + '% (L3, R3 o freno para soltarlo)');
 }
 function alternaVolante() { volanteSuave = !volanteSuave; localStorage.setItem('leon-volante', volanteSuave ? 'suave' : 'rapido'); aviso('Volante: ' + (volanteSuave ? 'suave' : 'rápido')); }
 function subeCambio() {
