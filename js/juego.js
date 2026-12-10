@@ -471,7 +471,7 @@ function minimapa() {
   x.translate(W / 2, W / 2); x.rotate(-JUG.h); x.scale(s / MAPA.esc, s / MAPA.esc);
   const [px, pz] = MAPA.P(JUG.x, JUG.z); x.translate(-px, -pz);
   x.drawImage(MAPA.base, 0, 0);
-  if (traficoOn) { x.fillStyle = '#ff6b6b'; for (const v of TRAF) { if (Math.abs(v.x - JUG.x) > 400 || Math.abs(v.z - JUG.z) > 400) continue; const [a, b] = MAPA.P(v.x, v.z); x.fillRect(a - 1, b - 1, 2.4, 2.4); } }
+  if (traficoOn) { x.fillStyle = '#ff6b6b'; for (const v of TRAF) { if (v.activo === false || Math.abs(v.x - JUG.x) > 400 || Math.abs(v.z - JUG.z) > 400) continue; const [a, b] = MAPA.P(v.x, v.z); x.fillRect(a - 1, b - 1, 2.4, 2.4); } }
   x.restore();
   x.font = 'bold 10px Arial'; x.textAlign = 'center'; x.lineWidth = 3; x.strokeStyle = 'rgba(0,0,0,.8)'; x.fillStyle = '#fff';
   const cs = Math.cos(-JUG.h), sn = Math.sin(-JUG.h);

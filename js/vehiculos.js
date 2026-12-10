@@ -158,9 +158,9 @@ function creaTrafico() {
   const pick = () => { let t = R() * total; for (const l of normales) { t -= l.c.L; if (t <= 0) return l; } return normales[0]; };
   const nuevo = (tipo, carril, s, extra = {}) => {
     const o = TIPOS[tipo];
-    const g = tipo === 'optibus' ? mallaOptibus() : mallaVehiculo(tipo, elige(o.colores));
+    const col = tipo === 'optibus' ? null : elige(o.colores), g = tipo === 'optibus' ? mallaOptibus() : mallaVehiculo(tipo, col);
     scene.add(g);
-    const v = { tipo, g, carril, s, v: carril.c.vmax * .6, vmax: carril.c.vmax * entre(.8, 1.08) * (tipo === 'narco' ? 1.15 : tipo === 'camion' ? .8 : 1), largo: tipo === 'optibus' ? 18.5 : o.L, ancho: o.W, espera: 0, golpe: 0, x: 0, z: 0, y: 0, hx: 1, hz: 0, ...extra };
+    const v = { tipo, g, col, carril, s, v: carril.c.vmax * .6, vmax: carril.c.vmax * entre(.8, 1.08) * (tipo === 'narco' ? 1.15 : tipo === 'camion' ? .8 : 1), largo: tipo === 'optibus' ? 18.5 : o.L, ancho: o.W, espera: 0, golpe: 0, x: 0, z: 0, y: 0, hx: 1, hz: 0, ...extra };
     carril.coches.push(v); TRAF.push(v); return v;
   };
   for (let k = 0; k < N; k++) {
@@ -190,13 +190,15 @@ function creaTrafico() {
       if (Math.min(ini, fin) < 5 || Math.max(ini, fin) > l.c.L - 5) continue; cand.push({ l, a: Math.min(ini, fin), b: Math.max(ini, fin), cab: fin }); } }
   const E = cand.length ? (LIG ? 70 : 150) : 0;
   for (let k = 0; k < E; k++) { const z = cand[k % cand.length]; const v = nuevo(tipoAlAzar(), z.l, entre(z.a, z.b)); v.pico = z; v.vmax *= .7; desactivaPico(v); PICO.extras.push(v); }
+  // estacionamiento de Altacia: sus autos también son autos del tráfico (js/estacionamiento.js)
+  creaLote();
   // sombras redondas (una sola malla instanciada)
   const tx = new THREE.CanvasTexture(lienzo(64, 64, (x) => { const g = x.createRadialGradient(32, 32, 4, 32, 32, 32); g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }));
   SOMBRAS.mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false }), TRAF.length + 1);
   SOMBRAS.mesh.frustumCulled = false; scene.add(SOMBRAS.mesh);
   aplicaTraficoVisible();
 }
-function aplicaTraficoVisible() { for (const v of TRAF) v.g.visible = traficoOn && v.activo !== false; }
+function aplicaTraficoVisible() { for (const v of TRAF) v.g.visible = traficoOn && v.activo !== false; for (const k in EST.inst) EST.inst[k].visible = traficoOn; }
 // ---- hora pico: cuántos autos extra según la hora del reloj del juego ----
 const PICO = { extras: [], t: 0 };
 function trapecio(h, a, b, c, d) { return h <= a || h >= d ? 0 : h < b ? (h - a) / (b - a) : h <= c ? 1 : (d - h) / (d - c); }
@@ -223,6 +225,8 @@ function actualizaPico(dt) {
 const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v3 = new THREE.Vector3(), _s3 = new THREE.Vector3(), _yUp = new THREE.Vector3(0, 1, 0);
 function progreso(v) { return v.s * v.carril.dir; }
 function respawn(v) {
+  if (v.esLote || v.lot) { loteRespawn(v); return; }
+  if (v.vaLot) { if (v.vaLot.res === v) v.vaLot.res = null; v.vaLot = null; v.vmax = v.vmax0 || v.vmax; }
   if (v.pico) { const i = v.carril.coches.indexOf(v); if (i >= 0) v.carril.coches.splice(i, 1); v.activo = false; v.g.visible = false; if (!activaPico(v)) desactivaPico(v); return; }
   for (let k = 0; k < 6; k++) {
     const l = v.tipo === 'optibus' || v.fijo ? v.carril : (v.tipo === 'camion' ? v.carril : elige(CARRILES.filter(q => !q.bus)));
@@ -245,6 +249,7 @@ function actualizaTrafico(dt, t) {
     const arr = l.coches;
     for (let k = 0; k < arr.length; k++) {
       const v = arr[k], dir = l.dir, c = l.c;
+      if (v.lot) continue;   // está entrando o saliendo del estacionamiento de Altacia: lo mueve actualizaLote
       let objetivo = v.vmax;
       // auto de enfrente
       const sig = arr[k + 1];
@@ -312,6 +317,7 @@ function actualizaTrafico(dt, t) {
       }
     }
   }
+  ns = actualizaLote(dt, ns);
   // sombra del jugador
   _q.setFromAxisAngle(_yUp, Math.atan2(-JUG.fz, JUG.fx)); _m4.compose(_v3.set(JUG.x, JUG.yPiso + .04, JUG.z), _q, _s3.set(5.2, 1, 2.9));
   SOMBRAS.mesh.setMatrixAt(ns++, _m4);
@@ -326,7 +332,7 @@ function respondePitazo() {
   let mejor = null, md = 30;
   const fx = Math.sin(JUG.h), fz = -Math.cos(JUG.h);
   for (const v of TRAF) {
-    if (v.volc || v.tipo === 'optibus' || Math.abs(v.y - JUG.y) > 2.5) continue;
+    if (v.volc || v.tipo === 'optibus' || v.lot || v.activo === false || Math.abs(v.y - JUG.y) > 2.5) continue;
     const dx = v.x - JUG.x, dz = v.z - JUG.z, d = Math.hypot(dx, dz); if (d > md) continue;
     const delante = (dx * fx + dz * fz) > 0 && v.v < 3;                 // el que te estorba enfrente, parado
     if (!(v.teEstorbo || delante)) continue;

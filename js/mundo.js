@@ -935,7 +935,23 @@ function lopezMateos() {
       letrero('liverpool', 28, 5, 232, 16, 3.2, 0, { fondo: '#ffffff', color: '#e10098', borde: false, fuente: 'Arial, sans-serif' }, false);
       colAgrega({ x: 212, z: -70, hx: 40, hz: 65, a: 0 });
       // estacionamiento enorme entre el centro comercial y López Mateos: filas de cajones con camellones y arbolitos
-      for (let z = 40; z < 182; z += 24) { estacionamiento(-250, z, 250, z + 16); if (z + 20 < 182) { g.caja(0, 0, z + 20, 480, .25, 3, 0, col3('#b9b4a6')); for (let x = -230; x <= 230; x += 46) ARBOLES.push([x, z + 20, 4.5, 2, '#5f9a45', 0]); } }
+      LOTE.m = { x: q.x, z: q.z, ang: q.ang };
+      for (let z = 40; z < 182; z += 24) { estacionamiento(-250, z, 250, z + 16, LOTE); if (z + 20 < 182) { g.caja(0, 0, z + 20, 480, .25, 3, 0, col3('#b9b4a6')); for (let x = -230; x <= 230; x += 46) ARBOLES.push([x, z + 20, 4.5, 2, '#5f9a45', 0]); } }
+      // acceso poniente con casetas y PLUMAS (Jorge 10-dic): carril de entrada (x≈-252.6) y de salida (x≈-259.4) entre el estacionamiento y López Mateos;
+      // las plumas se mueven en js/estacionamiento.js (una para entrar y otra para salir, auto por auto)
+      { const p = new Geo(); p.quad([-262.5, .035, 199], [-249.6, .035, 199], [-249.6, .035, 34], [-262.5, .035, 34], [0, 0, 1.6, 0, 1.6, 20.6, 0, 20.6]); scene.add(p.malla(matPiso('asf'), 'acceso-altacia'));
+        const AM = col3('#f2c230'), BLc = col3('#ffffff'), CAS = col3('#e9e6df'), VIDc = col3('#5d7f8c');
+        g.caja(-256, 0, 184, 1.5, .18, 11, 0, AM);                                                     // isla con guarnición amarilla
+        g.caja(-256, .18, 182.6, 1.3, 2.3, 2.2, 0, CAS); g.caja(-256, 2.48, 182.6, 1.9, .16, 2.8, 0, BL);   // caseta
+        for (const sx of [-1, 1]) g.caja(-256 + sx * .66, 1.1, 182.6, .04, .9, 1.6, 0, VIDc);
+        g.caja(-255.05, .18, 185, .42, 1.05, .42, 0, AM); g.caja(-256.95, .18, 185, .42, 1.05, .42, 0, AM);   // gabinetes de las plumas
+        g.caja(-255.05, .18, 186.2, .3, 1.2, .3, 0, col3('#3a3d40')); g.caja(-256.95, .18, 183.8, .3, 1.2, .3, 0, col3('#3a3d40'));   // boleteras
+        g.caja(-252.6, 0, 188.4, 4.4, .02, .3, 0, BLc); g.caja(-259.4, 0, 181.6, 4.4, .02, .3, 0, BLc);   // líneas de alto
+        for (let k = 0; k < 6; k++) g.caja(-252.6, 0, 160 - k * 22, .5, .02, 3, 0, BLc);   // flechas simples del carril
+        colAgrega({ x: -256, z: 184, hx: .8, hz: 5.5, a: 0 });
+        letrero('ENTRADA', 3.6, .9, -252.6, 3.6, 189.6, 0, { fondo: '#1f6f3a', color: '#ffffff' }, false);
+        letrero('SALIDA', 3.6, .9, -259.4, 3.6, 189.6, 0, { fondo: '#9b1c1c', color: '#ffffff' }, false);
+        for (const x of [-254.4, -250.8, -261.2, -257.6]) g.caja(x, 0, 189.6, .15, 3.2, .15, 0, GR); }
       // tótem junto al boulevard
       g.caja(150, 0, 186, 5, 16, 2, 0, BL); letrero('ALTACIA', 4.6, 2.2, 150, 12, 187.1, 0, { fondo: '#ffffff', color: '#9a5a36', borde: false, fuente: 'Georgia, serif' }, false);
       colAgrega({ x: 150, z: 186, hx: 2.6, hz: 1.2, a: 0 });
@@ -1066,10 +1082,13 @@ function autoEstacionado(g, x, z, a, col) {
   const q = P(0, -.2); g.caja(q[0], 1.02, q[1], 1.56, .55, 2.2, a, V); g.caja(q[0], 1.57, q[1], 1.6, .08, 2.0, a, C);
   for (const [lx, lz] of [[-.82, 1.35], [.82, 1.35], [-.82, -1.35], [.82, -1.35]]) { const w = P(lx, lz); g.caja(w[0], 0, w[1], .26, .62, .62, a, N); }
 }
-function estacionamiento(x0, z0, x1, z1) {
+function estacionamiento(x0, z0, x1, z1, lote = null) {   // lote (Altacia): los autos no se dibujan aquí, se anotan para que sean autos de verdad (js/estacionamiento.js)
   const p = new Geo(); p.quad([x0, .03, z1], [x1, .03, z1], [x1, .03, z0], [x0, .03, z0], [0, 0, (x1 - x0) / 8, 0, (x1 - x0) / 8, (z1 - z0) / 8, 0, (z1 - z0) / 8]);
   scene.add(p.malla(matPiso('asf'), 'estac'));
-  for (let x = x0 + 3; x < x1 - 3; x += 3) { if (R() < .45) continue; const z = R() < .5 ? z0 + 3 : z1 - 3; if (z1 - z0 < 10) continue; autoEstacionado(DEC.vc, x, z, 0, elige(['#c0392b', '#ecf0f1', '#2c3e50', '#7f8c8d', '#2980b9', '#bdc3c7', '#111'])); colAgrega({ x, z, hx: .9, hz: 2.1, a: 0 }); }
+  if (lote) lote.filas.push({ x0, x1, z0, z1 });
+  for (let x = x0 + 3; x < x1 - 3; x += 3) { if (R() < .45) continue; const z = R() < .5 ? z0 + 3 : z1 - 3; if (z1 - z0 < 10) continue; const col = elige(['#c0392b', '#ecf0f1', '#2c3e50', '#7f8c8d', '#2980b9', '#bdc3c7', '#111']);
+    if (lote) { lote.autos.push({ x, z, col }); continue; }
+    autoEstacionado(DEC.vc, x, z, 0, col); colAgrega({ x, z, hx: .9, hz: 2.1, a: 0 }); }
 }
 function estadio(x, z, f = 1, o = {}) {   // f = -1: el frente (estacionamiento y placa) mira al norte; o.alBoulevard: sin estacionamiento, y el letrero y la placa en la cabecera +x (la que da al boulevard)
   if (o.alBoulevard) reserva(x - 122, z - 96, x + 152, z + 96);
