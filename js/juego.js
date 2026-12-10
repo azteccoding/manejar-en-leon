@@ -285,8 +285,10 @@ function fisica(dt) {
   // dirección
   const gObj = Math.sign(ENT.giro) * Math.pow(Math.abs(ENT.giro), 1.6);   // curva: el centro del stick es más fino
   // Volante (Jorge 9-dic): el "rápido" es el suave de antes; el suave nuevo es ~55 % menos (a vuelta de rueda en parado sigue dando bien la vuelta)
-  JUG.steer += clamp(gObj - JUG.steer, -1, 1) * Math.min(1, dt * (volanteSuave ? 1.1 : 2.2));
-  const vel = Math.abs(vF), maxAng = lerp(.5, .06, clamp(vel / 60, 0, 1)) * (volanteSuave ? lerp(.6, .34, clamp(vel / 15, 0, 1)) : .75);
+  // Jorge (10-dic): en el Bugatti, a menos de 15 km/h el volante gira 30 % más rápido (también en modo suave)
+  const lento = AUTO_ID === 'bugatti' ? lerp(1.3, 1, clamp((Math.abs(vF) * 3.6 - 12) / 3, 0, 1)) : 1;
+  JUG.steer += clamp(gObj - JUG.steer, -1, 1) * Math.min(1, dt * (volanteSuave ? 1.1 : 2.2) * lento);
+  const vel = Math.abs(vF), maxAng = lerp(.5, .06, clamp(vel / 60, 0, 1)) * (volanteSuave ? lerp(.6, .34, clamp(vel / 15, 0, 1)) : .75) * lento;
   const ang = JUG.steer * maxAng;
   let objetivo = vF * Math.tan(ang) / 2.7;
   if (ENT.mano && vel > 6) objetivo *= 1.7;

@@ -75,7 +75,7 @@ function textoHora() { const h = Math.floor(CICLO.hora) % 24, mi = Math.floor((C
 const _c = new THREE.Color();
 function actualizaNoche(dt, corre) {
   if (corre) CICLO.hora = (CICLO.hora + dt / 60) % 24;   // 1 minuto real = 1 hora
-  const h = CICLO.hora, el = Math.sin((h - 6) / 12 * Math.PI);     // altura del sol (-1..1): sale a las 6, se mete a las 18
+  const h = CICLO.hora, el = Math.sin((h - 5.6) / 13 * Math.PI);  // altura del sol (-1..1): sale a las 5:36 y se mete a las 18:36 (Jorge: un poquito más de día)
   const dia = clamp((el + .08) / .32, 0, 1), tarde = clamp(1 - Math.abs(el - .04) / .2, 0, 1);
   CICLO.dia = dia;
   // cielo, niebla y luz
@@ -83,7 +83,7 @@ function actualizaNoche(dt, corre) {
   scene.background.copy(_c); scene.fog.color.copy(_c);
   for (const o of window.__cieloObjs) o.material.color.setRGB(.13 + .87 * dia, .15 + .85 * dia, .24 + .76 * dia).lerp(_c.clone().multiplyScalar(1.6), tarde * .35);
   if (NOCHE.hemi) NOCHE.hemi.intensity = .16 + .62 * dia;
-  const az = (h - 6) / 12 * Math.PI;
+  const az = (h - 5.6) / 13 * Math.PI;
   sol.position.set(-Math.cos(az), Math.max(.05, el), .35); sol.intensity = .78 * Math.max(0, el) ** .6 * dia;
   sol.color.setRGB(1, .82 + .12 * dia - tarde * .15, .62 + .25 * dia - tarde * .2);
   for (const o of IMPOSTORES) o.m.material.color.setScalar(.22 + .73 * dia);

@@ -175,17 +175,49 @@ function creaTrafico() {
   for (let k = 0; k < (LIG ? 4 : 8); k++) { const l = elige(derechos); nuevo('camion', l, entre(20, l.c.L - 20), { paradaCada: 420 }); }
   // Optibús en el carril confinado
   for (const l of CARRILES.filter(l => l.bus)) for (let k = 0; k < (LIG ? 2 : 3); k++) nuevo('optibus', l, l.c.L * (k + .3) / (LIG ? 2 : 3), { vmax: 15 });
+  // ---- HORA PICO (Jorge 10-dic): autos extra que solo salen a ciertas horas y se amontonan antes de algunos entronques ----
+  const hot = LIG ? [[0, 1000], [VQ.x, 995], [5380, 420]] : [[0, 1000], [VQ.x, 995], [3900, 1020], [5380, 420], [0, 600]];   // Calzada×LM, Vasco×LM, (Juan Alonso×LM), Milenio×Aeropuerto, (Arco)
+  const cand = [];
+  for (const l of CARRILES) { if (l.bus || l.c.tipo === 'rampa' || l.c.cerrado) continue;
+    for (const [hx, hz] of hot) { let bi = -1, bd = 1e9; for (let i = 0; i < l.c.n; i++) { const d = Math.hypot(l.c.X[i] - hx, l.c.Z[i] - hz); if (d < bd) { bd = d; bi = i; } }
+      if (bd > 30) continue; const sh = l.c.S[bi], ini = sh - l.dir * 260, fin = sh - l.dir * 25;     // tramo ANTES del entronque, en el sentido del carril
+      if (Math.min(ini, fin) < 5 || Math.max(ini, fin) > l.c.L - 5) continue; cand.push({ l, a: Math.min(ini, fin), b: Math.max(ini, fin), cab: fin }); } }
+  const E = cand.length ? (LIG ? 70 : 150) : 0;
+  for (let k = 0; k < E; k++) { const z = cand[k % cand.length]; const v = nuevo(tipoAlAzar(), z.l, entre(z.a, z.b)); v.pico = z; v.vmax *= .7; desactivaPico(v); PICO.extras.push(v); }
   // sombras redondas (una sola malla instanciada)
   const tx = new THREE.CanvasTexture(lienzo(64, 64, (x) => { const g = x.createRadialGradient(32, 32, 4, 32, 32, 32); g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }));
   SOMBRAS.mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false }), TRAF.length + 1);
   SOMBRAS.mesh.frustumCulled = false; scene.add(SOMBRAS.mesh);
   aplicaTraficoVisible();
 }
-function aplicaTraficoVisible() { for (const v of TRAF) v.g.visible = traficoOn; }
+function aplicaTraficoVisible() { for (const v of TRAF) v.g.visible = traficoOn && v.activo !== false; }
+// ---- hora pico: cuántos autos extra según la hora del reloj del juego ----
+const PICO = { extras: [], t: 0 };
+function trapecio(h, a, b, c, d) { return h <= a || h >= d ? 0 : h < b ? (h - a) / (b - a) : h <= c ? 1 : (d - h) / (d - c); }
+function factorPico(h) { return Math.max(trapecio(h, 6.33, 6.67, 8, 8.33), .55 * trapecio(h, 13.75, 14, 15, 15.25), .8 * trapecio(h, 17.75, 18, 19.5, 19.75)); }
+function desactivaPico(v) { v.activo = false; v.g.visible = false; v.x = v.z = 1e7; v.y = -100; const i = v.carril.coches.indexOf(v); if (i >= 0) v.carril.coches.splice(i, 1); }
+function activaPico(v) {
+  const z = v.pico, l = z.l;
+  for (let q = 0; q < 34; q++) { const s = z.cab - l.dir * q * 7.6; if (s < z.a || s > z.b) break;   // se forman en fila desde el entronque hacia atrás
+    if (l.coches.some(c => Math.abs(c.s - s) < 7)) continue;
+    const p = l.c.en(s, l.off, {}); if (Math.hypot(p.x - JUG.x, p.z - JUG.z) < 60) continue;
+    v.carril = l; v.s = s; v.v = 0; v.activo = true; l.coches.push(v); return true; }
+  return false;
+}
+function actualizaPico(dt) {
+  if (!PICO.extras.length || (PICO.t -= dt) > 0) return; PICO.t = .5;
+  const meta = Math.round(PICO.extras.length * factorPico(CICLO.hora));
+  let act = PICO.extras.filter(v => v.activo).length;
+  for (const v of PICO.extras) {
+    if (act < meta && !v.activo) { if (activaPico(v)) act++; }
+    else if (act > meta && v.activo && Math.hypot(v.x - camera.position.x, v.z - camera.position.z) > 160) { desactivaPico(v); act--; }
+  }
+}
 
 const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v3 = new THREE.Vector3(), _s3 = new THREE.Vector3(), _yUp = new THREE.Vector3(0, 1, 0);
 function progreso(v) { return v.s * v.carril.dir; }
 function respawn(v) {
+  if (v.pico) { const i = v.carril.coches.indexOf(v); if (i >= 0) v.carril.coches.splice(i, 1); v.activo = false; v.g.visible = false; if (!activaPico(v)) desactivaPico(v); return; }
   for (let k = 0; k < 6; k++) {
     const l = v.tipo === 'optibus' ? v.carril : (v.tipo === 'camion' ? v.carril : elige(CARRILES.filter(q => !q.bus)));
     const s = l.dir > 0 ? 3 : l.c.L - 3;
@@ -199,6 +231,7 @@ function respawn(v) {
 }
 function actualizaTrafico(dt, t) {
   if (!traficoOn) { SOMBRAS.mesh.count = 1; return; }
+  actualizaPico(dt);
   for (const l of CARRILES) if (l.coches.length > 1) l.coches.sort((a, b) => progreso(a) - progreso(b));
   const jp = JUG.proy;
   let ns = 0;

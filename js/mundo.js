@@ -123,10 +123,10 @@ function defineMapa() {
     { n: 'Forum Cultural Guanajuato', sub: 'Museo de Arte e Historia (MAHG) · Teatro del Bicentenario', x: 1655, z: 790, r: 140 },
     { n: 'Calzada de los Héroes', sub: 'Tramo oriente, hacia Vasco de Quiroga y el Estadio', x: 700, z: 905, r: 70 },
     { n: 'Boulevard Vasco de Quiroga', sub: 'Entre el Forum Cultural y el Estadio León', x: VQ.x, z: 800, r: 60 },
-    { n: 'Estadio León (Nou Camp)', sub: 'Boulevard López Mateos y Francisco Villa', x: 1950, z: 900, r: 160 },
+    { n: 'Estadio León (Nou Camp)', sub: 'Boulevard López Mateos y Vasco de Quiroga', x: 1950, z: 1130, r: 160 },
     { n: 'Parque Explora', sub: 'Centro de Ciencias · Boulevard Francisco Villa', x: 2300, z: 690, r: 120 },
-    { n: 'Poliforum León', sub: 'Centro de exposiciones', x: 2440, z: 870, r: 170 },
-    { n: 'Zona de la Feria', sub: 'Feria Estatal de León', x: 2960, z: 800, r: 230 },
+    { n: 'Poliforum León', sub: 'Centro de exposiciones', x: 2440, z: 1135, r: 170 },
+    { n: 'Zona de la Feria', sub: 'Feria Estatal de León', x: 2960, z: 1220, r: 230 },
     { n: 'Altacia', sub: 'Centro comercial', x: 3700, z: 1140, r: 170 },
     { n: 'Vía Alta', sub: 'Centro comercial y torres', x: 4450, z: 870, r: 150 },
     { n: 'Puerta del Milenio', sub: 'Monumento y puente peatonal · Boulevard Aeropuerto', x: 5190, z: 950, r: 110 },
@@ -271,6 +271,8 @@ function alturaPara(est, x, z) {
 }
 function construyeEdificios() {
   const tmp = {};
+  // Jorge: al paso elevado de Altacia (y a cualquier rampa) no lo debe tapar ningún edificio y desde arriba se debe ver todo
+  for (const c of CAMINOS) if (c.tipo === 'rampa') for (let i = 0; i < c.n; i++) ocupaMarca(c.X[i] - 12, c.Z[i] - 12, c.X[i] + 12, c.Z[i] + 12);
   for (const c of CAMINOS) {
     if (c.tipo === 'rampa') continue;
     for (const lado of [1, -1]) {
@@ -286,7 +288,7 @@ function construyeEdificios() {
         const ang = Math.atan2(p.tx, p.tz) + (lado > 0 ? 0 : Math.PI) + Math.PI / 2;
         // revisar esquinas
         const cs = Math.cos(ang), sn = Math.sin(ang); let ok = true; let bx0 = 1e9, bx1 = -1e9, bz0 = 1e9, bz1 = -1e9;
-        for (const [lx, lz] of [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2], [0, 0], [0, d / 2], [0, -d / 2]]) {
+        for (const [lx, lz] of [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2], [0, 0], [0, d / 2], [0, -d / 2], [-w / 2, 0], [w / 2, 0], [-w / 4, 0], [w / 4, 0]]) {
           const X = p.x + lx * cs + lz * sn, Z = p.z - lx * sn + lz * cs;
           bx0 = Math.min(bx0, X); bx1 = Math.max(bx1, X); bz0 = Math.min(bz0, Z); bz1 = Math.max(bz1, Z);
           if (sobreCamino(X, Z, .2)) { ok = false; break; }
@@ -359,7 +361,7 @@ function construyeArboles() {
       else if (forma === 1) { m.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(1.6, 2.2, 1.6)); tronco.setMatrixAt(i, m); m.compose(new THREE.Vector3(x, 2.2 + r, z), q, new THREE.Vector3(r, r * .9, r)); copa.setMatrixAt(i, m); }
       else { m.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(1, h * .45, 1)); tronco.setMatrixAt(i, m); m.compose(new THREE.Vector3(x, h * .45 + r * .7, z), q, new THREE.Vector3(r, r * .85, r)); copa.setMatrixAt(i, m); }
       c.set(colr).offsetHSL(entre(-.02, .02), 0, entre(-.06, .04)); copa.setColorAt(i, c);
-      colAgrega({ x, z, r: forma === 1 ? .6 : .35, tumba: { piezas: [[tronco, i], [copa, i]], umbral: forma === 1 ? 15 : forma === 2 ? 10 : 9 } });
+      colAgrega({ x, z, yMax: 3, r: forma === 1 ? .6 : .35, tumba: { piezas: [[tronco, i], [copa, i]], umbral: forma === 1 ? 15 : forma === 2 ? 10 : 9 } });
     });
     const bs = new THREE.Sphere(); const box = new THREE.Box3(); lista.forEach(a => box.expandByPoint(new THREE.Vector3(a[0], 5, a[1]))); box.getBoundingSphere(bs); bs.radius += 12;
     for (const im of [tronco, copa]) { im.frustumCulled = false; im.userData.bs = bs; scene.add(im); LOSAS_I.push(im); }
@@ -369,7 +371,7 @@ function construyeArboles() {
   const gp = new Geo(); gp.caja(0, 0, 0, .18, 9, .18, 0, col3('#5c6166')); gp.caja(0, 8.8, -1.2, .12, .12, 2.6, 0, col3('#5c6166')); gp.caja(0, 8.6, -2.4, .4, .2, .9, 0, col3('#e9e6d8'));
   const gpm = gp.malla(MAT_VC);
   const postes = new THREE.InstancedMesh(gpm.geometry, MAT_VC, np); postes.frustumCulled = false;
-  POSTES.forEach((p, i) => { m.compose(new THREE.Vector3(p[0], 0, p[1]), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), p[2]), new THREE.Vector3(1, 1, 1)); postes.setMatrixAt(i, m); const o = { x: p[0], z: p[1], r: .25, tumba: { piezas: [[postes, i]], umbral: 6 } }; POSTES_COL[i] = o; colAgrega(o); });
+  POSTES.forEach((p, i) => { m.compose(new THREE.Vector3(p[0], 0, p[1]), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), p[2]), new THREE.Vector3(1, 1, 1)); postes.setMatrixAt(i, m); const o = { x: p[0], z: p[1], r: .25, yMax: 4, tumba: { piezas: [[postes, i]], umbral: 6 } }; POSTES_COL[i] = o; colAgrega(o); });
   scene.add(postes);
 }
 
@@ -586,8 +588,9 @@ function calzadaArco() {
     g.caja(0, 21.2, zA, 21.4, 1, 7.2, 0, col3(CANTERA2));   // cornisa
     g.caja(0, 22.2, zA, 16, 4.2, 5.6, 0, col3(CANTERA));    // ático
     g.caja(0, 26.4, zA, 17, .6, 6, 0, col3(CANTERA2));
-    g.caja(0, 27, zA, 5, 2, 3.4, 0, col3(CANTERA));          // pedestal del león
-    leon(g, 0, 29, zA, Math.PI, 2.3, BRONCE);                 // el león mira hacia el centro (norte)
+    g.caja(0, 27, zA, 7.4, .5, 4.6, 0, col3(CANTERA2)); g.caja(0, 27.5, zA, 6.6, 1.8, 3.9, 0, col3(CANTERA)); g.caja(0, 29.3, zA, 7.2, .4, 4.4, 0, col3(CANTERA2));   // pedestal del león
+    leonArco(0, 29.7, zA, Math.PI, 3.1);                       // el león (bronce) mira hacia el centro (norte): el símbolo de León
+    LUCES_HITO.push([0, 31, zA - 4], [0, 31, zA + 4]);
     for (const zf of [zA - 2.85, zA + 2.85]) letrero('LEÓN', 6, 1.6, 0, 24.3, zf + Math.sign(zf - zA) * .02, zf < zA ? Math.PI : 0, { fondo: '#c99a84', color: '#5b3a28', borde: false, fuente: 'Georgia, serif' }, false);
     planoArte('arco-calzada-frente', 22, 34, 0, 17.2, zA - 3.65, Math.PI);
     planoArte('arco-calzada-frente', 22, 34, 0, 17.2, zA + 3.65, 0);
@@ -616,12 +619,15 @@ function lopezMateos() {
     letrero('OPTIBÚS\n' + n.replace('Estación ', ''), 3.4, 1.3, p.x, 4.4, p.z, a + Math.PI / 2, { fondo: '#2c7a4b' }, false);
   }
   // ---- Estadio León y Plaza Stadium ----
-  estadio(1950, 820);
-  reserva(1830, 1035, 2080, 1150);
-  edificio(1955, 1070, 220, 40, 9, 0, 'comercial');
-  letrero('PLAZA STADIUM', 26, 3.4, 1955, 11.4, 1049.6, Math.PI, { fondo: '#0c3b6e', color: '#ffd23f' }, false);
-  edificio(2040, 1120, 34, 26, 26, 0, 'vidrio'); letrero('HOTEL PLAZA STADIUM', 18, 2, 2040, 23, 1106.6, Math.PI, { fondo: '#0c3b6e' }, false);
-  planoArte('plaza-stadium-entrada', 24, 16, 1955, 8, 1049.4, Math.PI);
+  // Jorge (10-dic): yendo hacia Héroes de León, Estadio, Poliforum y Feria quedan a mano DERECHA (sur del boulevard en el juego);
+  // Altacia, yendo hacia el Centro, en la acera izquierda (también al sur). Plaza Stadium pasa a la acera de enfrente.
+  const zl = x => zEnCamino(LM, x).z;
+  estadio(1950, zl(1950) + 172, -1);
+  reserva(1830, 925, 2080, zl(1955) - 22);
+  edificio(1955, 950, 220, 40, 9, 0, 'comercial');
+  letrero('PLAZA STADIUM', 26, 3.4, 1955, 11.4, 970.4, 0, { fondo: '#0c3b6e', color: '#ffd23f' }, false);
+  edificio(2040, 900, 34, 26, 26, 0, 'vidrio'); letrero('HOTEL PLAZA STADIUM', 18, 2, 2040, 23, 913.4, 0, { fondo: '#0c3b6e' }, false);
+  planoArte('plaza-stadium-entrada', 24, 16, 1955, 8, 970.6, 0);
   // ---- Forum Cultural Guanajuato (MAHG y Teatro del Bicentenario), junto al estadio, y Parque Explora sobre Francisco Villa ----
   forumCultural(); restaurantesCalzada();
   explora(2265, 690);
@@ -638,9 +644,9 @@ function lopezMateos() {
   reserva(1290, 1035, 1420, 1085); edificio(1355, 1058, 110, 30, 9, 0, 'piel');
   letrero('PLAZA DEL ZAPATO', 30, 3, 1355, 11, 1042.6, Math.PI, { fondo: '#5a3416', color: '#f3d9a0', fuente: 'Georgia, serif' }, false);
   // ---- Poliforum León ----
-  poliforum(2440, 870);
+  poliforum(2440, zl(2440) + 135, -1);
   // ---- Zona de la Feria ----
-  feria(2960, 800);
+  feria(2960, zl(2960) + 215, -1);
   // ---- Altacia (sur del boulevard) ----
   reserva(3500, 1040, 3880, 1300);
   const al = new Geo(); al.caja(3690, 0, 1170, 340, 18, 150, 0, [1, 1, 1], [16, 16], true);
@@ -681,10 +687,10 @@ function estacionamiento(x0, z0, x1, z1) {
   scene.add(p.malla(matPiso('asf'), 'estac'));
   for (let x = x0 + 3; x < x1 - 3; x += 3) { if (R() < .45) continue; const z = R() < .5 ? z0 + 3 : z1 - 3; if (z1 - z0 < 10) continue; DEC.vc.caja(x, .1, z, 1.75, 1.35, 4.2, 0, col3(elige(['#c0392b', '#ecf0f1', '#2c3e50', '#7f8c8d', '#2980b9', '#bdc3c7', '#111']))); colAgrega({ x, z, hx: .9, hz: 2.1, a: 0 }); }
 }
-function estadio(x, z) {
-  reserva(x - 125, z - 100, x + 125, z + 150);
-  estacionamiento(x - 118, z + 98, x + 118, z + 138);
-  const hayArteEst = !!impostor('estadio-leon', 46, x, 0, z, 0, { perfilNec: true });   // con arte (estadio-leon-frente/-perfil/-3-4) se cambia el modelo por las imágenes
+function estadio(x, z, f = 1) {   // f = -1: el frente (estacionamiento y placa) mira al norte
+  reserva(x - 125, z - 150, x + 125, z + 150);
+  estacionamiento(x - 118, f > 0 ? z + 98 : z - 138, x + 118, f > 0 ? z + 138 : z - 98);
+  const hayArteEst = !!impostor('estadio-leon', 46, x, 0, z, f > 0 ? 0 : Math.PI, { perfilNec: true });   // con arte (estadio-leon-frente/-perfil/-3-4) se cambia el modelo por las imágenes
   const g = hayArteEst ? { quad() { } } : DEC.vc2, N = 40, rx0 = 62, rz0 = 44, rx1 = 112, rz1 = 88, H = 26;
   for (let i = 0; i < N; i++) {
     const a0 = i / N * Math.PI * 2, a1 = (i + 1) / N * Math.PI * 2;
@@ -705,7 +711,7 @@ function estadio(x, z) {
   }
   letrero('ESTADIO LEÓN · NOU CAMP', 46, 5, x, 16, z + rz1 + 1.2, 0, { fondo: '#1f5a33' }, false);
   letrero('ESTADIO LEÓN · NOU CAMP', 46, 5, x, 16, z - rz1 - 1.2, Math.PI, { fondo: '#1f5a33' }, false);
-  placaHito('ESTADIO LEÓN', x - 40, z + 144, 0, 8);
+  placaHito('ESTADIO LEÓN', x - 40, z + f * 144, f > 0 ? 0 : Math.PI, 8);
   for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) LUCES_HITO.push([x + sx * 100, 50, z + sz * 70]);
 }
 function bota(x, z) {
@@ -716,63 +722,65 @@ function bota(x, z) {
   colAgrega({ x, z, hx: 3, hz: 1.5, a: 0 });
   planoArte('bota-gigante', 7, 11, x, 6, z + 1.6, 0);
 }
-function poliforum(x, z) {
-  reserva(x - 150, z - 90, x + 150, z + 95);
+function poliforum(x, z, f = 1) {   // f = -1: la fachada principal mira al norte
+  const A0 = f > 0 ? 0 : Math.PI;
+  reserva(x - 150, z - 110, x + 150, z + 110);
   const b = new Geo(); b.caja(x, 0, z, 280, 18, 140, 0, [1, 1, 1], [20, 18], true);
   scene.add(b.malla(new THREE.MeshLambertMaterial({ map: tex('poliforum-fachada', () => lienzo(256, 256, (c, w, h) => { c.fillStyle = '#e8e2d6'; c.fillRect(0, 0, w, h); c.fillStyle = '#8a8f93'; for (let i = 0; i < 4; i++) c.fillRect(i * 64 + 6, 0, 8, h); c.fillStyle = '#5f7f95'; c.fillRect(0, h * .62, w, h * .38); })) }), 'poliforum'));
   colAgrega({ x, z, hx: 140, hz: 70, a: 0 });
   TECHOS.quad([x - 140, 18, z + 70], [x + 140, 18, z + 70], [x + 140, 18, z - 70], [x - 140, 18, z - 70], undefined, col3('#a9b2b8'));
   // techos de bóveda
   for (let k = 0; k < 5; k++) DEC.vc.agregaGeom(new THREE.CylinderGeometry(14, 14, 138, 16, 1, true, Math.PI / 2, Math.PI), mat4(x - 112 + k * 56, 18, z, 0, 1, 1, .55, Math.PI / 2, 0), col3('#c3ccd2'));
-  DEC.vc.caja(x, 0, z + 74, 90, 22, 8, 0, col3('#d8d1c4'));
-  letrero('POLIFORUM LEÓN', 46, 6, x, 18, z + 78.2, 0, { fondo: '#1d3557', color: '#ffffff' }, false);
-  estacionamiento(x - 140, z + 80, x + 140, z + 105);
-  planoArte('poliforum-entrada', 45, 30, x, 15, z + 78.6, 0);
-  fachadaArte('poliforum-frente', 150, x, 0, z + 78.8, 0); fachadaArte('poliforum-perfil', 140, x + 140.3, 0, z, Math.PI / 2); fachadaArte('poliforum-perfil', 140, x - 140.3, 0, z, -Math.PI / 2, true);
-  placaHito('POLIFORUM LEÓN', x - 70, z + 92, 0, 8); LUCES_HITO.push([x - 30, 20, z + 80], [x + 30, 20, z + 80]);
+  DEC.vc.caja(x, 0, z + f * 74, 90, 22, 8, 0, col3('#d8d1c4'));
+  letrero('POLIFORUM LEÓN', 46, 6, x, 18, z + f * 78.2, A0, { fondo: '#1d3557', color: '#ffffff' }, false);
+  estacionamiento(x - 140, f > 0 ? z + 80 : z - 105, x + 140, f > 0 ? z + 105 : z - 80);
+  planoArte('poliforum-entrada', 45, 30, x, 15, z + f * 78.6, A0);
+  fachadaArte('poliforum-frente', 150, x, 0, z + f * 78.8, A0); fachadaArte('poliforum-perfil', 140, x + 140.3, 0, z, Math.PI / 2, f < 0); fachadaArte('poliforum-perfil', 140, x - 140.3, 0, z, -Math.PI / 2, f > 0);
+  placaHito('POLIFORUM LEÓN', x - 70, z + f * 92, A0, 8); LUCES_HITO.push([x - 30, 20, z + f * 80], [x + 30, 20, z + f * 80]);
 }
-function feria(x, z) {
-  reserva(x - 300, z - 190, x + 300, z + 160);
+function feria(x, z, f = 1) {   // f = -1: la entrada mira al norte
+  const A0 = f > 0 ? 0 : Math.PI, Z = d => z + f * d;
+  reserva(x - 300, Math.min(Z(-190), Z(160)), x + 300, Math.max(Z(-190), Z(160)));
   const g = DEC.vc;
-  const piso = new Geo(); piso.quad([x - 290, .03, z + 150], [x + 290, .03, z + 150], [x + 290, .03, z - 180], [x - 290, .03, z - 180], [0, 0, 36, 0, 36, 20, 0, 20]);
+  const piso = new Geo(); const zA = Math.max(Z(150), Z(-180)), zB = Math.min(Z(150), Z(-180)); piso.quad([x - 290, .03, zA], [x + 290, .03, zA], [x + 290, .03, zB], [x - 290, .03, zB], [0, 0, 36, 0, 36, 20, 0, 20]);
   scene.add(piso.malla(matPiso('banq'), 'feria-piso'));
   // arco de entrada (frente al boulevard)
-  const xe = x + 80, ze = z + 150;
+  const xe = x + 80, ze = Z(150);
   for (const s of [-1, 1]) { g.caja(xe + s * 14, 0, ze, 3, 14, 3, 0, col3('#e63946')); colAgrega({ x: xe + s * 14, z: ze, r: 2 }); }
   g.caja(xe, 14, ze, 34, 4, 3, 0, col3('#ffb703'));
-  letrero('FERIA DE LEÓN', 30, 3.4, xe, 16, ze + 1.6, 0, { fondo: '#e63946', color: '#fff' }, false);
-  planoArte('feria-arco-entrada', 36, 24, xe, 12, ze + 1.8, 0);
+  letrero('FERIA DE LEÓN', 30, 3.4, xe, 16, ze + f * 1.6, A0, { fondo: '#e63946', color: '#fff' }, false);
+  planoArte('feria-arco-entrada', 36, 24, xe, 12, ze + f * 1.8, A0);
   // rueda de la fortuna (gira)
-  const rueda = new THREE.Group(); rueda.position.set(x + 140, 34, z - 60);
+  const rueda = new THREE.Group(); rueda.position.set(x + 140, 34, Z(-60));
   const rg = new Geo(); const Rr = 30;
   for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2; rg.agregaGeom(new THREE.BoxGeometry(.4, Rr, .4), mat4(Math.cos(a) * Rr / 2, Math.sin(a) * Rr / 2, 0, 0, 1, 1, 1, 0, a - Math.PI / 2), col3('#ffffff')); }
   rg.agregaGeom(new THREE.TorusGeometry(Rr, .5, 6, 48), mat4(0, 0, 1.2), col3('#e63946')); rg.agregaGeom(new THREE.TorusGeometry(Rr, .5, 6, 48), mat4(0, 0, -1.2), col3('#e63946'));
   const rmesh = rg.malla(MAT_VC); rueda.add(rmesh); scene.add(rueda);
   const canastillas = [];
   for (let k = 0; k < 16; k++) { const m = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.4, 2.8), new THREE.MeshLambertMaterial({ color: ['#ffb703', '#219ebc', '#8ecae6', '#fb8500'][k % 4] })); scene.add(m); canastillas.push(m); }
-  for (const s of [-1, 1]) g.agregaGeom(new THREE.BoxGeometry(1.2, 40, 1.2), mat4(x + 140, 16, z - 60 + s * 2.5, 0, 1, 1, 1, 0, s * .32), col3('#bbbbbb'));
-  colAgrega({ x: x + 140, z: z - 60, hx: 14, hz: 4, a: 0 });
-  ANIMA.push((dt, t) => { const a = t * .12; rmesh.rotation.z = a; canastillas.forEach((m, k) => { const b = a + k / 16 * Math.PI * 2; m.position.set(x + 140 + Math.cos(b) * Rr, 34 + Math.sin(b) * Rr - 1.6, z - 60); }); });
+  for (const s of [-1, 1]) g.agregaGeom(new THREE.BoxGeometry(1.2, 40, 1.2), mat4(x + 140, 16, Z(-60) + s * 2.5, 0, 1, 1, 1, 0, s * .32), col3('#bbbbbb'));
+  colAgrega({ x: x + 140, z: Z(-60), hx: 14, hz: 4, a: 0 });
+  ANIMA.push((dt, t) => { const a = t * .12; rmesh.rotation.z = a; canastillas.forEach((m, k) => { const b = a + k / 16 * Math.PI * 2; m.position.set(x + 140 + Math.cos(b) * Rr, 34 + Math.sin(b) * Rr - 1.6, Z(-60)); }); });
   // sillas voladoras (giran)
-  const sv = new THREE.Group(); sv.position.set(x - 60, 0, z - 40); scene.add(sv);
+  const sv = new THREE.Group(); sv.position.set(x - 60, 0, Z(-40)); scene.add(sv);
   const svg = new Geo(); svg.agregaGeom(new THREE.CylinderGeometry(.8, 1.2, 16, 8), mat4(0, 8, 0), col3('#8338ec')); svg.agregaGeom(new THREE.ConeGeometry(9, 3, 16), mat4(0, 17.5, 0), col3('#ffbe0b'));
   sv.add(svg.malla(MAT_VC));
   const brazo = new THREE.Group(); brazo.position.y = 15.5; sv.add(brazo);
   for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2; const m = new THREE.Mesh(new THREE.BoxGeometry(.8, 1, .8), new THREE.MeshLambertMaterial({ color: ['#ff006e', '#3a86ff', '#ffbe0b'][k % 3] })); m.position.set(Math.cos(a) * 10, -7, Math.sin(a) * 10); m.rotation.z = 0; brazo.add(m); }
-  colAgrega({ x: x - 60, z: z - 40, r: 11 });
+  colAgrega({ x: x - 60, z: Z(-40), r: 11 });
   ANIMA.push((dt, t) => { brazo.rotation.y = t * 1.3; brazo.children.forEach((m, k) => { const a = k / 14 * Math.PI * 2; m.position.set(Math.cos(a) * 12.5, -6.2, Math.sin(a) * 12.5); }); });
   // carpa de lona a rayas
   const carpa = new THREE.Mesh(new THREE.ConeGeometry(26, 18, 16, 1, true), new THREE.MeshLambertMaterial({ map: tex('feria-carpa-lona', () => lienzo(256, 64, (c, w, h) => { for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? '#ffffff' : '#d62828'; c.fillRect(i * 16, 0, 16, h); } })), side: THREE.DoubleSide }));
-  carpa.position.set(x - 170, 17, z + 40); scene.add(carpa); g.agregaGeom(new THREE.CylinderGeometry(26, 26, 8, 16, 1, true), mat4(x - 170, 4, z + 40), col3('#f1faee'));
-  colAgrega({ x: x - 170, z: z + 40, r: 26 });
+  carpa.position.set(x - 170, 17, Z(40)); scene.add(carpa); g.agregaGeom(new THREE.CylinderGeometry(26, 26, 8, 16, 1, true), mat4(x - 170, 4, Z(40)), col3('#f1faee'));
+  colAgrega({ x: x - 170, z: Z(40), r: 26 });
   // puestos de comida y juegos
   for (let i = 0; i < 26; i++) {
-    const px = x - 250 + (i % 13) * 34, pz = z + (i < 13 ? 105 : -150);
+    const px = x - 250 + (i % 13) * 34, pz = Z(i < 13 ? 105 : -150);
     g.caja(px, 0, pz, 8, 2.6, 5, 0, col3(elige(['#ffffff', '#f1faee', '#ffe8d6'])));
     g.agregaGeom(new THREE.ConeGeometry(6.2, 2.2, 4), mat4(px, 3.7, pz, Math.PI / 4, 1, 1, .7), col3(elige(['#e63946', '#fb8500', '#219ebc', '#8338ec', '#2a9d8f'])));
     colAgrega({ x: px, z: pz, hx: 4, hz: 2.5, a: 0 });
   }
-  letrero('ZONA DE LA FERIA', 18, 2.4, x - 60, 4, z + 140, 0, { fondo: '#ffb703', color: '#3a0ca3' });
+  letrero('ZONA DE LA FERIA', 18, 2.4, x - 60, 4, Z(140), A0, { fondo: '#ffb703', color: '#3a0ca3' });
 }
 
 // ============================================================

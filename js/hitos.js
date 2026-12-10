@@ -278,14 +278,14 @@ function hitosExtras() {
     F.luz(0, 27, 1); placaHito('PALACIO MUNICIPAL DE LEÓN', -30, -40.5, 0, 9);
     HITOS.push({ n: 'Palacio Municipal', x: 0, z: -96, h: 40, ico: '⌂', col: '#a8553a' }); }
   HITOS.push({ n: 'Zona Piel', x: 1250, z: 1110, h: 34, ico: 'Z', col: '#6b3a1a' });
-  HITOS.push({ n: 'Estadio León', x: 1950, z: 820, h: 62, ico: '●', col: '#1f7a3f' });
-  HITOS.push({ n: 'Poliforum León', x: 2440, z: 870, h: 40, ico: 'P', col: '#1d3557' });
-  HITOS.push({ n: 'Feria de León', x: 3100, z: 740, h: 76, ico: 'F', col: '#e63946' });
+  HITOS.push({ n: 'Estadio León', x: 1950, z: 1170, h: 62, ico: '●', col: '#1f7a3f' });
+  HITOS.push({ n: 'Poliforum León', x: 2440, z: 1135, h: 40, ico: 'P', col: '#1d3557' });
+  HITOS.push({ n: 'Feria de León', x: 3100, z: 1275, h: 76, ico: 'F', col: '#e63946' });
   HITOS.push({ n: 'Altacia', x: 3690, z: 1150, h: 40, ico: 'A', col: '#1f3b57' });
   HITOS.push({ n: 'Vía Alta', x: 4470, z: 850, h: 74, ico: 'V', col: '#2d2f33' });
   HITOS.push({ n: 'Puerta del Milenio', x: 5190, z: 945, h: 58, ico: '▲', col: '#8a8f94' });
   HITOS.push({ n: 'Ovni de agua', x: GLO.x, z: GLO.z, h: 46, ico: 'O', col: '#2f6b3a' });
-  LUCES_HITO.push([5190, 36, 945], [5190, 14, 962], [GLO.x, 34, GLO.z], [2440, 22, 949], [3040, 16, 951], [1250, 12, 1110]);
+  LUCES_HITO.push([5190, 36, 945], [5190, 14, 962], [GLO.x, 34, GLO.z], [2440, 22, 1055], [3040, 16, 1068], [1250, 12, 1110]);
 }
 
 // ============================================================
@@ -417,4 +417,58 @@ function panteonTaurino() {
   colAgrega({ x: cx, z: cz, r: 2.4 });
   for (const [bx, bz, a] of [[cx, cz - 4.2, 0], [cx, cz + 4.2, 0], [cx - 4.2, cz, Math.PI / 2], [cx + 4.2, cz, Math.PI / 2]]) G.caja(bx, 0, bz, 1.8, .45, .6, a, col3('#6b4a2b'));   // bancas
   for (const [tx, tz] of [[-27, 692], [-27, 704], [-27, 722], [-38, 722], [-47, 724], [-36, 706]]) if (!sobreCamino(tx, tz, 2)) ARBOLES.push([tx, tz, entre(6, 8), entre(2.4, 3), tz % 2 ? '#4f8a3a' : '#8e6bc7', 1]);
+}
+
+// ============================================================
+//  LEÓN DEL ARCO DE LA CALZADA: el símbolo de León. Bronce con brillo, melena de mechones, cabeza con hocico, orejas y
+//  quijada, patas articuladas (paso de marcha con la mano derecha al frente), cola curva con borla. Frente local = +z.
+// ============================================================
+function leonArco(x, y, z, ang, esc) {
+  const G = new Geo(), B = col3('#9a7238'), B2 = col3('#7a5626'), B3 = col3('#b88a46'), OS = col3('#4a3418');
+  const esf = (n = 12, m = 9) => new THREE.SphereGeometry(1, n, m), cil = (r0, r1, n = 8) => new THREE.CylinderGeometry(r0, r1, 1, n);
+  const add = (geo, lx, ly, lz, sx, sy, sz, col = B, rx = 0, ry = 0, rz = 0) => G.agregaGeom(geo, mat4(lx, ly, lz, ry, sx, sy, sz, rx, rz), col);
+  const Y = new THREE.Vector3(0, 1, 0);
+  const orienta = (geo, c, d, sx, L, col) => { const q = new THREE.Quaternion().setFromUnitVectors(Y, d.clone().normalize()); G.agregaGeom(geo, new THREE.Matrix4().compose(c, q, new THREE.Vector3(sx, L, sx)), col); };
+  const seg = (p0, p1, r0, r1, col = B) => { const a = new THREE.Vector3(...p0), b = new THREE.Vector3(...p1), d = b.clone().sub(a); orienta(cil(r1, r0), a.clone().add(b).multiplyScalar(.5), d, 1, d.length(), col); };
+  const cono = (p, dir, r, L, col) => { const d = new THREE.Vector3(...dir).normalize(); orienta(new THREE.ConeGeometry(r, 1, 5), new THREE.Vector3(...p).addScaledVector(d, L / 2), d, 1, L, col); };
+  // cuerpo: lomo, pecho, vientre recogido, ancas
+  add(esf(), 0, 1.06, -.05, .4, .4, .92);
+  add(esf(), 0, 1.13, .52, .47, .55, .5);
+  add(esf(), 0, .9, -.1, .3, .2, .6, B2);
+  for (const s of [-1, 1]) add(esf(), s * .19, 1.02, -.66, .27, .4, .36);
+  // melena: base + 3 coronas de mechones que se abren hacia atrás
+  add(esf(), 0, 1.47, .84, .56, .62, .46, B2);
+  for (let r = 0; r < 3; r++) for (let k = 0; k < 18; k++) {
+    const a = k / 18 * Math.PI * 2 + r * .17, rr = .36 + r * .08, L = .38 - r * .06;
+    const d = new THREE.Vector3(Math.cos(a), Math.sin(a) * 1.05, -1.1 - r * .3).normalize();   // mechón (gota redonda) que se peina hacia atrás
+    orienta(esf(7, 5), new THREE.Vector3(Math.cos(a) * rr, 1.47 + Math.sin(a) * rr * 1.08, .92 - r * .2).addScaledVector(d, L * .35), d, .13 - r * .015, L * .55, r === 1 ? B3 : B2);
+  }
+  for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2; add(esf(6, 4), Math.cos(a) * .3, 1.47 + Math.sin(a) * .34, 1.1, .14, .14, .1, B2); }   // rizos alrededor de la cara
+  // cabeza
+  add(esf(), 0, 1.56, 1.17, .27, .29, .28);
+  add(esf(), 0, 1.66, 1.24, .22, .1, .2, B3);                 // frente / ceño
+  add(esf(), 0, 1.45, 1.4, .17, .14, .21);                     // hocico
+  add(esf(8, 6), 0, 1.51, 1.58, .07, .05, .05, OS);           // nariz
+  add(esf(), 0, 1.33, 1.34, .14, .06, .17, B2);                // quijada
+  for (const s of [-1, 1]) {
+    add(esf(6, 4), s * .1, 1.6, 1.4, .05, .035, .03, OS);     // ojos
+    add(esf(8, 6), s * .09, 1.44, 1.48, .09, .07, .08, B3);   // bigoteras
+    cono([s * .17, 1.76, 1.08], [s * .5, 1, -.1], .08, .16, B2);   // orejas
+  }
+  // patas: [x, z del hombro, ángulo de avance del brazo, ángulo del antebrazo]
+  for (const [lx, lz, a1, a2, del] of [[.2, .58, -.55, .35, 1], [-.2, .58, .12, -.05, 1], [.18, -.66, .2, -.35, 0], [-.18, -.66, -.25, -.15, 0]]) {
+    const y0 = del ? .98 : .95, L1 = del ? .5 : .52, L2 = .42;
+    const kz = lz - Math.sin(a1) * L1, ky = y0 - Math.cos(a1) * L1;                       // codo / corvejón (a1 < 0: hacia adelante)
+    const fz = kz - Math.sin(a2) * L2, fy = Math.max(.1, ky - Math.cos(a2) * L2);
+    seg([lx, y0, lz], [lx, ky, kz], .15, .11); seg([lx, ky, kz], [lx, fy, fz], .1, .085);
+    add(esf(8, 6), lx, ky, kz, .12, .12, .12);
+    add(esf(8, 6), lx, fy - .03, fz + .06, .12, .07, .17, B2);                               // garra
+  }
+  // cola: baja desde el anca y remata curvándose hacia arriba, con borla
+  let pt = [0, 1.12, -1.0], a = -.75;
+  for (let k = 0; k < 9; k++) { const L = .17, q = [0, pt[1] + Math.sin(a) * L, pt[2] - Math.cos(a) * L]; seg(pt, q, .05 - k * .003, .047 - k * .003); pt = q; a += .25; }
+  add(esf(8, 6), pt[0], pt[1], pt[2], .1, .15, .1, B2);
+  const m = G.malla(new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 55, specular: 0x7a5a2a }), 'leon-arco');
+  m.position.set(x, y, z); m.rotation.y = ang; m.scale.setScalar(esc); scene.add(m);
+  return m;
 }
