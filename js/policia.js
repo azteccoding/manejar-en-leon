@@ -318,14 +318,23 @@ function _menuPintura(abrir) {
   if (!e) { e = document.createElement('div'); e.id = 'pintura'; e.style.cssText = 'position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);background:rgba(0,0,0,.78);padding:14px 20px;border-radius:10px;color:#fff;text-align:center;font-size:17px;display:none';
     e.innerHTML = '<b>🎨 Taller de pintura de la Feria</b><br><small>Elige un color (te quedan <span id="pintQ"></span>)</small><div style="display:flex;gap:10px;margin-top:10px">' + PINTURAS.map(([n, h, b, k]) => `<div style="background:${h};padding:8px 12px;border-radius:6px;min-width:70px;color:${n === 'Amarillo' ? '#222' : '#fff'}"><b>${n}</b><br><small>${b} o ${k}</small></div>`).join('') + '</div>';
     $('#hud').appendChild(e); }
-  POLI.menuPint = abrir; e.style.display = abrir ? 'block' : 'none'; if (abrir) $('#pintQ').textContent = (4 - POLI.pinturas) + (4 - POLI.pinturas === 1 ? ' vez' : ' veces');
+  POLI.menuPint = abrir; e.style.display = abrir ? 'block' : 'none'; if (abrir) $('#pintQ').textContent = (4 - POLI.pinturas) + (4 - POLI.pinturas === 1 ? ' vez' : ' veces') + ' · cuesta ' + txtDinero(precio(PRECIO.pintura)) + ' · traes ' + txtDinero(saldo());
 }
 function talleres(dt) {
   if (POLI.gPint !== JUG.g && JUG.pintura) pintaAuto(JUG.pintura);   // cambiaste de auto: conserva el color
   // ovni: con subirte a la isla se arregla la carrocería
-  if (Math.hypot(JUG.x - GLO.x, JUG.z - GLO.z) < GLO.r - 6 && JUG.salud < 100) { JUG.salud = 100; JUG.choques = 0; aviso('🛸 El ovni arregló tu carrocería: como nueva'); }
+  // (Jorge 10-dic) los arreglos se pagan con guacamayas/cebadinas: carrocería 1, transmisión 2, pintura 1 (×2 de noche, ×3 si te buscan)
+  const enOvni = Math.hypot(JUG.x - GLO.x, JUG.z - GLO.z) < GLO.r - 6;
+  if (!enOvni) DIN.avisoOvni = false;
+  else if (JUG.salud < 100 && !DIN.avisoOvni) { DIN.avisoOvni = true; const c = precio(PRECIO.carroceria);
+    if (paga(c)) { JUG.salud = 100; JUG.choques = 0; aviso('🛸 El ovni arregló tu carrocería por ' + txtDinero(c) + ': como nueva'); }
+    else aviso('🛸 Arreglar la carrocería cuesta ' + txtDinero(c) + ' y no te alcanza'); }
   // Explora: la transmisión
-  const ex = HITOS.find(h => h.n === 'Parque Explora'); if (ex && TRANS.danios > 0 && Math.hypot(JUG.x - ex.x, JUG.z - ex.z) < 75 && JUG.kmh < 30) { TRANS.danios = 0; aviso('🔧 En el Parque Explora te arreglaron la transmisión'); }
+  const ex = HITOS.find(h => h.n === 'Parque Explora'), enEx = ex && Math.hypot(JUG.x - ex.x, JUG.z - ex.z) < 75;
+  if (!enEx) DIN.avisoExp = false;
+  else if (TRANS.danios > 0 && JUG.kmh < 30 && !DIN.avisoExp) { DIN.avisoExp = true; const c = precio(PRECIO.transmision);
+    if (paga(c)) { TRANS.danios = 0; aviso('🔧 En el Parque Explora te arreglaron la transmisión por ' + txtDinero(c)); }
+    else aviso('🔧 Arreglar la transmisión cuesta ' + txtDinero(c) + ' y no te alcanza'); }
   // Feria: pintura (4 veces por juego)
   const fe = HITOS.find(h => h.n === 'Feria de León'), dentro = fe && Math.hypot(JUG.x - fe.x, JUG.z - fe.z) < 150;
   if (!dentro) { if (POLI.menuPint) _menuPintura(false); POLI.enFeria = false; return; }
@@ -335,6 +344,8 @@ function talleres(dt) {
   const tec = k => TECLAS.has(k);
   const elegido = b(1) || tec('Digit1') ? 0 : b(2) || tec('Digit2') ? 1 : b(3) || tec('Digit3') ? 2 : b(0) || tec('Digit4') ? 3 : -1;
   if (elegido < 0) return;
+  const cP = precio(PRECIO.pintura);
+  if (!paga(cP)) { _menuPintura(false); aviso('🎨 La pintura cuesta ' + txtDinero(cP) + ' y no te alcanza'); return; }
   const [n, hex] = PINTURAS[elegido]; pintaAuto(hex); POLI.pinturas++; _menuPintura(false);
   if (POLI.nivel === 3) { POLI.nivel = 1; for (const v of POLI.patrullas) if ((v.poli.estado === 'persigue' || v.poli.estado === 'bloqueo') && v !== POLI.testigo) { v.poli.bloqueo = null; if (v.poli.reserva) poliRespawn(v); else { v.poli.estado = 'ronda'; _aCarrilCercano(v); } } POLI.tPersec = 0; POLI.tSinVer = 0; aviso('🎨 Auto pintado de ' + n.toLowerCase() + ': ya no te buscan por delito grave, solo por infracción'); }
   else if (POLI.nivel === 2) { aviso('🎨 Auto pintado de ' + n.toLowerCase()); }

@@ -481,6 +481,7 @@ function minimapa() {
   x.font = 'bold 10px Arial'; x.textAlign = 'center'; x.lineWidth = 3; x.strokeStyle = 'rgba(0,0,0,.8)'; x.fillStyle = '#fff';
   const cs = Math.cos(-JUG.h), sn = Math.sin(-JUG.h);
   for (const zn of ZONAS) { const X = (zn.x - JUG.x) * s, Y = (zn.z - JUG.z) * s; const a = W / 2 + X * cs - Y * sn, b = W / 2 + X * sn + Y * cs; if (Math.hypot(a - W / 2, b - W / 2) > W / 2 - 14) continue; x.strokeText(zn.n, a, b); x.fillText(zn.n, a, b); }
+  marcasMini(x, W, s, cs, sn);
   x.fillStyle = '#3ee07f'; x.strokeStyle = '#000'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(W / 2, W / 2 - 9); x.lineTo(W / 2 + 6, W / 2 + 7); x.lineTo(W / 2, W / 2 + 3); x.lineTo(W / 2 - 6, W / 2 + 7); x.closePath(); x.fill(); x.stroke();
   x.fillStyle = '#fff'; x.font = 'bold 13px Arial'; x.textAlign = 'center'; const nA = -JUG.h; x.fillText('N', W / 2 + Math.sin(nA) * (W / 2 - 12), W / 2 - Math.cos(nA) * (W / 2 - 12) + 4);
 }
@@ -494,6 +495,7 @@ function toggleMapa() {
   x.font = 'bold 13px Arial'; x.textAlign = 'center'; x.lineWidth = 3; x.strokeStyle = '#000';
   for (const zn of ZONAS) { const [a, b] = MAPA.P(zn.x, zn.z); x.fillStyle = '#fff'; x.strokeText(zn.n, ox + a * k, oy + b * k); x.fillText(zn.n, ox + a * k, oy + b * k); }
   x.textAlign = 'left';
+  marcasGrande(x, ox, oy, k);
   const [a, b] = MAPA.P(JUG.x, JUG.z); x.fillStyle = '#ff3b3b'; x.beginPath(); x.arc(ox + a * k, oy + b * k, 7, 0, 7); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke();
   x.fillStyle = '#fff'; x.font = 'bold 16px Arial'; x.fillText('Mapa de León (Back / M para cerrar) — el punto rojo eres tú', 16, 26);
 }
