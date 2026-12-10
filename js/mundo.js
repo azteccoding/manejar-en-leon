@@ -116,7 +116,7 @@ function defineMapa() {
   { const xV = oX(5560), pV = [xV, zEnCamino(CAN, xV).z]; VAL.x = pV[0]; VAL.z = pV[1]; VAL.s = zEnCamino(CAN, xV).s;
     new Camino('Boulevard Vicente Valtierra', 'blvd', [...oP([[3900, -640], [4600, -660], [4880, -990], [5200, -1170], [5430, -1190]]), pV]); }
   // ---- Entronque y RETORNO del Cañaveral (mapa de Jorge, 10-dic): unos 440 m después de Valtierra (yendo desde el ovni), a la derecha
-  //      sale la Calle Héroes de Izúcar (lleva al hospital) y a la izquierda la Calle Héroes Bélicos (junto a la Taquería Arandas Jalisco);
+  //      sale la Calle Héroes de Izúcar y a la izquierda la Calle Héroes Bélicos (junto a la Taquería Arandas Jalisco);
   //      ahí mismo el camellón está abierto para dar la vuelta en U ----
   { const sJ = zEnCamino(CAN, oX(6000)).s, J = CAN.en(sJ, 0, {});
     new Camino('Calle Héroes de Izúcar', 'calle', [[J.x, J.z], [oX(6000), oZ(-470)]]);
@@ -188,7 +188,9 @@ function defineMapa() {
     { n: 'Calle del Hambre', sub: 'Héroes de la Alhóndiga · puestos de comida', x: oX(5490), z: oZ(-800), r: 70 },
     { n: 'GYM 360', sub: 'Glorieta del Cañaveral', x: oX(5336), z: oZ(-700), r: 22 },
     { n: 'Boulevard Cañaveral', sub: 'Inaugurado en agosto de 2026', x: oX(6000), z: oZ(-730), r: 420 },
-    { n: 'Hospital de Alta Especialidad', sub: 'Boulevard Cañaveral', x: oX(6140), z: oZ(-600), r: 120 },
+    { n: 'Universidad de Guanajuato', sub: 'Campus León · Boulevard Cañaveral y Milenio', x: oX(5660), z: oZ(290), r: 170 },
+    { n: 'Hospital Regional de Alta Especialidad del Bajío', sub: 'Boulevard Milenio', x: oX(5140), z: oZ(280), r: 140 },
+    { n: 'Hospital General de León', sub: 'Boulevard Milenio', x: oX(6230), z: oZ(290), r: 170 },
     { n: 'Héroes de León', sub: 'Colonia', x: oX(6000), z: oZ(-1600), r: 700 },
   );
 }
@@ -998,16 +1000,36 @@ function feria(L) {
 function canaveral() {
   const g = DEC.vc, CAN = caminoPorNombre('Boulevard Cañaveral');
   enOriente(() => {   // (coordenadas originales del mapa de Jorge)
-  // Hospital de Alta Especialidad
-  reserva(6025, -695, 6260, -500);
-  edificio(6145, -600, 220, 80, 28, 0, 'comercial');
-  g.caja(6145, 0, -642, 70, 10, 6, 0, col3('#1d4e89'));
-  letrero('HOSPITAL REGIONAL DE ALTA ESPECIALIDAD', 60, 3, 6145, 12, -645.2, Math.PI, { fondo: '#ffffff', color: '#1d4e89' }, false);
-  letrero('H', 6, 6, 6230, 31, -641, Math.PI, { fondo: '#1d4e89', color: '#fff' }, false);
-  // Universidad
-  reserva(5660, -965, 5900, -790);   // al sur del Cañaveral (se movió para dejar libre la zona del ovni como en el mapa)
-  edificio(5780, -880, 200, 60, 16, 0, 'comercial');
-  letrero('UNIVERSIDAD', 30, 3, 5780, 13, -910.5, Math.PI, { fondo: '#7a1f2b' }, false);
+  // ---- Al final del Cañaveral sur, junto al Boulevard Milenio (croquis de Jorge, 10-dic): el andador del camellón llega hasta la UG.
+  //      Yendo hacia el sur con el ovni a la espalda: a la IZQUIERDA la Universidad de Guanajuato Campus León y, más al oriente sobre el
+  //      Milenio, el Hospital General de León; a la DERECHA el Hospital Regional de Alta Especialidad del Bajío ----
+  const AZ = col3('#0b3a6e'), BL = col3('#f2f2ef');
+  // Universidad de Guanajuato, Campus León
+  reserva(5430, 170, 5890, 388);
+  for (const [x, z, w, d, h] of [[5520, 330, 110, 26, 14], [5680, 340, 150, 24, 17], [5830, 320, 80, 40, 11], [5560, 230, 90, 40, 11], [5730, 230, 120, 36, 14]]) edificio(x, z, w, d, h, 0, 'comercial');
+  g.caja(5600, 0, 372, 26, 3.2, 3, 0, AZ); letrero('UNIVERSIDAD DE GUANAJUATO\nCAMPUS LEÓN', 24, 3, 5600, 1.7, 373.6, 0, { fondo: '#0b3a6e', color: '#f3d58a', borde: false }, false);
+  letrero('UNIVERSIDAD DE GUANAJUATO', 34, 3.2, 5680, 19, 352.3, 0, { fondo: '#ffffff', color: '#0b3a6e', borde: false }, false);
+  letrero('UG · CAMPUS LEÓN', 16, 2.4, 5452, 7, 300, -Math.PI / 2, { fondo: '#0b3a6e', color: '#f3d58a', borde: false }, false);   // de cara al Cañaveral
+  // Hospital Regional de Alta Especialidad del Bajío
+  reserva(4990, 165, 5300, 388);
+  edificio(5140, 300, 190, 46, 30, 0, 'comercial'); edificio(5090, 220, 120, 50, 12, 0, 'comercial');
+  g.caja(5140, 0, 326, 70, 8, 6, 0, AZ);
+  letrero('HOSPITAL REGIONAL DE ALTA ESPECIALIDAD DEL BAJÍO', 56, 3, 5140, 10, 329.2, 0, { fondo: '#ffffff', color: '#1d4e89' }, false);
+  letrero('H', 6, 6, 5225, 33, 324, 0, { fondo: '#c62828', color: '#fff' }, false);
+  // Hospital General de León
+  reserva(6030, 180, 6440, 388);
+  edificio(6230, 320, 230, 50, 22, 0, 'comercial'); edificio(6120, 230, 120, 60, 10, 0, 'comercial');
+  g.caja(6230, 0, 348, 60, 7, 5, 0, col3('#1b7a46'));
+  letrero('HOSPITAL GENERAL DE LEÓN', 40, 3, 6230, 9, 350.7, 0, { fondo: '#ffffff', color: '#1b7a46' }, false);
+  letrero('H', 6, 6, 6330, 25, 346, 0, { fondo: '#c62828', color: '#fff' }, false);
+  // Caja Popular Mexicana: al sur del Milenio, justo al oriente de donde termina el Cañaveral (lo verde del croquis de Jorge)
+  reserva(5418, 432, 5530, 495);
+  g.caja(5470, 0, 468, 44, 6, 22, 0, BL); g.caja(5470, 6, 468, 44.4, .5, 22.4, 0, col3('#c9c9c6'));
+  g.caja(5470, 4, 456.8, 44.4, 2, .4, 0, col3('#0a7d3b')); g.caja(5462, .1, 456.9, 22, 3.4, .15, 0, col3('#9cc3d5'));
+  letrero('CAJA POPULAR MEXICANA', 18, 1.6, 5470, 5, 456.4, Math.PI, { fondo: '#0a7d3b', color: '#ffffff', borde: false }, false);
+  g.caja(5425, 0, 450, 1.6, 7, .5, 0, col3('#0a7d3b')); letrero('CAJA POPULAR\nMEXICANA', 1.5, 1.2, 5425, 6, 449.6, Math.PI, { fondo: '#0a7d3b', color: '#ffffff', borde: false }, false);
+  colAgrega({ x: 5470, z: 468, hx: 22, hz: 11, a: 0 });
+  HITOS.push({ n: 'UG Campus León', x: 5680, z: 300, h: 26, ico: '🎓', col: '#0b3a6e' }, { n: 'Hospital Regional de Alta Especialidad', x: 5140, z: 300, h: 40, ico: 'H', col: '#c62828' }, { n: 'Hospital General de León', x: 6230, z: 300, h: 32, ico: 'H', col: '#c62828' }, { n: 'Caja Popular Mexicana', x: 5470, z: 468, h: 10, ico: 'C', col: '#0a7d3b' });
   });
   // paraderos del transporte público y letreros del boulevard nuevo
   for (const f of [.18, .5, .82]) for (const lado of [-1, 1]) {
