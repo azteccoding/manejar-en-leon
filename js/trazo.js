@@ -93,7 +93,7 @@ const TRAZO = {
   // calles del oriente (entre Vasco de Quiroga y Paseo de Jerez): clave del eje → [nombre, perfil del juego]
   ejesEste: {"villa": ["Boulevard Francisco Villa", "blvd"], "ninos": ["Boulevard Paseo de los Niños", "avenida"], "guadalupe": ["Avenida Barrio de Guadalupe", "avenida"], "pradera": ["Avenida Pradera", "avenida"], "sanPedro": ["Boulevard San Pedro", "avenida"], "jerez": ["Boulevard Paseo de Jerez", "blvd"]},
   // unión con el mapa de Jorge (Altacia, Vía Alta, Milenio, Cañaveral, ovni, Héroes de León): todo ese mapa se desplaza (dx, dz);
-  // fin = último punto real de López Mateos, union = curva (radio 689 m) hasta el López Mateos del mapa de Jorge
-  oriente: {"dx": 1400, "dz": 1750, "fin": [3875.3, 2390.3], "union": [[4149.7, 2610.0], [4246.1, 2674.6], [4352.0, 2722.2], [4464.3, 2751.2], [4580.0, 2761.0], [4600, 2761]]},
+  // fin = último punto real de López Mateos, union = curva (radio 371 m) hasta el López Mateos del mapa de Jorge
+  oriente: {"dx": 2800, "dz": 3500, "fin": [3875.3, 2390.3], "union": [[6427.9, 4433.5], [6479.9, 4468.4], [6537.0, 4494.0], [6597.6, 4509.7], [6660.0, 4515.0], [6680, 4515]]},
   semaforos: [[-628, 905], [-236, 266], [-169, 289], [-16, 308], [1510, 996], [-185, 1411], [1472, 565], [1484, 463], [1445, 687], [1710, -486], [106, -59], [-35, 332], [956, 731], [1291, 816], [887, 708], [1144, 789], [1259, 826], [-211, 240], [162, 394], [130, 403], [918, 698], [994, 722], [50, -30], [3037, 1727], [2478, -758], [2346, -407], [3070, 1754], [4355, 1086], [2422, 1274], [2717, 614], [3822, 2333], [3276, 1925], [3492, 2065], [3080, -240], [2879, 204], [3196, 2448], [3168, 2459], [3106, 2847], [2087, 1912], [1934, 2184], [3560, 2152], [3647, 2222], [2640, 741], [2643, 774], [2883, 244], [2002, 1098], [2660, 1416], [2040, 1093], [3232, -580], [2622, 1415], [3955, 2471]],
 };

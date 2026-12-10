@@ -21,6 +21,7 @@ function caminoPorNombre(n) { return CAMINOS.find(c => c.nombre === n); }
 const ORI = TRAZO.oriente;
 const oX = x => x + ORI.dx, oZ = z => z + ORI.dz, oP = pts => pts.map(p => [p[0] + ORI.dx, p[1] + ORI.dz, ...p.slice(2)]);
 const enOriente = fn => conMarco(ORI.dx, ORI.dz, 0, fn);   // corre fn con las coordenadas originales del mapa de Jorge (sólo para bloques sin consultas a caminos)
+const ALT = { x: 0, z: 0, tx: 1, tz: 0 };   // cruce de López Mateos con Torres Landa / Silao–León (junto a Altacia), lo llena defineMapa
 const GLO = { x: oX(5260), z: oZ(-700), r: 38 }; // glorieta del ovni
 const VQ = { x: 1797 };                  // Boulevard Vasco de Quiroga (entre el Forum Cultural y el Estadio León); se ajusta al trazo real en defineMapa
 // Coloca una fachada frente a una calle: busca el punto del camino más cercano a 'lugar' ([x, z] o {x, z}) y devuelve el punto a 'dist' metros
@@ -39,7 +40,7 @@ function defineMapa() {
   VQ.x = E.vasco[0][0];
   // ---- Boulevard Adolfo López Mateos (carretera 45, con carril confinado del Optibús): baja en diagonal del noroeste (norte del Centro) al sureste,
   //      pasa el Estadio, la Feria, Francisco Villa, Barrio de Guadalupe, San Pedro y Paseo de Jerez; una curva amplia lo une con el tramo de Altacia ----
-  const LM = new Camino('Boulevard Adolfo López Mateos', 'lm', [...E.lm, ...ORI.union, ...oP([[3800, 1020], [5260, 1000], [6760, 990]])]);
+  const LM = new Camino('Boulevard Adolfo López Mateos', 'lm', [...E.lm, ...ORI.union, ...oP([[3960, 1014], [5260, 1000], [6760, 990]])]);
   const zLM = x => zEnCamino(LM, x).z;
   // ---- Calles del Centro con su geometría real: Madero (pasa frente al Expiatorio y llega al Arco), 5 de Febrero, Pedro Moreno, Álvaro Obregón,
   //      Hidalgo, Hermanos Aldama, Zaragoza, 13 de Septiembre, Juan Valle, Progreso, Prado… y las de atrás del Forum (San Francisco, La Tota Carbajal) ----
@@ -69,10 +70,21 @@ function defineMapa() {
     ...oP([[3900, 1015], [5260, 1000], [6760, 990], [5380, 420], [6760, 395], [6000, -1035], [6760, -1000], [4400, -660]]));
   // ================= MAPA DE JORGE (desplazado con oX / oZ / oP; GLO ya viene desplazado) =================
   new Camino('Boulevard Juan Alonso de Torres', 'blvd', [[oX(3900), zLM(oX(3900))], ...oP([[3905, 200], [3900, -640]])]);
-  // ---- Paso elevado de Altacia: frente a Altacia da vuelta a la izquierda (al norte) hacia Juan Alonso de Torres ----
-  { const orig = [[4600, 1022, 0], [4760, 1036, .4], [4920, 1047, 3.4], [5060, 1032, 7], [5160, 986, 8.6], [5232, 928, 8.2], [5284, 848, 5.6], [5296, 760, 2.4], [5296, 680, 0], [5282, 600, 0], [5270, 520, 0]];
-    const dx = 3910 - 5270, cerca = orig.map(([x, z, y]) => [oX(x + dx), oZ(z) + (x < 5200 ? zLM(oX(x + dx)) - zLM(oX(x)) : 0), y]);
-    new Camino('Paso elevado de Altacia', 'rampa', cerca, { paso: 3 }); }
+  // ---- Altacia (trazo real, 10-dic): el López Mateos sigue en diagonal al sureste; en el cruce con el Boulevard Juan José Torres Landa
+  //      (llega del poniente-surponiente) y la Carretera Silao–León (sale al norte-nororiente) hay un PASO ELEVADO que brinca el boulevard
+  //      junto al estacionamiento de Altacia (desde arriba se ve todo el estacionamiento, como en la foto de Jorge) ----
+  { const q = frenteA(LM, [5150, 3410], 0); ALT.x = q.x; ALT.z = q.z; ALT.tx = q.tx; ALT.tz = q.tz;
+    const dW = [-.978, -.207], dN = [.335, -.942], I = [q.x, q.z], T = 75, Y = 7.6;
+    const en = (d, t) => [I[0] + d[0] * t, I[1] + d[1] * t];
+    const sube = t => t >= T + 230 ? 0 : t <= T + 40 ? Y : Y * (.5 + .5 * Math.cos(Math.PI * (t - T - 40) / 190));   // rampa suave de 190 m
+    const pa = [], A = en(dW, T), B = en(dN, T);
+    for (const t of [T + 260, T + 230, T + 190, T + 150, T + 110, T + 70, T + 40, T + 15]) pa.push([...en(dW, t), sube(t)]);
+    for (let k = 0; k <= 6; k++) { const u = k / 6, a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u; pa.push([a * A[0] + b * I[0] + c * B[0], a * A[1] + b * I[1] + c * B[1], Y]); }
+    for (const t of [T + 15, T + 40, T + 70, T + 110, T + 150, T + 190, T + 230, T + 260]) pa.push([...en(dN, t), sube(t)]);
+    new Camino('Paso elevado de Altacia', 'rampa', pa, { paso: 3 });
+    ALT.oeste = en(dW, T + 260); ALT.norte = en(dN, T + 260);
+    new Camino('Boulevard Juan José Torres Landa', 'blvd', [en(dW, 1500), en(dW, 900), ALT.oeste]);
+    new Camino('Carretera Silao–León', 'blvd', [ALT.norte, en(dN, 900), en(dN, 1500)]); }
   // ---- Glorieta del Ovni de agua (Cañaveral / Milenio / Valtierra): centro GLO, radio 38 m, sentido antihorario ----
   const pts = []; for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2; pts.push([GLO.x + Math.cos(a) * GLO.r, GLO.z - Math.sin(a) * GLO.r]); }
   new Camino('Glorieta del Ovni', 'glorieta', pts, { cerrado: true, paso: 4 });
@@ -115,7 +127,7 @@ function defineMapa() {
     piel: enLM(1230, 10.75),
     feria: enLM(2010, 10.75),                                             // frente al Estadio: adelante a la derecha la entrada de la Feria y luego Francisco Villa (Poliforum)
     explora: L('Boulevard Paseo de los Niños', 150, 3.25, 1),
-    altacia: enLM(oX(3550), 10.75),
+    altacia: enLM(ALT.x - 420, 10.75),
     milenio: enLM(oX(4350), 14.25),
     canaveral: L('Boulevard Cañaveral', 60, 7.25, 1),
     hambre: L('Calle del Hambre', 150, -2.25, -1),
@@ -147,10 +159,10 @@ function defineMapa() {
     zn('Boulevard Francisco Villa', 'Cruce con López Mateos · Poliforum', U.cruceVilla.c, 70),
     zn('Avenida Barrio de Guadalupe', 'Cruce con López Mateos · Avenida Pradera', U.cruceGuadalupe.c, 70),
     zn('Boulevard Paseo de Jerez', 'Cruce con López Mateos', U.cruceJerez.c, 80),
-    { n: 'Altacia', sub: 'Centro comercial', x: oX(3700), z: oZ(1140), r: 170 },
+    zn('Altacia', 'Centro comercial · Boulevard López Mateos', [frenteA(LM, [5223, 3746], 120).x, frenteA(LM, [5223, 3746], 120).z], 200),
     { n: 'Vía Alta', sub: 'Centro comercial y torres', x: oX(4450), z: oZ(870), r: 150 },
     { n: 'Puerta del Milenio', sub: 'Monumento y puente peatonal · Boulevard Aeropuerto', x: oX(5190), z: oZ(950), r: 110 },
-    { n: 'Paso elevado de Altacia', sub: 'Vuelta hacia Juan Alonso de Torres', x: oX(3800), z: oZ(990), r: 120 },
+    zn('Paso elevado de Altacia', 'Torres Landa ↔ Carretera Silao–León', [ALT.x, ALT.z], 110),
     { n: 'Ovni de agua', sub: 'Glorieta del Cañaveral · Héroes de León', x: GLO.x, z: GLO.z, r: 75 },
     { n: 'Calle del Hambre', sub: 'Héroes de la Alhóndiga · puestos de comida', x: oX(5490), z: oZ(-800), r: 70 },
     { n: 'GYM 360', sub: 'Glorieta del Cañaveral', x: oX(5336), z: oZ(-700), r: 22 },
@@ -657,7 +669,7 @@ function lopezMateos() {
   const g = DEC.vc, LM = caminoPorNombre('Boulevard Adolfo López Mateos'), U = TRAZO.lugares;
   // ---- Estaciones del Optibús en el camellón central ----
   const nombres = [[-838, 'Estación Hermanos Aldama'], [-500, 'Estación Centro'], [60, 'Estación Expiatorio'], [718, 'Estación Trigo'], [1320, 'Estación Zona Piel'], [1962, 'Estación Estadio'], [U.cruceVilla.c[0] - 95, 'Estación Poliforum'], [U.cruceGuadalupe.c[0] - 85, 'Estación Barrio de Guadalupe'], [U.cruceSanPedro.c[0] - 85, 'Estación San Pedro'], [U.cruceJerez.c[0] - 85, 'Estación Paseo de Jerez'],
-    [oX(4100), 'Estación Altacia'], [oX(4700), 'Estación Vía Alta'], [oX(5700), 'Estación Milenio'], [oX(6400), 'Estación Eje Metropolitano']];   // OpenStreetMap no trae las estaciones: van antes de cada cruce real
+    [ALT.x + 330, 'Estación Altacia'], [oX(4700), 'Estación Vía Alta'], [oX(5700), 'Estación Milenio'], [oX(6400), 'Estación Eje Metropolitano']];   // OpenStreetMap no trae las estaciones: van antes de cada cruce real
   for (const [x, n] of nombres) {
     const s = zEnCamino(LM, x).s; ESTACIONES.push({ s, n });
     for (let k = -1; k <= 1; k++) {
@@ -753,17 +765,57 @@ function lopezMateos() {
       LUCES_HITO.push(...[-.8, 0, .8].map(t => { const f = P(t, R - 3); return [f[0], 14, f[1]]; }));
     });
     HITOS.push({ n: 'Central de Autobuses', x: q.x, z: q.z, h: 22, ico: '🚌', col: '#1d4e89' }); }
-  // ---- Altacia (sur del boulevard) y Vía Alta (norte): mapa de Jorge, en sus coordenadas originales ----
+  // ---- Centro Comercial Altacia (trazo real: 21°5'33" N, 101°37'34" O): al SURPONIENTE de López Mateos, pegado al paso elevado de
+  //      Torres Landa / Silao–León; fachada de frente al boulevard con un estacionamiento enorme en medio (fotos de Jorge, 10-dic):
+  //      gran marquesina blanca ondulada en voladizo, terrazas de 3 niveles con barandal de vidrio, muro curvo color cobre con las letras
+  //      ALTACIA detrás de palmeras, cubo de vidrio oscuro, carril de ascenso con franjas naranja y negro; Liverpool en la punta sureste ----
+  { const q = frenteA(LM, [5223, 3746], 215);
+    conMarco(q.x, q.z, q.ang, () => {   // local: +z = hacia López Mateos (el eje del boulevard queda en z = 215), x = a lo largo del boulevard
+      const BL = col3('#f3f2ee'), BL2 = col3('#e2dfd8'), GR = col3('#8d8f90'), COB = col3('#9a5a36'), VID = col3('#2e3d45'), VC = col3('#a9cbd6'),
+        NAR = col3('#e8892c'), NEG = col3('#26282a'), ASF = col3('#4d5052'), TRONCO = col3('#8a6d4b'), HOJA = col3('#3f7a34'), HOJA2 = col3('#4f8f3c');
+      reserva(-275, -175, 275, 190);
+      // cuerpo principal (3 niveles) y azotea
+      g.caja(0, 0, -78, 330, 19, 150, 0, BL2); TECHOS.quad([-165, 19.02, -3], [165, 19.02, -3], [165, 19.02, -153], [-165, 19.02, -153], undefined, col3('#a19c93'));
+      colAgrega({ x: 0, z: -78, hx: 165, hz: 75, a: 0 });
+      // terrazas abiertas: losas blancas que salen 7 m con barandal de vidrio, y locales al fondo
+      for (const y of [0, 6.3, 12.6]) {
+        if (y > 0) g.caja(-10, y - .7, 3.5, 250, .7, 7, 0, BL);
+        g.caja(-10, y + .1, 6.8, 250, 1.1, .12, 0, VC);
+        g.caja(-10, y, -2.6, 250, 4.6, .3, 0, VID);                       // aparadores
+        for (let x = -130; x <= 110; x += 16) g.caja(x, y + 4.6, -2.4, 15.4, .9, .35, 0, col3(['#6b2e1f', '#1f3b57', '#2a2a2a', '#7a5a2a'][(x / 16 & 3 + 4) % 4]));   // letreros de los locales
+      }
+      for (let x = -130; x <= 110; x += 20) g.caja(x, 0, 6.5, .7, 19, .7, 0, GR);   // columnas delgadas
+      // marquesina blanca ondulada en voladizo (la "ola" de la foto)
+      { const yk = k => 21.5 + Math.sin(k * .28) * 1.6, dk = k => 26 + Math.sin(k * .21 + 1) * 6, xk = k => -175 + k * 8, BLc = [.96, .96, .95], SOM = [1, 1, 1];
+        for (let k = 0; k < 40; k++) { const a = [xk(k), yk(k)], b = [xk(k + 1), yk(k + 1)], za = -6 + dk(k), zb = -6 + dk(k + 1);
+          g.quad([a[0], a[1], za], [b[0], b[1], zb], [b[0], b[1], -6], [a[0], a[1], -6], undefined, BLc);                 // cara de arriba
+          g.quad([a[0], a[1] - .6, -6], [b[0], b[1] - .6, -6], [b[0], b[1] - .6, zb], [a[0], a[1] - .6, za], undefined, SOM);   // cara de abajo
+          g.quad([a[0], a[1] - .6, za], [b[0], b[1] - .6, zb], [b[0], b[1], zb], [a[0], a[1], za], undefined, BLc); } }   // canto
+      for (const [x, z] of [[-150, 14], [-60, 18], [30, 16], [120, 14]]) g.caja(x, 0, z, 1, 22, 1, 0, GR);
+      // muro curvo color cobre con las letras ALTACIA (poniente de la fachada) y cubo de vidrio oscuro
+      for (let k = 0; k < 10; k++) { const t = -1.1 + k * .22, cx = -150 + Math.sin(t) * 26, cz = 2 + Math.cos(t) * 12; g.caja(cx, 0, cz, 6, 18, 2.5, t, COB); }
+      letrero('ALTACIA', 26, 5, -150, 11, 16.6, 0, { fondo: '#9a5a36', color: '#ffffff', borde: false, fuente: 'Georgia, serif' }, false);
+      g.caja(-92, 0, 6, 20, 20, 13, 0, VID); for (const y of [4, 8, 12, 16]) g.caja(-92, y, 12.6, 20.2, .25, .2, 0, GR);
+      // palmeras frente a la fachada (tapan parte del letrero, como en la foto)
+      const palma = (x, z, h) => { g.caja(x, 0, z, .7, h, .7, 0, TRONCO); for (let a = 0; a < 7; a++) { const t = a * 2 * Math.PI / 7, c = Math.cos(t), s = Math.sin(t); for (const [r, y, l] of [[1.4, h - .1, 2.6], [3.2, h - .7, 2], [4.6, h - 1.6, 1.6]]) g.caja(x + s * r, y, z + c * r, .7 - r * .08, .3, l, t, a % 2 ? HOJA : HOJA2); } g.caja(x, h - .9, z, 1.4, 1.2, 1.4, 0, HOJA); colAgrega({ x, z, r: .5 }); };
+      for (const [x, z] of [[-172, 19], [-160, 22], [-146, 19], [-132, 23], [-120, 19], [-74, 20], [-40, 20], [0, 20], [40, 20], [80, 20], [118, 20]]) palma(x, z, 10 + (x * 7 & 3));
+      // carril de ascenso y descenso con franjas naranja y negro, y conos
+      DEC.vc2.quad([-180, .04, 34], [180, .04, 34], [180, .04, 12], [-180, .04, 12], undefined, ASF);
+      for (let k = 0; k < 16; k++) g.caja(-60 + k * 2.4, 0, 23, 1.2, .06, 20, 0, k % 2 ? NEG : NAR);
+      for (let k = 0; k < 7; k++) g.caja(-66 + k * 4.5, 0, 31, .4, .75, .4, 0, NAR);
+      // Liverpool: tienda ancla en la punta sureste (bloque rojo óxido + bloque blanco con el logotipo)
+      g.caja(212, 0, -70, 80, 22, 130, 0, BL); g.caja(195, 0, -4, 46, 24, 4, 0, col3('#8f3b2b'));
+      letrero('liverpool', 28, 5, 232, 16, 3.2, 0, { fondo: '#ffffff', color: '#e10098', borde: false, fuente: 'Arial, sans-serif' }, false);
+      colAgrega({ x: 212, z: -70, hx: 40, hz: 65, a: 0 });
+      // estacionamiento enorme entre el centro comercial y López Mateos: filas de cajones con camellones y arbolitos
+      for (let z = 40; z < 182; z += 24) { estacionamiento(-250, z, 250, z + 16); if (z + 20 < 182) { g.caja(0, 0, z + 20, 480, .25, 3, 0, col3('#b9b4a6')); for (let x = -230; x <= 230; x += 46) ARBOLES.push([x, z + 20, 4.5, 2, '#5f9a45', 0]); } }
+      // tótem junto al boulevard
+      g.caja(150, 0, 186, 5, 16, 2, 0, BL); letrero('ALTACIA', 4.6, 2.2, 150, 12, 187.1, 0, { fondo: '#ffffff', color: '#9a5a36', borde: false, fuente: 'Georgia, serif' }, false);
+      colAgrega({ x: 150, z: 186, hx: 2.6, hz: 1.2, a: 0 });
+      LUCES_HITO.push([-150, 16, 22], [0, 20, 20], [150, 14, 188]);
+      HITOS.push({ n: 'Altacia', x: 0, z: -40, h: 40, ico: 'A', col: '#9a5a36' });
+    }); }
   enOriente(() => {
-  reserva(3500, 1040, 3880, 1300);
-  const al = new Geo(); al.caja(3690, 0, 1170, 340, 18, 150, 0, [1, 1, 1], [16, 16], true);
-  scene.add(al.malla(new THREE.MeshLambertMaterial({ map: tex('altacia-fachada', () => lienzo(256, 256, (c, w, h) => { c.fillStyle = '#efeeea'; c.fillRect(0, 0, w, h); c.fillStyle = '#7fa6b8'; c.fillRect(0, h * .55, w, h * .45); c.strokeStyle = '#e0e0e0'; c.lineWidth = 3; for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(i * 64, h * .55); c.lineTo(i * 64, h); c.stroke(); } c.fillStyle = '#c9b48a'; c.fillRect(0, h * .45, w, 10); })) }), 'altacia'));
-  TECHOS.quad([3520, 18, 1245], [3860, 18, 1245], [3860, 18, 1095], [3520, 18, 1095], undefined, col3('#9a958d'));
-  colAgrega({ x: 3690, z: 1170, hx: 170, hz: 75, a: 0 });
-  g.caja(3690, 0, 1092, 60, 24, 8, 0, col3('#e8e4dc'));
-  letrero('ALTACIA', 34, 6, 3690, 19, 1087.8, Math.PI, { fondo: '#ffffff', color: '#1f3b57', borde: false, fuente: 'Georgia, serif' }, false);
-  estacionamiento(3520, 1072, 3880, 1088, 0);
-  planoArte('altacia-entrada', 45, 30, 3690, 15, 1087.6, Math.PI);
   // ---- Vía Alta (norte del boulevard) ----
   reserva(4300, 760, 4640, 975);
   edificio(4470, 880, 300, 120, 15, 0, 'comercial');
@@ -777,7 +829,7 @@ function lopezMateos() {
   // (se leen yendo hacia el oriente: → = lado sur del boulevard, ← = lado norte)
   for (const [x, txt] of [[-80, '→ Centro Histórico · Templo Expiatorio\n↑ Malecón del Río · Zona Piel'], [1040, '↑ Estadio León · Feria · Poliforum\n← Boulevard Hilario Medina · Zona Piel'], [1600, '→ Boulevard Vasco de Quiroga · Forum Cultural\n↑ Estadio León · Feria · Poliforum'],
     [U.cruceVilla.c[0] - 190, '→ Boulevard Francisco Villa · Poliforum · Explora\n↑ Altacia · Boulevard Aeropuerto'], [U.cruceGuadalupe.c[0] - 200, '← Avenida Barrio de Guadalupe · → Avenida Pradera\n↑ Altacia · Boulevard Aeropuerto'],
-    [U.cruceJerez.c[0] - 200, '← → Boulevard Paseo de Jerez\n↑ Altacia · Vía Alta · Puerta del Milenio'], [oX(3195), '↖ Paso elevado: Juan Alonso de Torres\n↑ Altacia · Vía Alta'], [oX(4400), '↑ Puerta del Milenio · Boulevard Aeropuerto\n↑ Eje Metropolitano'], [oX(5900), '↑ Eje Metropolitano\n← Boulevard Cañaveral (por Eje)']]) {
+    [U.cruceJerez.c[0] - 200, '← → Boulevard Paseo de Jerez\n↑ Altacia · Vía Alta · Puerta del Milenio'], [ALT.x - 520, '→ Altacia · Torres Landa\n↑ Vía Alta · Puerta del Milenio'], [ALT.x - 330, '↗ Paso elevado: Carretera Silao–León\n↑ Boulevard Aeropuerto'], [oX(4400), '↑ Puerta del Milenio · Boulevard Aeropuerto\n↑ Eje Metropolitano'], [oX(5900), '↑ Eje Metropolitano\n← Boulevard Cañaveral (por Eje)']]) {
     const s = zEnCamino(LM, x).s; const p = LM.en(s, 10.75, {}), a = Math.atan2(p.tx, p.tz);
     letrero(txt, 11, 3, p.x, 7.4, p.z, a + Math.PI, { fondo: '#0b6b3a' }, false);
     const pa = LM.en(s, 16.5, {}), pb = LM.en(s, 5, {});

@@ -19,8 +19,8 @@ import sys, math, json, xml.etree.ElementTree as ET
 LAT0, LON0 = 21.1190, -101.6750
 KX, KY = 111320 * math.cos(math.radians(LAT0)), 110574
 DX, DZ = 134, 813
-ORI_DX, ORI_DZ = 1400, 1750   # desplazamiento del mapa de Jorge (múltiplos de 700 m = tamaño de las losas del juego)
-ORI_LM = (3200, 1011)         # punto del López Mateos del mapa de Jorge (antes de desplazarlo) donde se une el trazo real
+ORI_DX, ORI_DZ = 2800, 3500   # desplazamiento del mapa de Jorge (múltiplos de 700 m = tamaño de las losas del juego)
+ORI_LM = (3880, 1015)         # punto del López Mateos del mapa de Jorge (antes de desplazarlo) donde se une el trazo real
 VIA_RIO = 23          # distancia del eje del río al eje de cada malecón (igual que RIO.VIA en js/rio.js)
 
 def carga(paths):

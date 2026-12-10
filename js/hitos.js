@@ -293,7 +293,6 @@ function hitosExtras() {
   HITOS.push({ n: 'Estadio León', x: U.estadio.c[0], z: U.estadio.c[1], h: 62, ico: '●', col: '#1f7a3f' });
   HITOS.push({ n: 'Feria de León', x: U.feriaJuegos.c[0] + 55, z: U.feriaJuegos.c[1] + 10, h: 76, ico: 'F', col: '#e63946' });
   HITOS.push({ n: 'Poliforum León', x: U.poliforum.c[0], z: U.poliforum.c[1] + 40, h: 40, ico: 'P', col: '#1d3557' });
-  HITOS.push({ n: 'Altacia', x: oX(3690), z: oZ(1150), h: 40, ico: 'A', col: '#1f3b57' });
   HITOS.push({ n: 'Vía Alta', x: oX(4470), z: oZ(850), h: 74, ico: 'V', col: '#2d2f33' });
   HITOS.push({ n: 'Puerta del Milenio', x: oX(5190), z: oZ(945), h: 58, ico: '▲', col: '#8a8f94' });
   HITOS.push({ n: 'Ovni de agua', x: GLO.x, z: GLO.z, h: 46, ico: 'O', col: '#2f6b3a' });
