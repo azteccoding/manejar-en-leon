@@ -248,4 +248,33 @@ function puntosAmor() {
 }
 function enMediaLuna() { return puntosAmor().some(q => Math.hypot(JUG.x - q.x, JUG.z - q.z) < AMOR.r); }
 
+// ---------- camionetas de narcos (Jorge 10-dic) ----------
+//  si volteas una te deja botín (guacamayas o cebadinas); pero a veces te alcanzan por detrás, te chocan, te dañan y se pelan
+function botinNarco(v) {
+  if (v.botin) return; v.botin = true;
+  if (Math.random() < .35) { cobra(0, 1); aviso('💰 Volcaste a los narcos: se les cayó 1 cebadina'); }
+  else { const n = 1 + (Math.random() * 3 | 0); cobra(n, 0); aviso('💰 Volcaste a los narcos: se les cayeron ' + txtDinero(n)); }
+}
+function narcoTePego(v) {
+  v.narcoAtaque = false; const t = performance.now(); if (t - (DIN.tNarco || 0) < 1500) return; DIN.tNarco = t;
+  JUG.salud = Math.max(0, JUG.salud - 10);
+  v.vmax = Math.max(v.vmax, 24); v.huye = 12; aviso('💥 ¡Una camioneta de narcos te chocó y se peló!');
+}
+function narcos(dt) {
+  if (!traficoOn) return;
+  if ((DIN.tN = (DIN.tN || 0) - dt) > 0) return; DIN.tN = .5;
+  const fx = Math.sin(JUG.h), fz = -Math.cos(JUG.h);
+  for (const v of TRAF) {
+    if (v.tipo !== 'narco' || v.volc || v.activo === false || v.lot) continue;
+    if (v.narcoAtaque && !(v.embiste > 0)) v.narcoAtaque = false;
+    if (v.huye > 0) { v.huye -= .5; if (v.huye <= 0) v.vmax = Math.min(v.vmax, 18); continue; }
+    const dx = JUG.x - v.x, dz = JUG.z - v.z, d = Math.hypot(dx, dz);
+    if (d > 55) { v.narcoVisto = false; continue; }
+    const al = dx * v.hx + dz * v.hz, la = Math.abs(dx * v.hz - dz * v.hx);   // ¿estás enfrente de él, en su carril, y vas en su mismo sentido?
+    if (al < 6 || la > 3 || fx * v.hx + fz * v.hz < .5 || v.narcoVisto) continue;
+    v.narcoVisto = true;   // una oportunidad por encuentro
+    if (Math.random() < .3) { v.narcoAtaque = true; v.embiste = 6; v.golpe = 0; v.espera = 0; pitazo(v.x, v.z, 1); }
+  }
+}
+ANIMA.push(narcos);
 ANIMA.push(actualizaDinero);

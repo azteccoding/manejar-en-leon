@@ -353,10 +353,11 @@ function fisica(dt) {
           if (v.dormido) _despierta(v);   // auto estacionado: deja de ser instancia quieta y se vuelve un auto de verdad ANTES del golpe (Jorge 10-dic)
           JUG.vx -= c.nx * vn * 1.02; JUG.vz -= c.nz * vn * 1.02; JUG.vx *= .92; JUG.vz *= .92; golpe(Math.abs(vn)); poliChoque(v, Math.abs(vn));   // casi sin rebote
           const f = Math.abs(vn); v.salud = Math.max(0, (v.salud ?? 100) - Math.max(0, f - 2.5) * 4.5);
-          const umbral = v.tipo === 'optibus' ? 1e9 : v.tipo === 'camion' ? 17 : ['narco', 'lujo', 'trabajo'].includes(v.tipo) ? 11.5 : 9;
-          if (!v.volc && f >= umbral) volcarAuto(v, -c.nx, -c.nz, f);
+          const umbral = v.tipo === 'optibus' ? 1e9 : v.tipo === 'camion' ? 17 : v.tipo === 'narco' ? 13.5 : ['lujo', 'trabajo'].includes(v.tipo) ? 11.5 : 9;   // camionetas de narcos: más difíciles de volcar (Jorge 10-dic)
+          if (!v.volc && f >= umbral) { volcarAuto(v, -c.nx, -c.nz, f); if (v.tipo === 'narco') botinNarco(v); }
           else if (v.volc) { v.volc.vx -= c.nx * f * .3; v.volc.vz -= c.nz * f * .3; }
           else if (v.embiste > 0) { // te avienta para pasar: empujón hacia el lado donde estás
+            if (v.narcoAtaque) narcoTePego(v);
             const lx = -v.hz, lz = v.hx, lado = Math.sign((JUG.x - v.x) * lx + (JUG.z - v.z) * lz) || 1;
             JUG.vx += lx * lado * 7 + v.hx * 3; JUG.vz += lz * lado * 7 + v.hz * 3; JUG.yaw += lado * .8; v.v *= .7;
           }
