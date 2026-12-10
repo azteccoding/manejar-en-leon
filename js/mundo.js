@@ -1147,6 +1147,8 @@ function canaveral() {
       HITOS.push({ n: 'Bodega Aurrerá Express Izúcar', x: 0, z: 0, h: 9, ico: 'A', col: '#1e7a3c' }); }); }
     { const c = P(41, 28); tienda(c[0], c[1], hx, hz, () => { reserva(-5.5, -10, 5.5, 10); estacionamiento(-5, -9, 5, 9); }); }
     { const c = P(47.5, 30); tienda(c[0], c[1], hx, hz, () => { g.caja(0, 0, 0, .35, 2.4, 24, 0, col3('#d9d2c3')); colAgrega({ x: 0, z: 0, hx: .2, hz: 12, a: 0 }); }); }
+    // enfrente de la Bodega y la farmacia (lado poniente de Izúcar, junto a la milpa) NO hay casas (Jorge)
+    { const c = P(50, -32); tienda(c[0], c[1], hx, hz, () => reserva(-60, -26, 60, 26)); }
     // Farmacia Guadalajara (enseguida, sobre Izúcar): alta, con estacionamiento al frente y puertas de vidrio transparente (Jorge)
     { const c = P(62, 36); tienda(c[0], c[1], hx, hz, () => {
       const AZ = col3('#1c3f94'), RO = col3('#d71920'), BL = col3('#f7f7f5'), MAR = col3('#3b3f44'), H = 8.5;
