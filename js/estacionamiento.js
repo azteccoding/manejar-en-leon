@@ -237,8 +237,8 @@ function actualizaLote(dt, ns) {
   }
   const mov = EST.autos.filter(v => v.lot && v.lot.modo !== 'quieto' && !v.volc);
   for (const v of EST.autos) {
-    if (v.volc) continue;
     if (v.dormido && (v.volc || (v.salud ?? 100) < 100)) _despierta(v);   // lo chocaste: ya es un auto suelto
+    if (v.volc) continue;
     if (!v.lot) continue;
     if (v.lot.modo === 'quieto') {
       if (!v.dormido && !(v.golpe > 0) && Math.hypot(v.x - cx, v.z - cz) > 220) _duerme(v);
