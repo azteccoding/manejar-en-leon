@@ -94,6 +94,8 @@ function leeEntrada() {
   const bv = i => p && p.buttons[i] ? p.buttons[i].value : 0;
   let acel = 0, freno = 0, reversa = 0, giro = 0, mx = 0, my = 0;
   if (p) {
+    // cualquier botón del control enciende el sonido (ya no hay que tocar la pantalla)
+    if ((!AC || AC.state !== 'running') && p.buttons.some(x => x && x.pressed)) { despiertaAudio(); if (AC && AC.state === 'suspended') AC.resume(); }
     acel = bv(7); freno = bv(6);   // RT acelera, LT frena (presión variable)
     if (p.mapping !== 'standard' && p.axes.length >= 6 && !p.buttons[7]) { acel = (p.axes[5] + 1) / 2; freno = (p.axes[2] + 1) / 2; }
     // gatillo del acelerador progresivo (Jorge 10-dic: llegaba muy rápido al 100 %): hay que apretarlo hasta el fondo para el 100 %
