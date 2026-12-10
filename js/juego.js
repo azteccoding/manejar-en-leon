@@ -102,6 +102,7 @@ function leeEntrada() {
     acel = Math.pow(clamp((acel - .04) / .96, 0, 1), 2.2);
     giro = zm(p.axes[0] || 0); mx = zm(p.axes[2] || 0); my = zm(p.axes[3] || 0);
     if (p.mapping !== 'standard' && p.axes.length >= 6) { mx = zm(p.axes[3] || 0); my = zm(p.axes[4] || 0); }
+    if (ENT.r3 && !mapaGrandeAbierto()) { if (Math.abs(mx) > Math.abs(giro)) giro = mx; mx = 0; my = 0; }   // R3 activado: el stick derecho también es volante
   }
   const k = c => TECLAS.has(c);
   if (k('KeyW') || k('ArrowUp')) acel = 1;
@@ -110,7 +111,7 @@ function leeEntrada() {
   if (k('KeyA') || k('ArrowLeft')) giro = -1;
   if (k('KeyD') || k('ArrowRight')) giro = 1;
   if (k('KeyQ')) mx = -1; if (k('KeyE')) mx = 1;
-  // L3: acelerador fijo (se suelta con freno, freno de mano o L3/R3 otra vez)
+  // L3: acelerador fijo (se suelta con freno, freno de mano o L3 otra vez)
   if (TRANS.crucero > 0) { if (freno > .1 || b(1) || k('Space')) { TRANS.crucero = 0; aviso('Acelerador libre'); } else acel = Math.max(acel, TRANS.crucero); }
   ENT.acel = acel; ENT.freno = freno; ENT.reversa = reversa; ENT.giro = giro; ENT.mx = mx; ENT.my = my;
   ENT.mano = b(1) || k('Space'); { const ant = ENT.claxon; ENT.claxon = b(2) || k('KeyH'); if (ENT.claxon && !ant && enJuego && !pausa && traficoOn) respondePitazo(); } ENT.atras = (my > .85 || k('KeyB')) && !pausa;
@@ -129,7 +130,7 @@ function leeEntrada() {
       if (nuevo(0)) { if (b(4)) { TRANS.pideR = true; TRANS.lbUsado = true; } else alternaVolante(); } // LB + A = meter/sacar reversa; A sola = volante
       if (b(4)) TRANS.lbAbajo = true; else if (TRANS.lbAbajo) { TRANS.lbAbajo = false; if (!TRANS.lbUsado) alternaLuces(); TRANS.lbUsado = false; } // LB solo (al soltarlo) = luces
       if (nuevo(10)) alternaCrucero();
-      if (nuevo(11)) alternaCrucero();   // R3 = lo mismo que L3 (Jorge 10-dic); volver al camino solo con R en el teclado
+      if (nuevo(11)) { ENT.r3 = !ENT.r3; aviso(ENT.r3 ? 'R3: el stick derecho ahora maneja, igual que el izquierdo (R3 otra vez = cámara)' : 'R3: el stick derecho vuelve a mover la cámara'); }   // Jorge 10-dic
       if (nuevo(8)) toggleMapa();
       // cruceta: ↑ ↓ cambios (sube / baja), ← → zoom del minimapa
       // cruceta ↑↓ = palanca: R ⇄ N ⇄ D (manual: R ⇄ N ⇄ 1ª ⇄ 2ª …). Abajo desde N mete la reversa.
@@ -154,7 +155,8 @@ const GUIA = [
   ['Luces', 'LB', 'L'],
   ['Freno de mano', 'B', 'Espacio'],
   ['Claxon', 'X', 'H'],
-  ['Acelerador fijo', 'L3 o R3 (presionar un stick)', 'K'],
+  ['Acelerador fijo', 'L3 (presionar stick izq.)', 'K'],
+  ['Stick derecho maneja como el izquierdo (otra vez = cámara)', 'R3 (presionar stick der.)', '—'],
   ['Volante suave / rápido', 'A', 'T'],
   ['Cambiar cámara', 'Y', 'C'],
   ['Mirar alrededor (abajo = atrás)', 'Stick derecho', 'Q / E · B atrás'],
@@ -182,7 +184,7 @@ function teclaUna(c) {
 }
 function alternaCrucero() {
   if (TRANS.crucero > 0) { TRANS.crucero = 0; aviso('Acelerador libre'); return; }
-  TRANS.crucero = Math.max(.15, ENT.acelCruda || 0); aviso('Acelerador fijo al ' + Math.round(TRANS.crucero * 100) + '% (L3, R3 o freno para soltarlo)');
+  TRANS.crucero = Math.max(.15, ENT.acelCruda || 0); aviso('Acelerador fijo al ' + Math.round(TRANS.crucero * 100) + '% (L3 o freno para soltarlo)');
 }
 function alternaVolante() { volanteSuave = !volanteSuave; localStorage.setItem('leon-volante', volanteSuave ? 'suave' : 'rapido'); aviso('Volante: ' + (volanteSuave ? 'suave' : 'rápido')); }
 function subeCambio() {
