@@ -254,13 +254,13 @@ function actualizaPolicia(dt) {
     POLI.tPersec += dt;
     if (N === 1) {
       const t = POLI.testigo;
-      if (t && JUG.kmh < 3 && Math.hypot(t.x - JUG.x, t.z - JUG.z) < 16) { if ((POLI.tParado += dt) > 3) { POLI.multas++; terminaPersecucion('📝 Te infraccionaron: multa de $' + (1500 + 350 * (POLI.multas - 1)).toLocaleString('es-MX') + ' (' + POLI.multas + ' en este juego)'); POLI.tParado = 0; } }
+      if (t && JUG.kmh < 3 && Math.hypot(t.x - JUG.x, t.z - JUG.z) < 16) { if ((POLI.tParado += dt) > 3) { POLI.multas++; terminaPersecucion(cobraMulta()); POLI.tParado = 0; } }
       else POLI.tParado = 0;
       if (POLI.nivel === 1 && POLI.tSinVer > 120) terminaPersecucion('La patrulla te perdió de vista: se acabó la infracción');
       if (POLI.nivel === 1 && POLI.tPersec > 120) subeNivel(2, 'no te detuviste en 2 minutos');
     } else {
       const cerca = POLI.patrullas.some(v => (v.poli.estado === 'persigue' || v.poli.estado === 'bloqueo') && Math.hypot(v.x - JUG.x, v.z - JUG.z) < 9);
-      if (cerca && JUG.kmh < 3) { if ((POLI.tParado += dt) > 3) { POLI.tParado = 0; POLI.multas++; terminaPersecucion('🚔 ¡Te detuvieron! ' + (N === 3 ? 'Delito grave' : 'Delito') + ': pasas la noche en los separos (multa de $' + (N === 3 ? '25,000' : '8,000') + ')'); } }
+      if (cerca && JUG.kmh < 3) { if ((POLI.tParado += dt) > 3) { POLI.tParado = 0; POLI.multas++; if (N === 3) { terminaPersecucion(); finPorDisparos(); } else { terminaPersecucion(); arresto(); } } }
       else POLI.tParado = 0;
       if (POLI.nivel === 2 && POLI.tVisto > 360) subeNivel(3, '6 minutos de persecución sin perderte de vista');
       if (POLI.nivel === 2 && POLI.tSinVer > 180) terminaPersecucion('Te perdieron: ya no te buscan');

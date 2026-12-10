@@ -6,7 +6,7 @@
 //  · Pasaje: esperas 2 horas (del reloj del juego) en la Central de Autobuses y llevas a los pasajeros a un lugar al azar = 2 cebadinas.
 //  · Precios: pintura 1, carrocería 1, transmisión 2.  Después de las 8 pm al doble; con infracción, delito o delito grave al triple.
 // =====================================================================
-const DIN = { guac: 2, ceb: 0, ofertas: [], trabajo: null, espera: 0, tTxt: 0, avisoOvni: false, avisoExp: false };
+const DIN = { guac: 2, ceb: 0, deuda: 0, ofertas: [], trabajo: null, espera: 0, tTxt: 0, avisoOvni: false, avisoExp: false };
 const PRECIO = { pintura: 1, carroceria: 1, transmision: 2 };
 const COLOR_ENCARGO = { verde: 0x39ff6a, morada: 0xc04dff, pasaje: 0x3fd7ff };
 
@@ -22,7 +22,44 @@ function paga(n) {   // primero guacamayas; si faltan, se cambia una cebadina po
   else { const r = n - DIN.guac, k = Math.ceil(r / 2); DIN.guac = k * 2 - r; DIN.ceb -= k; }
   pintaCartera(true); return true;
 }
-function cobra(g, c) { DIN.guac += g || 0; DIN.ceb += c || 0; pintaCartera(true); }
+function cobra(g, c) {   // lo que ganas paga primero tu deuda (en guacamayas)
+  g = g || 0; c = c || 0;
+  while (DIN.deuda > 0 && (g > 0 || c > 0)) { if (g > 0) { g--; DIN.deuda--; } else { c--; if (DIN.deuda >= 2) DIN.deuda -= 2; else { DIN.deuda = 0; g++; } } }
+  DIN.guac += g; DIN.ceb += c; pintaCartera(true);
+}
+// ---------- castigos de la policía (Jorge 10-dic) ----------
+//  infracción: 4 guacamayas (o 2 cebadinas); si no te alcanza, te quitan lo que traes y quedas a deber el resto
+function cobraMulta() {
+  const n = 4;
+  if (paga(n)) return '📝 Te infraccionaron: pagaste ' + txtDinero(n);
+  const falta = n - saldo(); DIN.guac = 0; DIN.ceb = 0; DIN.deuda += falta; pintaCartera(true);
+  return '📝 Te infraccionaron: te quitaron lo que traías y quedas a deber ' + txtDinero(falta);
+}
+//  delito: te arrestan, apareces en la Fiscalía sin nada y debiendo 2 cebadinas
+function arresto() {
+  DIN.guac = 0; DIN.ceb = 0; DIN.deuda += 4; pintaCartera(true);
+  if (DIN.trabajo) { quitaHaz(DIN.trabajo.g); DIN.trabajo = null; }
+  DIN.espera = 0;
+  if (FISCALIA.c) {
+    const lado = FISCALIA.lado, car = FISCALIA.c.pf.carriles.filter(q => q[0] * lado > 0 && !q[2]).sort((a, b) => Math.abs(b[0]) - Math.abs(a[0]))[0] || FISCALIA.c.pf.carriles[0];
+    colocaEn(FISCALIA.c, FISCALIA.s, car[0], car[1]); TRANS.sel = 'N'; TRANS.crucero = 0;
+  }
+  for (const v of POLI.patrullas) if (v.poli.estado === 'ronda' && Math.hypot(v.x - JUG.x, v.z - JUG.z) < 120) poliRespawn(v);   // que no te caigan encima al salir
+  aviso('🚔 ¡Te arrestaron por delito! Sales de la Fiscalía sin nada y debiendo 2 cebadinas');
+}
+//  delito grave: si te atrapan te disparan y se acaba el juego
+function finPorDisparos() {
+  if (DIN.muerto) return; DIN.muerto = true; JUG.vx = JUG.vz = 0; TRANS.crucero = 0;
+  if (AC) { for (let k = 0; k < 7; k++) { const t0 = AC.currentTime + .15 + k * (.12 + Math.random() * .18), n = AC.sampleRate * .18 | 0, bf = AC.createBuffer(1, n, AC.sampleRate), d = bf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (n * .12));
+    const src = AC.createBufferSource(), gg = AC.createGain(); src.buffer = bf; gg.gain.value = .9; src.connect(gg); gg.connect(AC.destination); src.start(t0); } }
+  const e = document.createElement('div'); e.id = 'finJuego';
+  e.style.cssText = 'position:fixed;inset:0;z-index:50;background:rgba(120,0,0,0);display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;font-family:Arial,sans-serif;text-align:center;transition:background 1.6s';
+  e.innerHTML = '<div style="font-size:64px;font-weight:900;letter-spacing:3px;text-shadow:0 4px 18px #000">FIN DEL JUEGO</div><div style="font-size:24px;margin-top:12px;text-shadow:0 2px 8px #000">Te atraparon por delito grave y la policía abrió fuego.</div><div style="font-size:18px;margin-top:26px;opacity:.9">Presiona A, Start o Enter para volver a empezar</div>';
+  document.body.appendChild(e); requestAnimationFrame(() => { e.style.background = 'rgba(110,0,0,.82)'; });
+  setTimeout(() => { pausa = true; const listo = () => { const p = leePad(); if ((p && p.buttons.some((b, i) => (i === 0 || i === 9) && b && b.pressed)) || DIN.enter) location.reload(); else requestAnimationFrame(listo); };
+    addEventListener('keydown', ev => { if (ev.code === 'Enter' || ev.code === 'Space') DIN.enter = true; }); requestAnimationFrame(listo); }, 1500);
+}
 
 // ---------- letrero de la cartera y del encargo ----------
 function pintaCartera(brilla) {
@@ -33,6 +70,7 @@ function pintaCartera(brilla) {
     $('#hud').appendChild(e);
   }
   e.innerHTML = `🥪 ${DIN.guac} <small style="font-weight:500;opacity:.8">guacamayas</small> &nbsp; 🥤 ${DIN.ceb} <small style="font-weight:500;opacity:.8">cebadinas</small>`;
+  if (DIN.deuda > 0) e.innerHTML += ` &nbsp; <span style="color:#ff7b7b">debes ${txtDinero(DIN.deuda)}</span>`;
   if (brilla) { e.style.transform = 'scale(1.25)'; setTimeout(() => { e.style.transform = ''; }, 300); }
 }
 function pintaEncargo(txt) {
@@ -45,13 +83,13 @@ function pintaEncargo(txt) {
   if (e._t !== txt) { e._t = txt; e.innerHTML = txt; e.style.display = txt ? 'block' : 'none'; }
 }
 
-// ---------- columnas de luz (como en GTA) ----------
-const _GEO_HAZ = { ext: new THREE.CylinderGeometry(2.6, 2.6, 320, 20, 1, true), int: new THREE.CylinderGeometry(.7, .7, 320, 10, 1, true), aro: new THREE.RingGeometry(3.6, 5.2, 32) };
+// ---------- columnas de luz (como en GTA), de 18 m: a la altura de los edificios, no más (Jorge 10-dic) ----------
+const _GEO_HAZ = { ext: new THREE.CylinderGeometry(2.6, 2.6, 18, 20, 1, true), int: new THREE.CylinderGeometry(.7, .7, 18, 10, 1, true), aro: new THREE.RingGeometry(3.6, 5.2, 32) };
 function hazDeLuz(color) {
   const g = new THREE.Group();
   const m = o => new THREE.MeshBasicMaterial(Object.assign({ color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false, side: THREE.DoubleSide }, o));
-  const ext = new THREE.Mesh(_GEO_HAZ.ext, m({ opacity: .22 })); ext.position.y = 160; g.add(ext);
-  const int = new THREE.Mesh(_GEO_HAZ.int, m({ opacity: .55 })); int.position.y = 160; g.add(int);
+  const ext = new THREE.Mesh(_GEO_HAZ.ext, m({ opacity: .22 })); ext.position.y = 9; g.add(ext);
+  const int = new THREE.Mesh(_GEO_HAZ.int, m({ opacity: .55 })); int.position.y = 9; g.add(int);
   const aro = new THREE.Mesh(_GEO_HAZ.aro, m({ opacity: .7 })); aro.rotation.x = -Math.PI / 2; aro.position.y = .25; g.add(aro);
   g.userData.mats = [ext.material, int.material, aro.material]; g.renderOrder = 20;
   scene.add(g); return g;

@@ -258,6 +258,7 @@ const COL = { cel: 32, mapa: new Map() };
 function colKey(ix, iz) { return ix * 73856 + iz; }
 let FANTASMA = false;   // edificio que se calcula pero no se pone (ver QUITA en mundo.js)
 const SUELTOS = [];   // autos estacionados del resto de la ciudad (cocheras, estacionamientos): se vuelven autos del tráfico
+const FISCALIA = { c: null, s: 0, lado: 1, x: 0, z: 0 };   // la llena mundo.js; ahí apareces si te arrestan
 const LOTE = { m: null, filas: [], autos: [] };   // estacionamiento de Altacia: marco local y autos anotados por mundo.js
 function colAgrega(o) { // o: {x,z,r} círculo  |  {x,z,hx,hz,a} caja
   if (FANTASMA) return;

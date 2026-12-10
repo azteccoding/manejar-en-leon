@@ -893,6 +893,23 @@ function lopezMateos() {
       LUCES_HITO.push(...[-.8, 0, .8].map(t => { const f = P(t, R - 3); return [f[0], 14, f[1]]; }));
     });
     HITOS.push({ n: 'Central de Autobuses', x: q.x, z: q.z, h: 22, ico: '🚌', col: '#1d4e89' }); }
+  // ---- Fiscalía (Jorge 10-dic: si te arrestan por delito apareces aquí). Al poniente de Hilario Medina, frente a la Central ----
+  { const q = frenteA(HM, [1440, 560], 22);
+    conMarco(q.x, q.z, q.ang, () => {   // local +z = hacia Hilario Medina
+      const CON = col3('#d9d4ca'), CON2 = col3('#bdb7ab'), VID = col3('#33495a'), AZ = col3('#173a6b'), GR = col3('#8d8f91');
+      reserva(-30, -22, 30, 14);
+      g.caja(0, 0, -6, 52, 15, 22, 0, CON); colAgrega({ x: 0, z: -6, hx: 26, hz: 11, a: 0 });          // cuerpo de 4 pisos
+      for (const y of [1.2, 4.8, 8.4, 12]) g.caja(0, y, 5.1, 50, 2.2, .3, 0, VID);                       // franjas de ventanas
+      for (const lx of [-24, -12, 0, 12, 24]) g.caja(lx, 0, 5.3, 1.2, 15.2, .6, 0, CON2);                // pilastras
+      g.caja(0, 0, 9, 16, 4.6, 7, 0, CON2); g.caja(0, 4.6, 9, 18, .5, 8, 0, AZ);                          // pórtico de entrada
+      for (const lx of [-7, 7]) g.caja(lx, 0, 12.4, .6, 4.6, .6, 0, GR);
+      g.caja(0, 15, -6, 53, 1, 23, 0, CON2);                                                             // pretil
+      letrero('FISCALÍA GENERAL DEL ESTADO DE GUANAJUATO', 34, 2.4, 0, 16.9, 5.4, 0, { fondo: '#173a6b', color: '#ffffff', borde: false }, false);
+      letrero('FISCALÍA REGIONAL LEÓN', 13, 1.4, 0, 5.6, 13.1, 0, { fondo: '#173a6b', color: '#ffffff', borde: false }, false);
+      g.caja(-20, 0, 11, .25, 9, .25, 0, GR); g.caja(20, 0, 11, .25, 9, .25, 0, GR);                     // astas
+    });
+    FISCALIA.c = HM; FISCALIA.s = q.s; FISCALIA.lado = q.lado; FISCALIA.x = q.x; FISCALIA.z = q.z;
+    HITOS.push({ n: 'Fiscalía', x: q.x, z: q.z, h: 20, ico: '⚖', col: '#173a6b' }); }
   // ---- Centro Comercial Altacia (trazo real: 21°5'33" N, 101°37'34" O): al SURPONIENTE de López Mateos, pegado al paso elevado de
   //      Torres Landa / Silao–León; fachada de frente al boulevard con un estacionamiento enorme en medio (fotos de Jorge, 10-dic):
   //      gran marquesina blanca ondulada en voladizo, terrazas de 3 niveles con barandal de vidrio, muro curvo color cobre con las letras
