@@ -134,8 +134,9 @@ function leeEntrada() {
       // cruceta ↑↓ = palanca: R ⇄ N ⇄ D (manual: R ⇄ N ⇄ 1ª ⇄ 2ª …). Abajo desde N mete la reversa.
       if (nuevo(12)) { if (TRANS.sel === 'R') { TRANS.sel = 'N'; aviso('Cambio: N'); } else if (TRANS.modo === 'manual') subeCambio(); else if (TRANS.sel !== 'D') { TRANS.sel = 'D'; aviso('Cambio: ' + nombreCambio()); } }
       if (nuevo(13)) { if (TRANS.sel === 'N') TRANS.pideR = true; else if (TRANS.sel !== 'R') { if (TRANS.modo === 'manual') bajaCambio(); else { TRANS.sel = 'N'; aviso('Cambio: N · otra vez abajo = reversa'); } } }
-      if (nuevo(15)) MINI.zoom = Math.min(3, MINI.zoom * 1.5);
-      if (nuevo(14)) MINI.zoom = Math.max(.35, MINI.zoom / 1.5);
+      // con el mapa grande abierto: ← aleja, → acerca (Jorge 10-dic); si no, zoom del minimapa
+      if (nuevo(15)) { if (mapaGrandeAbierto()) zoomMapaGrande(1.5); else MINI.zoom = Math.min(3, MINI.zoom * 1.5); }
+      if (nuevo(14)) { if (mapaGrandeAbierto()) zoomMapaGrande(1 / 1.5); else MINI.zoom = Math.max(.35, MINI.zoom / 1.5); }
       if (nuevo(9)) abrePausa();
     } else navMenu(p, nuevo);
     padPrev = p.buttons.map(x => x.pressed);
@@ -174,8 +175,8 @@ function teclaUna(c) {
   if (c === 'KeyC') cambiaCamara(); if (c === 'KeyT') alternaVolante(); if (c === 'KeyV' && TRANS.modo === 'manual') bajaCambio(); if (c === 'KeyR') recoloca(); if (c === 'KeyM') toggleMapa();
   if (c === 'Escape' || c === 'KeyP' || c === 'F10') abrePausa();
   if (c === 'KeyF') { MINI.fps = !MINI.fps; }
-  if (c === 'Equal' || c === 'NumpadAdd') MINI.zoom = Math.min(3, MINI.zoom * 1.5);
-  if (c === 'Minus' || c === 'NumpadSubtract') MINI.zoom = Math.max(.35, MINI.zoom / 1.5);
+  if (c === 'Equal' || c === 'NumpadAdd') { if (mapaGrandeAbierto()) zoomMapaGrande(1.5); else MINI.zoom = Math.min(3, MINI.zoom * 1.5); }
+  if (c === 'Minus' || c === 'NumpadSubtract') { if (mapaGrandeAbierto()) zoomMapaGrande(1 / 1.5); else MINI.zoom = Math.max(.35, MINI.zoom / 1.5); }
 }
 function alternaCrucero() {
   if (TRANS.crucero > 0) { TRANS.crucero = 0; aviso('Acelerador libre'); return; }
@@ -441,6 +442,7 @@ const ZONA = { actual: null, t: 0 };
 let avisoT = 0;
 function aviso(txt) { const a = $('#aviso'); a.textContent = txt; a.style.opacity = 1; avisoT = 2.2; }
 function hud(dt) {
+  if (mapaGrandeAbierto() && (GRANDE.t -= dt) <= 0) { GRANDE.t = .5; dibujaMapaGrande(); }   // te sigue mientras manejas
   // velocímetro
   const c = $('#velo'), x = c.getContext('2d'), W = c.width, H = c.height, cx = W / 2, cy = H / 2;
   x.clearRect(0, 0, W, H);
@@ -485,19 +487,30 @@ function minimapa() {
   x.fillStyle = '#3ee07f'; x.strokeStyle = '#000'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(W / 2, W / 2 - 9); x.lineTo(W / 2 + 6, W / 2 + 7); x.lineTo(W / 2, W / 2 + 3); x.lineTo(W / 2 - 6, W / 2 + 7); x.closePath(); x.fill(); x.stroke();
   x.fillStyle = '#fff'; x.font = 'bold 13px Arial'; x.textAlign = 'center'; const nA = -JUG.h; x.fillText('N', W / 2 + Math.sin(nA) * (W / 2 - 12), W / 2 - Math.cos(nA) * (W / 2 - 12) + 4);
 }
+const GRANDE = { zoom: 1, t: 0 };
+function mapaGrandeAbierto() { return !$('#mapaGrande').classList.contains('hide'); }
+function zoomMapaGrande(f) { GRANDE.zoom = clamp(GRANDE.zoom * f, 1, 12); dibujaMapaGrande(); }
 function toggleMapa() {
   const c = $('#mapaGrande'); c.classList.toggle('hide'); if (c.classList.contains('hide')) return;
-  c.width = c.clientWidth; c.height = c.clientHeight; const x = c.getContext('2d');
-  const k = Math.min(c.width / MAPA.base.width, c.height / MAPA.base.height);
+  dibujaMapaGrande();
+}
+function dibujaMapaGrande() {
+  const c = $('#mapaGrande'); c.width = c.clientWidth; c.height = c.clientHeight; const x = c.getContext('2d');
+  const k0 = Math.min(c.width / MAPA.base.width, c.height / MAPA.base.height), k = k0 * GRANDE.zoom;
   x.fillStyle = '#1d281d'; x.fillRect(0, 0, c.width, c.height);
-  const ox = (c.width - MAPA.base.width * k) / 2, oy = (c.height - MAPA.base.height * k) / 2;
+  const [pa, pb] = MAPA.P(JUG.x, JUG.z);
+  // sin zoom: todo el mapa centrado; con zoom: centrado en ti (sin salirse de la orilla del mapa)
+  const cen = (W, L, p) => L * k <= W ? (W - L * k) / 2 : clamp(W / 2 - p * k, W - L * k, 0);
+  const ox = cen(c.width, MAPA.base.width, pa), oy = cen(c.height, MAPA.base.height, pb);
   x.drawImage(MAPA.base, ox, oy, MAPA.base.width * k, MAPA.base.height * k);
-  x.font = 'bold 13px Arial'; x.textAlign = 'center'; x.lineWidth = 3; x.strokeStyle = '#000';
+  x.font = 'bold ' + Math.round(13 + Math.min(5, GRANDE.zoom)) + 'px Arial'; x.textAlign = 'center'; x.lineWidth = 3; x.strokeStyle = '#000';
   for (const zn of ZONAS) { const [a, b] = MAPA.P(zn.x, zn.z); x.fillStyle = '#fff'; x.strokeText(zn.n, ox + a * k, oy + b * k); x.fillText(zn.n, ox + a * k, oy + b * k); }
   x.textAlign = 'left';
   marcasGrande(x, ox, oy, k);
-  const [a, b] = MAPA.P(JUG.x, JUG.z); x.fillStyle = '#ff3b3b'; x.beginPath(); x.arc(ox + a * k, oy + b * k, 7, 0, 7); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke();
+  x.fillStyle = '#ff3b3b'; x.beginPath(); x.arc(ox + pa * k, oy + pb * k, 7, 0, 7); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke();
+  x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(8, 8, 760, 50);
   x.fillStyle = '#fff'; x.font = 'bold 16px Arial'; x.fillText('Mapa de León (Back / M para cerrar) — el punto rojo eres tú', 16, 26);
+  x.font = '14px Arial'; x.fillText('Cruceta ← aleja · → acerca, o − / + (zoom ×' + GRANDE.zoom.toFixed(1) + ')  ·  🟢 paquete 1 guacamaya  🟣 ilícito 3  🔵 pasaje 2 cebadinas', 16, 48);
 }
 
 // ---------- Sonido (motor, claxon, golpes, llantas) ----------

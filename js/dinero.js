@@ -75,7 +75,7 @@ const QUE_VERDE = ['un paquete', 'un sobre con papeles', 'una caja de zapatos', 
 const QUE_MORADA = ['una maleta que nadie quiere abrir', 'un paquete envuelto en cinta canela', 'una mochila pesada', 'unas cajas sin etiqueta'];
 function _nuevaOferta(tipo) {
   const ilic = tipo === 'morada';
-  const A = _puntoCalle(JUG.x, JUG.z, ilic ? 400 : 200, ilic ? 1500 : 900); if (!A) return null;
+  const A = _puntoCalle(JUG.x, JUG.z, 150, 1e6); if (!A) return null;   // en cualquier parte de la ciudad
   const B = _puntoCalle(A.x, A.z, ilic ? 2500 : 600, ilic ? 6500 : 2000) || _puntoCalle(A.x, A.z, ilic ? 1500 : 400, 9000); if (!B) return null;
   const lista = ilic ? QUE_MORADA : QUE_VERDE;
   return { tipo, A, B, que: lista[Math.random() * lista.length | 0], paga: ilic ? 3 : 1, g: hazDeLuz(COLOR_ENCARGO[tipo]) };
@@ -113,8 +113,7 @@ function actualizaDinero(dt, t) {
     }
     return;
   }
-  // ofertas: siempre 2 verdes y 1 morada no muy lejos
-  for (let i = DIN.ofertas.length - 1; i >= 0; i--) { const o = DIN.ofertas[i]; if (Math.hypot(o.A.x - JUG.x, o.A.z - JUG.z) > 2200) { quitaHaz(o.g); DIN.ofertas.splice(i, 1); } }
+  // ofertas: solo 2 verdes y 1 morada en TODA la ciudad (Jorge 10-dic): búscalas en el mapa grande
   const nV = DIN.ofertas.filter(o => o.tipo === 'verde').length, nM = DIN.ofertas.length - nV;
   if (nV < 2 || nM < 1) { const o = _nuevaOferta(nV < 2 ? 'verde' : 'morada'); if (o) { _colocaHaz(o, o.A); DIN.ofertas.push(o); } }
   for (const o of DIN.ofertas) if (o.g) o.g.visible = true;
@@ -128,7 +127,7 @@ function actualizaDinero(dt, t) {
   }
   // Central de Autobuses: esperar 2 horas del juego por pasaje
   const cen = HITOS.find(h => h.n === 'Central de Autobuses');
-  let txt = '🟢 Luz verde: paquete (1 🥪) · 🟣 Luz morada: ilícito (3 🥪)<br><small>🚌 O espera 2 horas en la Central de Autobuses por pasaje (2 🥤)</small>';
+  let txt = '🟢 Luz verde: paquete (1 🥪) · 🟣 Luz morada: ilícito (3 🥪)<br><small>Búscalas en el mapa grande (Back o M)</small><br><small>🚌 O espera 2 horas en la Central de Autobuses por pasaje (2 🥤)</small>';
   if (cen) {
     const d = Math.hypot(cen.x - JUG.x, cen.z - JUG.z);
     if (d < 110) {
