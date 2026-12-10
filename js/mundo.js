@@ -1459,7 +1459,13 @@ function ovniAgua(x, z) { // en la isla central de la glorieta (radio de la isla
   const aE = Math.PI / 2, anE = 4.2 / (RI - .55), dA = (a, b) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
   { const CEM = col3('#a9aaa6'), CEM2 = col3('#bfc0bb'), sx = Math.sin(aE), sz = Math.cos(aE), en = r => [x + sx * r, z + sz * r];
     const losa = en(RI - 6.5); g.caja(losa[0], 0, losa[1], 7.4, .33, 13, aE, CEM);                                  // losa: de la orilla hacia adentro
-    [[RI + 1.2, .25], [RI + 2.2, .17], [RI + 3.2, .09]].forEach(([r, h]) => { const q = en(r); g.caja(q[0], 0, q[1], 7.4, h, 1, aE, CEM2); });   // rampa suave sobre el asfalto
+    { // rampa LISA (sin escalones, Jorge 10-dic): un plano inclinado de la losa al asfalto, con sus dos costados
+      const lx = sz, lz = -sx, P = (r, l, y) => [x + sx * r + lx * l, y, z + sz * r + lz * l], r0 = RI + .4, r1 = RI + 4.4, y0 = .33, y1 = .02;
+      const quadArriba = (a, b, c, d, col) => { const ux = b[0] - a[0], uz = b[2] - a[2], vx = d[0] - a[0], vz = d[2] - a[2], uy = b[1] - a[1], vy = d[1] - a[1];
+        const ny = uz * vx - ux * vz; if (ny >= 0) g.quad(a, b, c, d, undefined, col); else g.quad(a, d, c, b, undefined, col); };
+      quadArriba(P(r0, -3.7, y0), P(r0, 3.7, y0), P(r1, 3.7, y1), P(r1, -3.7, y1), CEM);
+      for (const l of [-3.7, 3.7]) { const t = [P(r0, l, 0), P(r0, l, y0), P(r1, l, y1), P(r1, l, 0)]; g.quad(t[0], t[1], t[2], t[3], undefined, CEM); g.quad(t[3], t[2], t[1], t[0], undefined, CEM); }
+    }
     for (const l of [-3.9, 3.9]) { const q = [x + sx * (RI - .2) + sz * l, z + sz * (RI - .2) - sx * l]; g.caja(q[0], 0, q[1], .35, .45, .9, aE, col3('#d9d4c8')); }   // remates de la guarnición
   }
   for (let k = 0; k < 96; k++) { const a = k / 96 * Math.PI * 2; if (dA(a, aE) < anE) continue; colAgrega({ x: x + Math.sin(a) * (RI - .55), z: z + Math.cos(a) * (RI - .55), r: 1, sube: 8 }); }   // pegada a la orilla del pasto (Jorge: no debe salirse al asfalto) // guarnición de la isla: despacio rebota; a más de ~29 km/h la subes y entras al pasto
