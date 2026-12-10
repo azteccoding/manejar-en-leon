@@ -1,0 +1,1031 @@
+'use strict';
+// ============================================================
+//  MUNDO: trazo de León (compactado), suelo, edificios, monumentos
+// ============================================================
+const MAT_VC = new THREE.MeshLambertMaterial({ vertexColors: true });
+const MAT_VC2 = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+const ZONAS = [];   // {n, sub, x, z, r}
+const LUGARES = {}; // puntos de inicio / "ir a"
+const ANIMA = [];   // funciones (dt,t) de cosas que se mueven (rueda de la fortuna, agua…)
+const ESTACIONES = []; // paradas del Optibús {s}
+const PARADAS_FIJAS = []; // paradas de camión fijas {c, s}: ahí se detienen los camiones de ese camino
+const DEC = { vc: new GeoT(), vc2: new GeoT() }; // decoración junta (pocas llamadas de dibujo)
+
+function zEnCamino(c, x) { let best = 0, bd = 1e9; for (let i = 0; i < c.n; i++) { const d = Math.abs(c.X[i] - x); if (d < bd) { bd = d; best = i; } } return { z: c.Z[best], s: c.S[best] }; }
+function caminoPorNombre(n) { return CAMINOS.find(c => c.nombre === n); }
+
+const GLO = { x: 5260, z: -700, r: 38 }; // glorieta del ovni
+function defineMapa() {
+  // ---- Centro histórico: cuadrícula alrededor de la Plaza Principal (0,0) ----
+  const EO = { '-350': 'Calle Justo Sierra', '-250': 'Calle Pedro Moreno', '-150': 'Calle Hidalgo', '-50': 'Calle Francisco I. Madero', '50': 'Calle Álvaro Obregón', '150': 'Calle Juárez', '250': 'Calle Belisario Domínguez', '350': 'Calle Miguel Alemán' };
+  const NS = { '-350': 'Calle Josefa Ortiz', '-250': 'Calle 20 de Enero', '-150': 'Calle 5 de Mayo', '-50': 'Calle Pino Suárez', '50': 'Calle Libertad', '150': 'Calle Gante', '250': 'Calle Morelos', '350': 'Calle Comonfort' };
+  for (const z in EO) new Camino(EO[z], 'calle', [[-350, +z], [350, +z]]);
+  for (const x in NS) new Camino(NS[x], 'calle', [[+x, -350], [+x, 350]]);
+  // ---- Boulevard Adolfo López Mateos (carretera 45, con carril confinado del Optibús) ----
+  const LM = new Camino('Boulevard Adolfo López Mateos', 'lm', [[-800, 1010], [0, 1000], [1200, 990], [2500, 1000], [3800, 1020], [5260, 1000], [6760, 990]]);
+  // ---- Calle 5 de Febrero hasta el Arco, que está en una Y: se abre en Calle Prado (oriente) y Calle Juan Valle (poniente) ----
+  // La Calzada de los Héroes sigue peatonal (entre las dos ramas) desde el Arco hasta López Mateos.
+  new Camino('Calle 5 de Febrero', 'calle', [[0, 350], [0, 600]]);
+  for (const sg of [1, -1]) {
+    const xe = sg * 260, ze = zEnCamino(LM, xe).z;
+    new Camino(sg > 0 ? 'Calle Prado' : 'Calle Juan Valle', 'calle', [[0, 600], [sg * 10, 625], [sg * 28, 665], [sg * 60, 722], [sg * 160, 865], [xe, ze]]);
+  }
+  new Camino('Boulevard Hilario Medina', 'blvd', [[1950, zEnCamino(LM, 1950).z], [1960, 1650]]);
+  new Camino('Calle del Poliforum', 'calle', [[2620, zEnCamino(LM, 2620).z], [2620, 640]]);
+  new Camino('Boulevard Juan Alonso de Torres', 'blvd', [[3900, zEnCamino(LM, 3900).z], [3905, 200], [3900, -640]]);
+  // ---- Paso elevado de Altacia: frente a Altacia da vuelta a la izquierda (al norte) hacia Juan Alonso de Torres ----
+  { const orig = [[4600, 1022, 0], [4760, 1036, .4], [4920, 1047, 3.4], [5060, 1032, 7], [5160, 986, 8.6], [5232, 928, 8.2], [5284, 848, 5.6], [5296, 760, 2.4], [5296, 680, 0], [5282, 600, 0], [5270, 520, 0]];
+    const dx = 3910 - 5270, cerca = orig.map(([x, z, y]) => [x + dx, z + (x < 5200 ? zEnCamino(LM, x + dx).z - zEnCamino(LM, x).z : 0), y]);
+    new Camino('Paso elevado de Altacia', 'rampa', cerca, { paso: 3 }); }
+  // ---- Glorieta del Ovni de agua (Cañaveral / Milenio / Valtierra): centro GLO, radio 38 m, sentido antihorario ----
+  const pts = []; for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2; pts.push([GLO.x + Math.cos(a) * GLO.r, GLO.z - Math.sin(a) * GLO.r]); }
+  new Camino('Glorieta del Ovni', 'glorieta', pts, { cerrado: true, paso: 4 });
+  // Boulevard Aeropuerto: sale de la carretera 45 (López Mateos) junto a la Puerta del Milenio y llega al Boulevard Milenio;
+  // del Milenio sale el Cañaveral en diagonal hasta la glorieta del ovni (mapas de Jorge, 9-dic)
+  new Camino('Boulevard Aeropuerto', 'blvd', [[5260, 1000], [5272, 760], [5330, 520], [5380, 420]]);
+  new Camino('Boulevard Milenio', 'blvd', [[4700, 450], [5380, 420], [6000, 405], [6760, 395]]);
+  new Camino('Eje Metropolitano', 'blvd', [[6760, 1300], [6760, -1000], [6740, -2400]]);
+  // ---- Zona del ovni calcada del mapa de Google de Jorge (10-dic): glorieta con 4 brazos principales ----
+  //   Boulevard Cañaveral: NE (hacia el Eje Metropolitano) y SO (hacia el Milenio) · Calle San Nicolás: NO y SE
+  const d45 = GLO.r * Math.SQRT1_2;
+  new Camino('Calle San Nicolás', 'calle', [[GLO.x - d45, GLO.z - d45], [5150, -810], [5040, -920]]);
+  new Camino('Calle San Nicolás', 'calle', [[GLO.x + d45, GLO.z + d45], [5380, -580], [5500, -460]]);
+  new Camino('Boulevard Vicente Valtierra', 'blvd', [[3900, -640], [4600, -660], [GLO.x - GLO.r, GLO.z + 2]]);
+  // ---- Boulevard Cañaveral (inaugurado 18-ago-2026): 1.5 km, 3 carriles por sentido, concreto hidráulico, ciclovía bidireccional ----
+  const CAN = new Camino('Boulevard Cañaveral', 'canaveral', [[GLO.x + d45, GLO.z - d45], [5400, -840], [5520, -950], [5640, -1015], [6000, -1035], [6760, -1000]]);
+  new Camino('Boulevard Cañaveral', 'canaveral', [[5380, 420], [5360, 0], [5300, -420], [GLO.x, GLO.z + GLO.r]]); // tramo sur: del Milenio a la glorieta
+  new Camino('Calle del Hospital', 'calle', [[6000, zEnCamino(CAN, 6000).z], [6000, -470]]);
+  // ---- Colonia Héroes de León (al norte del Cañaveral) ----
+  const calles = ['Calle Héroes de Chapultepec', 'Calle Héroes de Nacozari', 'Calle Héroes del 47', 'Calle Héroes de la Reforma', 'Calle Héroes de Puebla'];
+  [-1250, -1500, -1750, -2000, -2250].forEach((z, k) => new Camino(calles[k], 'colonia', [[5260, z], [6760, z]]));
+  new Camino('Calle Héroes de Chihuahua', 'colonia', [[5260, -1250], [5260, -2250]]);
+  // Calle del Hambre (= Héroes de la Alhóndiga, tramo con puestos): sale del Cañaveral del MISMO lado que el GYM 360 y la 3B
+  // (a la derecha yendo desde el ovni); del otro lado del Cañaveral la calle sigue, pero son puras casas. Es cortita.
+  new Camino('Calle del Hambre', 'calle', [[5400, -840], [5490, -800], [5580, -762]]);
+  new Camino('Calle Héroes de la Alhóndiga', 'colonia', [[5400, -840], [5310, -880], [5220, -915]]);
+  ['Calle Mártires del 2 de Enero', 'Calle Batallón de San Patricio', 'Calle Defensores de León', 'Calle Insurgentes'].forEach((n, k) => {
+    const x = 5560 + k * 300; new Camino(n, 'colonia', [[x, zEnCamino(CAN, x).z], [x, -2250]]);
+  });
+
+  const L = (n, s, off, dir) => ({ c: caminoPorNombre(n), s, off, dir });
+  Object.assign(LUGARES, {
+    centro: L('Calle Álvaro Obregón', 372, -2.25, -1),
+    arco: L('Calle 5 de Febrero', 110, 2.25, 1),
+    stadium: L('Boulevard Adolfo López Mateos', 1880, 10.75, 1),
+    piel: L('Boulevard Adolfo López Mateos', 2500, 10.75, 1),
+    feria: L('Boulevard Adolfo López Mateos', 3150, 10.75, 1),
+    altacia: L('Boulevard Adolfo López Mateos', 4350, 10.75, 1),
+    milenio: L('Boulevard Adolfo López Mateos', 5150, 14.25, 1),
+    canaveral: L('Boulevard Cañaveral', 60, 7.25, 1),
+    hambre: L('Calle del Hambre', 150, -2.25, -1),
+  });
+  ZONAS.push(
+    { n: 'Centro Histórico de León', sub: 'Plaza Principal · Fuente de los Leones', x: 0, z: 0, r: 120 },
+    { n: 'Palacio Municipal', sub: 'Presidencia de León', x: 0, z: -80, r: 55 },
+    { n: 'Mercado Hidalgo', sub: 'Centro de León', x: 100, z: 100, r: 60 },
+    { n: 'Catedral Basílica', sub: 'Centro de León', x: 100, z: -100, r: 55 },
+    { n: 'Templo Expiatorio', sub: 'Sagrado Corazón de Jesús', x: 50, z: 470, r: 70 },
+    { n: 'Teatro Manuel Doblado', sub: 'Centro de León', x: 200, z: 318, r: 50 },
+    { n: 'Arco de la Calzada', sub: 'Arco Triunfal de León (1893)', x: 0, z: 660, r: 60 },
+    { n: 'Calzada de los Héroes', sub: 'Paseo peatonal con jacarandas', x: 0, z: 830, r: 140 },
+    { n: 'Puente del Amor', sub: 'Malecón del Río de los Gómez', x: 60, z: 1100, r: 70 },
+    { n: 'Estadio León y Plaza Stadium', sub: 'Boulevard López Mateos', x: 1250, z: 950, r: 180 },
+    { n: 'Zona Piel', sub: 'Calzado, chamarras y bolsas', x: 1950, z: 1200, r: 260 },
+    { n: 'Poliforum León', sub: 'Centro de exposiciones', x: 2440, z: 870, r: 170 },
+    { n: 'Zona de la Feria', sub: 'Feria Estatal de León', x: 2960, z: 800, r: 230 },
+    { n: 'Altacia', sub: 'Centro comercial', x: 3700, z: 1140, r: 170 },
+    { n: 'Vía Alta', sub: 'Centro comercial y torres', x: 4450, z: 870, r: 150 },
+    { n: 'Puerta del Milenio', sub: 'Monumento y puente peatonal · Boulevard Aeropuerto', x: 5190, z: 950, r: 110 },
+    { n: 'Paso elevado de Altacia', sub: 'Vuelta hacia Juan Alonso de Torres', x: 3800, z: 990, r: 120 },
+    { n: 'Ovni de agua', sub: 'Glorieta del Cañaveral · Héroes de León', x: GLO.x, z: GLO.z, r: 75 },
+    { n: 'Calle del Hambre', sub: 'Héroes de la Alhóndiga · puestos de comida', x: 5490, z: -800, r: 70 },
+    { n: 'GYM 360', sub: 'Glorieta del Cañaveral', x: 5336, z: -700, r: 22 },
+    { n: 'Boulevard Cañaveral', sub: 'Inaugurado en agosto de 2026', x: 6000, z: -730, r: 420 },
+    { n: 'Hospital de Alta Especialidad', sub: 'Boulevard Cañaveral', x: 6140, z: -600, r: 120 },
+    { n: 'Héroes de León', sub: 'Colonia', x: 6000, z: -1600, r: 700 },
+  );
+}
+
+// ---------- Suelo con variaciones de color (evita el "mosaico" repetido) ----------
+function construyeSuelo() {
+  const x0 = -1600, x1 = 7900, z0 = -3200, z1 = 2300, nx = LIG ? 95 : 150, nz = LIG ? 55 : 90;
+  const g = new THREE.PlaneGeometry(x1 - x0, z1 - z0, nx, nz); g.rotateX(-Math.PI / 2); g.translate((x0 + x1) / 2, -.06, (z0 + z1) / 2);
+  const p = g.attributes.position, uv = g.attributes.uv, col = [], c = new THREE.Color();
+  const n2 = (x, z) => Math.sin(x * .0021 + Math.sin(z * .0017) * 2) * .5 + Math.sin(z * .0031 + x * .0007) * .3 + Math.sin(x * .011 + z * .009) * .2;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i); const v = n2(x, z);
+    const urb = (Math.abs(x) < 500 && Math.abs(z) < 500) ? .6 : 0;
+    c.setRGB(.95 + v * .1 - urb * .1, .95 + v * .12 - urb * .12, .9 + v * .05 - urb * .05); col.push(c.r, c.g, c.b);
+    uv.setXY(i, x / 40, z / 40);
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: TX.pasto(), vertexColors: true })); m.name = 'suelo'; scene.add(m);
+}
+
+// ============================================================
+//  Fachadas (texturas dibujadas con código; el arte las reemplaza)
+// ============================================================
+function ventana(x, X, Y, w, h, vidrio, marco) { x.fillStyle = marco; x.fillRect(X - 3, Y - 3, w + 6, h + 6); x.fillStyle = vidrio; x.fillRect(X, Y, w, h); x.fillStyle = 'rgba(255,255,255,.18)'; x.fillRect(X + 2, Y + 2, w * .35, h - 4); }
+const ESTILOS = {
+  colonial: { uv: [12, 10], gen: () => lienzo(512, 512, (x, w, h) => { // 3 vanos × 2 pisos
+    x.fillStyle = '#f4efe6'; x.fillRect(0, 0, w, h); ruido(x, w, h, 3500, ['rgba(0,0,0,.05)', 'rgba(255,255,255,.08)'], 2, 6);
+    x.fillStyle = 'rgba(120,90,70,.5)'; x.fillRect(0, 0, w, 14); x.fillRect(0, h / 2 - 8, w, 10); // cornisas
+    const r = rng(5);
+    for (let k = 0; k < 3; k++) {
+      const cx = k * w / 3 + w / 6;
+      // planta alta: balcón con herrería
+      ventana(x, cx - 28, 50, 56, 150, '#2a2f36', '#c9b49a'); x.fillStyle = '#6b4a2b'; x.fillRect(cx - 28, 50, 12, 150); x.fillRect(cx + 16, 50, 12, 150);
+      x.strokeStyle = '#1b1b1b'; x.lineWidth = 3; x.strokeRect(cx - 40, 170, 80, 34); for (let i = 0; i < 9; i++) { x.beginPath(); x.moveTo(cx - 40 + i * 10, 170); x.lineTo(cx - 40 + i * 10, 204); x.stroke(); }
+      // planta baja: puerta o local con cortina
+      if (r() < .5) { x.fillStyle = '#c9b49a'; x.fillRect(cx - 36, 300, 72, 212); x.fillStyle = '#5a3b22'; x.fillRect(cx - 30, 306, 60, 206); x.fillStyle = '#4a3018'; x.fillRect(cx - 2, 306, 4, 206); }
+      else { x.fillStyle = '#c9b49a'; x.fillRect(cx - 40, 300, 80, 212); x.fillStyle = '#8d9399'; x.fillRect(cx - 34, 306, 68, 206); x.fillStyle = 'rgba(0,0,0,.25)'; for (let i = 0; i < 20; i++) x.fillRect(cx - 34, 306 + i * 10, 68, 2); }
+    }
+  }) },
+  comercial: { uv: [16, 12.8], gen: () => lienzo(512, 512, (x, w, h) => { // 4 vanos × 4 pisos
+    x.fillStyle = '#e9e6df'; x.fillRect(0, 0, w, h); const r = rng(9);
+    for (let f = 0; f < 4; f++) for (let k = 0; k < 4; k++) {
+      const X = k * 128 + 14, Y = f * 128 + 26; const lit = r();
+      ventana(x, X, Y, 100, 76, lit < .15 ? '#d9c98a' : lit < .5 ? '#3d5566' : '#2e3e4a', '#9aa0a4');
+      if (r() < .18) { x.fillStyle = '#ddd'; x.fillRect(X + 60, Y + 80, 34, 20); } // minisplit
+    }
+    x.fillStyle = 'rgba(0,0,0,.12)'; for (let f = 0; f < 4; f++) x.fillRect(0, f * 128, w, 8);
+  }) },
+  vidrio: { uv: [16, 16], gen: () => lienzo(256, 256, (x, w, h) => {
+    x.fillStyle = '#3e6f8c'; x.fillRect(0, 0, w, h); const r = rng(11);
+    for (let f = 0; f < 4; f++) for (let k = 0; k < 4; k++) { x.fillStyle = `rgba(${150 + r() * 60},${190 + r() * 40},${220 + r() * 30},${.25 + r() * .3})`; x.fillRect(k * 64 + 2, f * 64 + 2, 60, 60); }
+    x.strokeStyle = '#cfd6da'; x.lineWidth = 3; for (let i = 0; i <= 4; i++) { x.beginPath(); x.moveTo(i * 64, 0); x.lineTo(i * 64, h); x.stroke(); x.beginPath(); x.moveTo(0, i * 64); x.lineTo(w, i * 64); x.stroke(); }
+  }) },
+  casa: { uv: [10, 6], gen: () => lienzo(512, 512, (x, w, h) => { // casa de 2 pisos
+    x.fillStyle = '#f2ede4'; x.fillRect(0, 0, w, h); ruido(x, w, h, 2500, ['rgba(0,0,0,.05)'], 2, 5);
+    ventana(x, 40, 60, 110, 110, '#34414c', '#ddd'); ventana(x, 300, 60, 160, 110, '#34414c', '#ddd');
+    x.strokeStyle = '#222'; x.lineWidth = 4; for (let i = 0; i < 7; i++) { x.beginPath(); x.moveTo(300 + i * 26, 60); x.lineTo(300 + i * 26, 170); x.stroke(); }
+    x.fillStyle = '#3d3d3d'; x.fillRect(30, 300, 200, 212); x.fillStyle = 'rgba(255,255,255,.12)'; for (let i = 0; i < 18; i++) x.fillRect(30, 304 + i * 12, 200, 3); // portón
+    x.fillStyle = '#6b4a2b'; x.fillRect(300, 320, 80, 192); ventana(x, 400, 330, 80, 80, '#34414c', '#ddd');
+    x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(0, h / 2 - 6, w, 8);
+  }) },
+  local: { uv: [12, 4.5], gen: () => lienzo(512, 192, (x, w, h) => { // locales de planta baja
+    x.fillStyle = '#d8d2c6'; x.fillRect(0, 0, w, h); const r = rng(13);
+    const cols = ['#c0392b', '#1f6fb2', '#e2a400', '#2e8b57', '#8e44ad', '#d35400'];
+    for (let k = 0; k < 3; k++) {
+      const X = k * w / 3 + 8, W = w / 3 - 16; x.fillStyle = cols[Math.floor(r() * cols.length)]; x.fillRect(X, 6, W, 40); // letrero
+      x.fillStyle = 'rgba(255,255,255,.85)'; x.font = 'bold 26px Arial'; x.textAlign = 'center'; x.fillText(['ABARROTES', 'FARMACIA', 'TACOS', 'PAPELERÍA', 'ZAPATERÍA', 'CELULARES', 'ÓPTICA', 'PANADERÍA', 'ESTÉTICA'][Math.floor(r() * 9)], X + W / 2, 36);
+      x.fillStyle = '#2c3a44'; x.fillRect(X + 6, 56, W - 12, h - 56); x.fillStyle = 'rgba(255,255,255,.2)'; x.fillRect(X + 10, 60, W * .3, h - 64);
+    }
+  }) },
+  piel: { uv: [12, 4.5], gen: () => lienzo(512, 192, (x, w, h) => { // tiendas de la Zona Piel
+    x.fillStyle = '#e6dccb'; x.fillRect(0, 0, w, h); const r = rng(17);
+    const txt = ['PIEL', 'CALZADO', 'CHAMARRAS', 'BOLSAS', 'BOTAS', 'CINTURONES', 'ZAPATOS', 'TALABARTERÍA'];
+    for (let k = 0; k < 2; k++) {
+      const X = k * w / 2 + 8, W = w / 2 - 16; x.fillStyle = ['#5a3416', '#7b4a20', '#2b1a0e', '#9b2d20'][Math.floor(r() * 4)]; x.fillRect(X, 6, W, 46);
+      x.fillStyle = '#f3d9a0'; x.font = 'bold 32px Georgia'; x.textAlign = 'center'; x.fillText(txt[Math.floor(r() * txt.length)], X + W / 2, 40);
+      x.fillStyle = '#2a2a2a'; x.fillRect(X + 4, 60, W - 8, h - 60);
+      for (let i = 0; i < 6; i++) { x.fillStyle = ['#6b3a1a', '#3b2312', '#8a5a2b', '#1c1c1c'][Math.floor(r() * 4)]; x.fillRect(X + 14 + i * (W - 28) / 6, 110 + r() * 30, (W - 28) / 6 - 8, 40 + r() * 20); }
+    }
+  }) },
+};
+const MAT_EST = {};
+function matEstilo(e) {
+  if (MAT_EST[e]) return MAT_EST[e];
+  return MAT_EST[e] = new THREE.MeshLambertMaterial({ map: tex('fachada-' + e, ESTILOS[e].gen), vertexColors: true });
+}
+const GEO_EST = {}; const geoE = e => GEO_EST[e] || (GEO_EST[e] = new GeoT());
+const TECHOS = new GeoT();
+const PAL = {
+  colonial: ['#f1d6a3', '#e7a77c', '#d98a6a', '#f4e6c8', '#c9dbe8', '#e9c46a', '#f2b5a3', '#b8d8be', '#ffffff', '#e3b9d3'],
+  casa: ['#f4a261', '#e9c46a', '#8ecae6', '#ffb4a2', '#cdb4db', '#a7c957', '#ffffff', '#f6bd60', '#90be6d', '#e76f51'],
+  comercial: ['#ffffff', '#ece8e1', '#dcd6cc', '#cfd4d8', '#e8ddd0', '#f1eee8'],
+  piel: ['#efe2cf', '#ffffff', '#e2d2bb'],
+};
+function tinte(e) { const t = col3(elige(PAL[e] || PAL.comercial)); return hayArte('fachada-' + e) ? t.map(v => .75 + v * .25) : t; }
+// Un edificio orientado; base en (x,z), ancho w (frente), fondo d, alto h, ángulo
+function edificio(x, z, w, d, h, ang, est) {
+  const t = tinte(est === 'piel' ? 'piel' : est === 'vidrio' ? 'comercial' : est);
+  const banda = (est === 'comercial' || est === 'piel') && h > 6 ? 4.5 : 0;
+  if (banda) { geoE(est === 'piel' ? 'piel' : 'local').caja(x, 0, z, w, banda, d, ang, [1, 1, 1], ESTILOS.local.uv, true); }
+  const eArriba = est === 'piel' ? 'comercial' : est;
+  geoE(eArriba).caja(x, banda, z, w, h - banda, d, ang, eArriba === 'vidrio' ? [1, 1, 1] : t, ESTILOS[eArriba].uv, true);
+  const ct = col3(est === 'casa' ? elige(['#9a9188', '#b06a4f', '#8d8a84']) : elige(['#8b8782', '#9c958c', '#7b7772']));
+  const c = Math.cos(ang), s = Math.sin(ang), hw = w / 2, hd = d / 2;
+  const P = (lx, lz) => [x + lx * c + lz * s, h, z - lx * s + lz * c];
+  TECHOS.quad(P(-hw, hd), P(hw, hd), P(hw, -hd), P(-hw, -hd), undefined, ct);
+  if (est === 'casa' && R() < .7) { const q = P(entre(-hw + 1, hw - 1), entre(-hd + 1, hd - 1)); TECHOS.agregaGeom(GEO_TINACO, mat4(q[0], h + .55, q[2]), col3('#1d1d1d')); }
+  else if (h > 9 && R() < .4) { const q = P(entre(-hw + 2, hw - 2), entre(-hd + 2, hd - 2)); TECHOS.caja(q[0], h, q[2], 3, 2.2, 3, ang, col3('#a4a09a'), null, false); }
+  colAgrega({ x, z, hx: w / 2, hz: d / 2, a: ang });
+}
+const GEO_TINACO = new THREE.CylinderGeometry(.55, .55, 1.1, 6);
+
+function estiloEn(x, z) {
+  if (Math.abs(x) < 420 && Math.abs(z) < 420) return 'colonial';
+  if (Math.abs(x) < 120 && z < 990) return R() < .6 ? 'colonial' : 'comercial';
+  if (x > 1650 && x < 2260 && z > 1010) return 'piel';
+  if (x > 4850 && z < 380) return 'casa';   // Héroes de León y alrededores del ovni: puras casas de 1-2 pisos (solo el hospital y la universidad son altos)
+  if (x > 4200 && x < 4700 && z < 1000 && z > 700) return 'vidrio';
+  return R() < .18 ? 'casa' : R() < .08 ? 'vidrio' : 'comercial';
+}
+function alturaPara(est, x, z) {
+  switch (est) {
+    case 'colonial': return entre(6.5, 10);
+    case 'casa': return R() < .55 ? 6 : 3.2;
+    case 'piel': return elige([4.5, 9, 9, 13]);
+    case 'vidrio': return entre(25, 60);
+    default: return R() < .1 ? entre(20, 38) : entre(5, 16);
+  }
+}
+function construyeEdificios() {
+  const tmp = {};
+  for (const c of CAMINOS) {
+    if (c.tipo === 'rampa') continue;
+    for (const lado of [1, -1]) {
+      let s = 6;
+      while (s < c.L - 6) {
+        const est0 = (c.en(s, 0, tmp), estiloEn(tmp.x, tmp.z));
+        const w = est0 === 'casa' ? entre(7, 11) : est0 === 'colonial' ? entre(8, 16) : entre(12, 30);
+        const hueco = est0 === 'colonial' ? .03 : est0 === 'casa' ? .08 : (LIG ? .45 : .3);
+        if (R() < hueco) { s += w * .8; continue; }
+        const d = est0 === 'casa' ? entre(9, 14) : est0 === 'colonial' ? entre(14, 22) : entre(14, 34);
+        const ret = c.medioTot + (est0 === 'colonial' || est0 === 'casa' ? .3 : entre(1, 7));
+        const p = c.en(s + w / 2, lado * (ret + d / 2), {});
+        const ang = Math.atan2(p.tx, p.tz) + (lado > 0 ? 0 : Math.PI) + Math.PI / 2;
+        // revisar esquinas
+        const cs = Math.cos(ang), sn = Math.sin(ang); let ok = true; let bx0 = 1e9, bx1 = -1e9, bz0 = 1e9, bz1 = -1e9;
+        for (const [lx, lz] of [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2], [0, 0], [0, d / 2], [0, -d / 2]]) {
+          const X = p.x + lx * cs + lz * sn, Z = p.z - lx * sn + lz * cs;
+          bx0 = Math.min(bx0, X); bx1 = Math.max(bx1, X); bz0 = Math.min(bz0, Z); bz1 = Math.max(bz1, Z);
+          if (sobreCamino(X, Z, .2)) { ok = false; break; }
+        }
+        if (ok && ocupaLibre(bx0 + 1, bz0 + 1, bx1 - 1, bz1 - 1)) {
+          const est = estiloEn(p.x, p.z);
+          edificio(p.x, p.z, w, d, alturaPara(est, p.x, p.z), ang, est);
+          ocupaMarca(bx0 + 1, bz0 + 1, bx1 - 1, bz1 - 1);
+        }
+        s += w + (est0 === 'colonial' ? .05 : entre(.3, 3));
+      }
+    }
+  }
+  for (const e in GEO_EST) scene.add(GEO_EST[e].mallas(matEstilo(e), 'edif-' + e));
+  scene.add(TECHOS.mallas(MAT_VC, 'techos'));
+}
+
+// ============================================================
+//  Árboles y postes (instanciados = muy baratos de dibujar)
+// ============================================================
+const LOSAS_I = []; // árboles instanciados por losa
+const ARBOLES = []; // [x,z,altura,radio,color,forma]  forma: 0 copa, 1 laurel recortado, 2 palmera
+const POSTES = [];  // [x,z,ang]
+const POSTES_COL = []; // colisión de cada poste (para apagar su luz si lo tumbas)
+function sembrar() {
+  const tmp = {};
+  for (const c of CAMINOS) {
+    if (c.tipo === 'rampa') continue;
+    // camellones
+    const med = c.pf.tiras.find(t => t[0] === 'camellon' || t[0] === 'cantera');
+    if (med) {
+      const ancho = med[2] - med[1];
+      const paso = c.tipo === 'calzada' ? 11 : c.tipo === 'lm' ? 24 : 16;
+      for (let s = 8; s < c.L - 8; s += paso * (LIG ? 1.5 : 1)) {
+        const lats = c.tipo === 'calzada' ? [-6.5, 6.5] : [0];
+        for (const lat of lats) {
+          c.en(s, lat, tmp); if (sobreAsf(tmp.x, tmp.z, 0, c)) continue;
+          if (caminosCerca(tmp.x, tmp.z).some(r => r.c.elevada && r.y > 2 && r.d < r.c.medioTot + 6)) continue;
+          if (c.tipo === 'calzada') ARBOLES.push([tmp.x, tmp.z, entre(7, 10), entre(3.2, 4.2), R() < .55 ? '#8e6bc7' : '#5f8f3a', 0]);
+          else if (c.tipo === 'lm') ARBOLES.push([tmp.x, tmp.z, entre(8, 11), 1.6, '#4f7f35', 2]);
+          else ARBOLES.push([tmp.x, tmp.z, entre(5, 8), entre(2, 3), '#5b8a3a', 0]);
+        }
+      }
+    }
+    // banquetas (algunos árboles) y postes de luz
+    const banq = c.pf.tiras.filter(t => t[0] === 'banq');
+    for (const b of banq) {
+      const lat = (b[1] + b[2]) / 2;
+      for (let s = 12 + R() * 10; s < c.L - 8; s += c.tipo === 'colonia' ? 45 : 38) {
+        c.en(s, lat, tmp); if (sobreAsf(tmp.x, tmp.z, 0, c) || tmp.y > .5) continue;
+        if (c.tipo !== 'calle' && R() < .35) ARBOLES.push([tmp.x, tmp.z, entre(5, 8), entre(2, 3), elige(['#5b8a3a', '#6e9a45', '#4c7a30']), 0]);
+        if (c.tipo !== 'colonia' || R() < .5) POSTES.push([tmp.x, tmp.z, Math.atan2(tmp.tx, tmp.tz) + (lat > 0 ? Math.PI : 0)]);
+      }
+    }
+  }
+}
+function construyeArboles() {
+  if (LIG) for (let i = ARBOLES.length - 1; i >= 0; i--) if (i % 3 === 1) ARBOLES.splice(i, 1);
+  const geoT = new THREE.CylinderGeometry(.16, .26, 1, 5).translate(0, .5, 0), geoC = new THREE.IcosahedronGeometry(1, LIG ? 0 : 1);
+  const matT = new THREE.MeshLambertMaterial({ color: 0x6b4f35 }), matC = new THREE.MeshLambertMaterial({ color: 0xffffff });
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color();
+  const grupos = new Map(); for (const a of ARBOLES) { const k = Math.floor(a[0] / 700) + ',' + Math.floor(a[1] / 700); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(a); }
+  for (const lista of grupos.values()) {
+    const n = lista.length, tronco = new THREE.InstancedMesh(geoT, matT, n), copa = new THREE.InstancedMesh(geoC, matC, n);
+    lista.forEach((a, i) => {
+      const [x, z, h, r, colr, forma] = a;
+      if (forma === 2) { m.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(.9, h, .9)); tronco.setMatrixAt(i, m); m.compose(new THREE.Vector3(x, h, z), q, new THREE.Vector3(r * 1.6, .7, r * 1.6)); copa.setMatrixAt(i, m); }
+      else if (forma === 1) { m.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(1.6, 2.2, 1.6)); tronco.setMatrixAt(i, m); m.compose(new THREE.Vector3(x, 2.2 + r, z), q, new THREE.Vector3(r, r * .9, r)); copa.setMatrixAt(i, m); }
+      else { m.compose(new THREE.Vector3(x, 0, z), q, new THREE.Vector3(1, h * .45, 1)); tronco.setMatrixAt(i, m); m.compose(new THREE.Vector3(x, h * .45 + r * .7, z), q, new THREE.Vector3(r, r * .85, r)); copa.setMatrixAt(i, m); }
+      c.set(colr).offsetHSL(entre(-.02, .02), 0, entre(-.06, .04)); copa.setColorAt(i, c);
+      colAgrega({ x, z, r: forma === 1 ? .6 : .35, tumba: { piezas: [[tronco, i], [copa, i]], umbral: forma === 1 ? 15 : forma === 2 ? 10 : 9 } });
+    });
+    const bs = new THREE.Sphere(); const box = new THREE.Box3(); lista.forEach(a => box.expandByPoint(new THREE.Vector3(a[0], 5, a[1]))); box.getBoundingSphere(bs); bs.radius += 12;
+    for (const im of [tronco, copa]) { im.frustumCulled = false; im.userData.bs = bs; scene.add(im); LOSAS_I.push(im); }
+  }
+  // postes de luz
+  const np = POSTES.length;
+  const gp = new Geo(); gp.caja(0, 0, 0, .18, 9, .18, 0, col3('#5c6166')); gp.caja(0, 8.8, -1.2, .12, .12, 2.6, 0, col3('#5c6166')); gp.caja(0, 8.6, -2.4, .4, .2, .9, 0, col3('#e9e6d8'));
+  const gpm = gp.malla(MAT_VC);
+  const postes = new THREE.InstancedMesh(gpm.geometry, MAT_VC, np); postes.frustumCulled = false;
+  POSTES.forEach((p, i) => { m.compose(new THREE.Vector3(p[0], 0, p[1]), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), p[2]), new THREE.Vector3(1, 1, 1)); postes.setMatrixAt(i, m); const o = { x: p[0], z: p[1], r: .25, tumba: { piezas: [[postes, i]], umbral: 6 } }; POSTES_COL[i] = o; colAgrega(o); });
+  scene.add(postes);
+}
+
+// ============================================================
+//  Utilidades para monumentos
+// ============================================================
+const CANTERA = '#c99a84', CANTERA2 = '#b5826d', BRONCE = '#5b4a32';
+function planoArte(key, w, h, x, y, z, ang, doble = false) { // pega una imagen del arte si existe
+  if (!hayArte(key)) return null;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: texRecorte(key), transparent: false, alphaTest: .45, side: doble ? THREE.DoubleSide : THREE.FrontSide }));
+  m.position.set(x, y, z); m.rotation.y = ang; scene.add(m); return m;
+}
+// ---------- Impostores: monumento con 3 vistas (frente, 3/4, perfil) que cambia según desde dónde lo miras ----------
+const IMPOSTORES = [];
+function impostor(clave, H, x, y0, z, angFrente, o = {}) {
+  // angFrente: hacia dónde mira el frente (0 = sur/+z, PI = norte/-z). Devuelve null si no hay arte (se queda el modelo de código).
+  if (!hayArte(clave + '-frente') || (o.perfilNec && !hayArte(clave + '-perfil'))) return null;
+  const vistas = ['frente', '3-4', 'perfil'].map(v => hayArte(clave + '-' + v) ? texRecorte(clave + '-' + v) : null);
+  const mat = new THREE.MeshBasicMaterial({ map: vistas[0], alphaTest: .45, side: THREE.DoubleSide, color: 0xf2f2f2 });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); m.position.set(x, y0 + H / 2, z); m.name = 'impostor-' + clave; scene.add(m);
+  const imp = { m, vistas, H, x, z, y0, ang: angFrente, inv: o.inv ? -1 : 1, k: -1, esp: 0 };
+  IMPOSTORES.push(imp); return imp;
+}
+function actualizaImpostores(cam) {
+  for (const o of IMPOSTORES) {
+    const dx = cam.position.x - o.x, dz = cam.position.z - o.z;
+    if (dx * dx + dz * dz > VISTA * VISTA) { o.m.visible = false; continue; }
+    o.m.visible = true;
+    const av = Math.atan2(dx, dz); o.m.rotation.y = av;           // el plano siempre de cara a la cámara (gira sobre su eje vertical)
+    let rel = av - o.ang; rel = Math.atan2(Math.sin(rel), Math.cos(rel)); // 0 = de frente, ±PI = por detrás
+    const a = Math.abs(rel), q = a > Math.PI / 2 ? Math.PI - a : a;     // por detrás se usa la misma vista en espejo
+    let k = q < .39 ? 0 : q < 1.18 ? 1 : 2;
+    if (!o.vistas[k]) k = (k === 2 && o.vistas[1]) ? 1 : (k === 1 && o.vistas[2] && q > .8) ? 2 : 0;
+    let esp = (rel >= 0 ? 1 : -1) * o.inv; if (a > Math.PI / 2) esp = -esp;
+    const t = o.vistas[k];
+    if (k !== o.k) { o.m.material.map = t; o.m.material.needsUpdate = true; o.k = k; }
+    const asp = (t.userData && t.userData.asp) || .66;
+    o.m.scale.set(o.H * asp * (k === 0 ? 1 : esp), o.H, 1);
+  }
+}
+// pega una imagen sobre una cara de un edificio: ancho fijo, alto según la proporción de la imagen, apoyada en yBase
+function fachadaArte(key, w, x, yBase, z, ang, espejo = false) {
+  if (!hayArte(key)) return null;
+  const t = texRecorte(key), sx = espejo ? -1 : 1;
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshLambertMaterial({ map: t, alphaTest: .45, side: espejo ? THREE.DoubleSide : THREE.FrontSide }));
+  m.position.set(x, yBase + w * .33, z); m.rotation.y = ang; m.scale.set(w * sx, w * .66, 1); scene.add(m);
+  const ajusta = () => { const asp = t.userData.asp || 1.5; m.scale.set(w * sx, w / asp, 1); m.position.y = yBase + w / asp / 2; };
+  if (t.userData.asp) ajusta(); else (t.userData.cb = t.userData.cb || []).push(ajusta);
+  return m;
+}
+function letrero(txt, w, h, x, y, z, ang, o = {}, conPostes = true) {
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: texLetrero(txt, { w: 1024, h: Math.round(1024 * h / w), ...o }), side: THREE.DoubleSide }));
+  m.position.set(x, y, z); m.rotation.y = ang; scene.add(m);
+  if (conPostes) { const c = Math.cos(ang), s = Math.sin(ang); for (const k of [-.4, .4]) DEC.vc.caja(x + c * w * k, 0, z - s * w * k, .2, y - h / 2, .2, ang, col3('#555')); }
+  return m;
+}
+function leon(g, x, y, z, ang, esc, col) { // león estilizado (cuerpo, melena, cabeza, patas, cola)
+  const C = col3(col); const c = Math.cos(ang), s = Math.sin(ang);
+  const L = (lx, ly, lz) => [x + (lx * c + lz * s) * esc, y + ly * esc, z + (-lx * s + lz * c) * esc];
+  const add = (geo, lx, ly, lz, sx, sy, sz) => { const p = L(lx, ly, lz); g.agregaGeom(geo, mat4(p[0], p[1], p[2], ang, sx * esc, sy * esc, sz * esc), C); };
+  const esf = new THREE.SphereGeometry(1, 8, 6), cil = new THREE.CylinderGeometry(1, 1, 1, 6);
+  add(esf, 0, 1.25, -.2, .55, .55, 1.05);      // cuerpo
+  add(esf, 0, 1.6, .75, .72, .72, .55);        // melena
+  add(esf, 0, 1.65, 1.15, .36, .36, .4);       // cabeza / hocico
+  for (const [lx, lz] of [[-.32, .55], [.32, .55], [-.32, -.9], [.32, -.9]]) add(cil, lx, .55, lz, .15, 1.1, .15); // patas
+  add(cil, 0, 1.3, -1.45, .06, .9, .06);       // cola
+}
+
+// ============================================================
+//  CENTRO: Plaza Principal, Fuente de los Leones, Palacio, Catedral, Mercado
+// ============================================================
+function centro() {
+  const g = DEC.vc;
+  reserva(-48, -48, 48, 48);
+  // piso de la plaza (cantera) y bordes
+  const piso = new Geo(); piso.quad([-44, .22, 44], [44, .22, 44], [44, .22, -44], [-44, .22, -44], [0, 0, 22, 0, 22, 22, 0, 22]);
+  scene.add(piso.malla(new THREE.MeshLambertMaterial({ map: tex('piso-plaza-principal', () => TX.cantera().image) }), 'plaza'));
+  for (const [x, z, w, d] of [[0, 44, 88, .6], [0, -44, 88, .6], [44, 0, .6, 88], [-44, 0, .6, 88]]) { g.caja(x, 0, z, w, .5, d, 0, col3(CANTERA2)); colAgrega({ x, z, hx: w / 2, hz: d / 2, a: 0 }); }
+  // laureles de la India recortados
+  for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { if (Math.abs(i) < 2 && Math.abs(j) < 2) continue; if ((i + j) % 2) continue; ARBOLES.push([i * 11.5, j * 11.5, 6, 3.2, '#3f6e2c', 1]); }
+  // bancas de hierro
+  for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; g.caja(Math.sin(a) * 15, .22, Math.cos(a) * 15, 2.2, .5, .6, a, col3('#2d4a3a')); }
+  // ---- Fuente de los Leones ----
+  const f = DEC.vc;
+  colAgrega({ x: 0, z: 0, r: 7.4 });
+  if (!impostor('fuente-leones', 8, 0, .2, 0, 0)) {
+  f.agregaGeom(new THREE.CylinderGeometry(7, 7.3, .9, 16), mat4(0, .67, 0), col3(CANTERA));
+  f.agregaGeom(new THREE.CylinderGeometry(1.1, 1.4, 4.2, 10), mat4(0, 2.4, 0), col3(CANTERA));
+  f.agregaGeom(new THREE.CylinderGeometry(3, 1.2, .7, 14), mat4(0, 3.4, 0), col3(CANTERA2));
+  f.agregaGeom(new THREE.CylinderGeometry(.5, .7, 2, 8), mat4(0, 4.6, 0), col3(CANTERA));
+  f.agregaGeom(new THREE.CylinderGeometry(1.6, .6, .45, 12), mat4(0, 5.7, 0), col3(CANTERA2));
+  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; leon(f, Math.sin(a) * 4.2, .9, Math.cos(a) * 4.2, a, .9, BRONCE); f.agregaGeom(new THREE.BoxGeometry(1.6, .9, 2.6), mat4(Math.sin(a) * 4.2, .9 + .2, Math.cos(a) * 4.2, a), col3(CANTERA2)); }
+  const agua = new THREE.Mesh(new THREE.CylinderGeometry(6.6, 6.6, .1, 24), new THREE.MeshLambertMaterial({ map: TX.agua(), color: 0x9fd0e0 })); agua.position.y = 1.05; scene.add(agua);
+  chorros(0, 0, 4.2);
+  }
+  // ---- Palacio Municipal (lado norte, mira al sur) ----
+  reserva(-46, -148, 46, -55);
+  const pm = new Geo(), z0 = -58;
+  pm.caja(0, 0, -96, 80, 17, 76, 0, [1, 1, 1], [16, 17], true);
+  scene.add(pm.malla(new THREE.MeshLambertMaterial({ map: tex('palacio-municipal-fachada', genPalacio), color: 0xffffff }), 'palacio'));
+  colAgrega({ x: 0, z: -96, hx: 40, hz: 38, a: 0 });
+  TECHOS.quad([-40, 17, -58], [40, 17, -58], [40, 17, -134], [-40, 17, -134], undefined, col3('#8f6f5c'));
+  g.caja(0, 17, -96, 81, .8, 77, 0, col3(CANTERA2)); // cornisa
+  const artePM = fachadaArte('palacio-municipal-frente', 82, 0, 0, z0 + 1.7, 0);
+  fachadaArte('palacio-municipal-perfil', 76, 40.3, 0, -96, Math.PI / 2); fachadaArte('palacio-municipal-perfil', 76, -40.3, 0, -96, -Math.PI / 2, true);
+  if (!artePM) {
+  // cuerpo central con columnas y frontón
+  g.caja(0, 0, z0 - 2, 22, 21, 4, 0, col3(CANTERA));
+  for (let k = -2; k <= 2; k++) f.agregaGeom(new THREE.CylinderGeometry(.55, .6, 15, 10), mat4(k * 4.5, 7.5, z0 + .8), col3('#e3c3ae'));
+  const fr = new THREE.Shape(); fr.moveTo(-12, 0); fr.lineTo(12, 0); fr.lineTo(0, 5); fr.closePath();
+  g.agregaGeom(new THREE.ExtrudeGeometry(fr, { depth: 4.6, bevelEnabled: false }), mat4(0, 21, z0 - 4.2), col3(CANTERA2));
+  // torre del reloj
+  g.caja(0, 21, z0 - 8, 7, 8, 7, 0, col3(CANTERA)); g.agregaGeom(new THREE.CylinderGeometry(0, 4.4, 4, 4), mat4(0, 31, z0 - 8, Math.PI / 4), col3('#7a5c49'));
+  const reloj = new THREE.Mesh(new THREE.CircleGeometry(2, 24), new THREE.MeshBasicMaterial({ map: texReloj() })); reloj.position.set(0, 25.5, z0 - 4.45); scene.add(reloj);
+  letrero('PRESIDENCIA MUNICIPAL', 14, 1.4, 0, 18.4, z0 + .1, 0, { fondo: '#e3c3ae', color: '#5b3a28', borde: false }, false);
+  bandera(-30, z0 - 2, 17);
+  planoArte('palacio-municipal-centro', 24, 36, 0, 18, z0 + .2, 0);
+  }
+  // ---- Portales a los lados de la plaza ----
+  for (const lado of [-1, 1]) portal(lado * 57, 0, lado);
+  // ---- Catedral / Templo (cuadra noreste) ----
+  reserva(55, -145, 145, -55); catedral(100, -100);
+  // ---- Mercado Hidalgo (cuadra sureste) ----
+  reserva(55, 55, 145, 145); mercado(100, 100);
+  // ---- Templo Expiatorio (sobre la Calle 5 de Febrero, camino al Arco) y Teatro Manuel Doblado ----
+  expiatorio(14, 470);
+  teatroDoblado(200, 342.3);
+}
+// Templo Expiatorio del Sagrado Corazón de Jesús: neogótico de cantera blanca-gris; la fachada mira al poniente (a la calle)
+function expiatorio(xf, z) {
+  reserva(xf - 4, z - 20, xf + 72, z + 20);
+  const g = DEC.vc, C = col3('#dcd8cf'), C2 = col3('#c4bfb4'), T = col3('#6d6a66'), O = col3('#2b2730');
+  g.caja(xf + 35, 0, z, 62, 22, 26, 0, C);                                  // nave
+  const tri = new THREE.Shape(); tri.moveTo(-13.5, 0); tri.lineTo(13.5, 0); tri.lineTo(0, 10); tri.closePath();
+  g.agregaGeom(new THREE.ExtrudeGeometry(tri, { depth: 60, bevelEnabled: false }), mat4(xf + 5, 22, z, Math.PI / 2), T); // techo a dos aguas
+  for (let k = 0; k < 7; k++) for (const sz of [-1, 1]) {                    // contrafuertes y ventanales
+    const xx = xf + 12 + k * 8.4; g.caja(xx, 0, z + sz * 13.8, 1.6, 19, 1.8, 0, C2);
+    g.agregaGeom(new THREE.CylinderGeometry(0, .9, 4, 4), mat4(xx, 21, z + sz * 13.8, Math.PI / 4), C2);
+    g.caja(xx + 4.2, 6, z + sz * 13.05, 2.4, 11, .2, 0, col3('#3d4f7a'));
+  }
+  for (const sz of [-1, 1]) {                                               // dos torres de la fachada
+    const tz = z + sz * 10;
+    g.caja(xf + 5, 0, tz, 10, 40, 10, 0, C); g.caja(xf + 5, 40, tz, 11, 1.2, 11, 0, C2);
+    g.caja(xf + 5, 41.2, tz, 8, 8, 8, 0, C);
+    for (const [a, b] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) g.agregaGeom(new THREE.CylinderGeometry(0, .7, 6, 4), mat4(xf + 5 + a * 4.6, 44, tz + b * 4.6, Math.PI / 4), C2);
+    g.agregaGeom(new THREE.CylinderGeometry(0, 5, 16, 8), mat4(xf + 5, 57.2, tz, Math.PI / 8), C2);
+    for (const y of [12, 24, 33]) g.caja(xf - .05, y, tz, .2, 5, 2.2, 0, O);  // ventanas ojivales de las torres
+    colAgrega({ x: xf + 5, z: tz, hx: 5, hz: 5, a: 0 });
+  }
+  g.caja(xf + 2, 0, z, 4, 30, 11, 0, C);                                    // cuerpo central de la fachada
+  const ap = new THREE.Shape(); ap.moveTo(-5.5, 0); ap.lineTo(5.5, 0); ap.lineTo(0, 7); ap.closePath();
+  g.agregaGeom(new THREE.ExtrudeGeometry(ap, { depth: 4, bevelEnabled: false }), mat4(xf, 30, z, Math.PI / 2), C2);
+  const ojiva = (w, h) => { const sh = new THREE.Shape(); sh.moveTo(-w / 2, 0); sh.lineTo(w / 2, 0); sh.lineTo(w / 2, h * .62); sh.quadraticCurveTo(w / 2, h * .9, 0, h); sh.quadraticCurveTo(-w / 2, h * .9, -w / 2, h * .62); sh.closePath(); return sh; };
+  for (const [dz, w, h] of [[0, 4.6, 11], [-6.8, 2.6, 7.5], [6.8, 2.6, 7.5]]) g.agregaGeom(new THREE.ExtrudeGeometry(ojiva(w, h), { depth: .3, bevelEnabled: false }), mat4(xf - .2, .2, z + dz, -Math.PI / 2), col3('#5a3b22'));
+  const rosa = new THREE.Mesh(new THREE.CircleGeometry(4.2, 32), new THREE.MeshBasicMaterial({ map: texRoseton() }));
+  rosa.position.set(xf - .1, 20, z); rosa.rotation.y = -Math.PI / 2; scene.add(rosa);
+  g.caja(xf + 40, 22, z, 13, 14, 13, 0, C);                                 // torre del crucero
+  g.agregaGeom(new THREE.CylinderGeometry(0, 9.5, 14, 4), mat4(xf + 40, 43, z, Math.PI / 4), T);
+  colAgrega({ x: xf + 35, z, hx: 31, hz: 13.5, a: 0 });
+  letrero('TEMPLO EXPIATORIO', 12, 1.2, xf - .3, 15.5, z, -Math.PI / 2, { fondo: '#dcd8cf', color: '#4a3f35', borde: false, fuente: 'Georgia, serif' }, false);
+  fachadaArte('templo-expiatorio-frente', 34, xf - .45, 0, z, -Math.PI / 2);
+  fachadaArte('templo-expiatorio-perfil', 66, xf + 35, 0, z + 14.8, 0); fachadaArte('templo-expiatorio-perfil', 66, xf + 35, 0, z - 14.8, Math.PI, true);
+}
+function texRoseton() {
+  return new THREE.CanvasTexture(lienzo(256, 256, (x) => {
+    x.fillStyle = '#cfc9bd'; x.fillRect(0, 0, 256, 256);
+    const cols = ['#1f4e9c', '#b3202a', '#e0a526', '#2d7d46', '#6a3d9a'];
+    for (let r = 3; r >= 1; r--) for (let k = 0; k < 16; k++) { x.fillStyle = cols[(k + r) % cols.length]; x.beginPath(); x.moveTo(128, 128); x.arc(128, 128, r * 40, k / 16 * 6.283, (k + .8) / 16 * 6.283); x.fill(); }
+    x.strokeStyle = '#cfc9bd'; x.lineWidth = 5; for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283; x.beginPath(); x.moveTo(128, 128); x.lineTo(128 + Math.cos(a) * 124, 128 + Math.sin(a) * 124); x.stroke(); }
+    for (const r of [40, 80, 120]) { x.beginPath(); x.arc(128, 128, r, 0, 7); x.stroke(); }
+  }));
+}
+// Teatro Manuel Doblado: fachada neoclásica de cantera; zF = línea de la fachada (mira al sur)
+function teatroDoblado(x, zF) {
+  reserva(x - 33, zF - 46, x + 33, zF + .5);
+  const g = DEC.vc, C = col3('#d9b9a6'), C2 = col3('#b98f7c'), O = col3('#3a2c26');
+  g.caja(x, 0, zF - 20, 56, 17, 40, 0, C); g.caja(x, 17, zF - 20, 57, .9, 41, 0, C2);
+  for (let k = -6; k <= 6; k++) g.caja(x + k * 4.3, 17.9, zF - .5, .5, 1.3, .5, 0, C2);  // balaustrada
+  g.caja(x, 17.9, zF - .5, 56, .4, .7, 0, C2);
+  g.caja(x, 0, zF - 1.5, 30, 22, 3, 0, C); g.caja(x, 22, zF - 1.5, 31, .8, 3.4, 0, C2);  // cuerpo central
+  for (let k = -2; k <= 2; k++) g.agregaGeom(new THREE.CylinderGeometry(.5, .55, 9, 10), mat4(x + k * 6.4, 12.6, zF + .3), col3('#ead2c4'));
+  const arco = new THREE.Shape(); arco.moveTo(-2.2, 0); arco.lineTo(2.2, 0); arco.lineTo(2.2, 5); arco.absarc(0, 5, 2.2, 0, Math.PI, false); arco.closePath();
+  for (const k of [-1, 0, 1]) g.agregaGeom(new THREE.ExtrudeGeometry(arco, { depth: .2, bevelEnabled: false }), mat4(x + k * 8, .2, zF + .05), O);
+  for (let k = -5; k <= 5; k++) if (Math.abs(k) > 1) g.caja(x + k * 4.6, 9.5, zF + .02, 2, 4.4, .2, 0, O);
+  letrero('TEATRO MANUEL DOBLADO', 22, 1.6, x, 20.4, zF + .2, 0, { fondo: '#d9b9a6', color: '#4a3026', borde: false, fuente: 'Georgia, serif' }, false);
+  colAgrega({ x, z: zF - 20, hx: 28, hz: 20, a: 0 });
+  fachadaArte('teatro-manuel-doblado-frente', 56, x, 0, zF + .5, 0);
+  fachadaArte('teatro-manuel-doblado-perfil', 40, x + 28.2, 0, zF - 20, Math.PI / 2); fachadaArte('teatro-manuel-doblado-perfil', 40, x - 28.2, 0, zF - 20, -Math.PI / 2, true);
+}
+function genPalacio() {
+  return lienzo(512, 544, (x, w, h) => {
+    x.fillStyle = '#d9ae96'; x.fillRect(0, 0, w, h); ruido(x, w, h, 3000, ['rgba(120,70,50,.08)', 'rgba(255,255,255,.08)'], 2, 6);
+    for (let k = 0; k < 4; k++) {
+      const cx = k * 128 + 64;
+      for (const [y0, hh] of [[60, 170], [320, 190]]) {
+        x.fillStyle = '#b5826d'; x.fillRect(cx - 36, y0 - 6, 72, hh + 12);
+        x.fillStyle = '#2d2a2c'; x.beginPath(); x.moveTo(cx - 28, y0 + hh); x.lineTo(cx - 28, y0 + 28); x.arc(cx, y0 + 28, 28, Math.PI, 0); x.lineTo(cx + 28, y0 + hh); x.fill();
+        x.fillStyle = 'rgba(255,255,255,.15)'; x.fillRect(cx - 24, y0 + 30, 14, hh - 34);
+      }
+      x.fillStyle = '#b5826d'; x.fillRect(k * 128, 0, 10, h);
+    }
+    x.fillStyle = '#a8735e'; x.fillRect(0, 262, w, 18); x.fillRect(0, 0, w, 14);
+  });
+}
+function texReloj() { return new THREE.CanvasTexture(lienzo(128, 128, (x) => { x.fillStyle = '#f7f3e8'; x.beginPath(); x.arc(64, 64, 62, 0, 7); x.fill(); x.strokeStyle = '#222'; x.lineWidth = 4; x.stroke(); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; x.fillStyle = '#222'; x.fillRect(64 + Math.sin(a) * 50 - 2, 64 - Math.cos(a) * 50 - 2, 5, 5); } x.lineWidth = 5; x.beginPath(); x.moveTo(64, 64); x.lineTo(64, 26); x.stroke(); x.beginPath(); x.moveTo(64, 64); x.lineTo(92, 70); x.stroke(); })); }
+function bandera(x, z, y0) {
+  DEC.vc.agregaGeom(new THREE.CylinderGeometry(.09, .12, 12, 6), mat4(x, y0 + 6, z), col3('#ccc'));
+  const t = tex('bandera-mexico', () => lienzo(300, 171, (c, w, h) => { c.fillStyle = '#006847'; c.fillRect(0, 0, w / 3, h); c.fillStyle = '#fff'; c.fillRect(w / 3, 0, w / 3, h); c.fillStyle = '#ce1126'; c.fillRect(2 * w / 3, 0, w / 3, h); c.fillStyle = '#8a6a2a'; c.beginPath(); c.arc(w / 2, h / 2, 18, 0, 7); c.fill(); }));
+  const g = new THREE.PlaneGeometry(5, 2.85, 10, 1); const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide }));
+  m.position.set(x + 2.5, y0 + 10.5, z); scene.add(m);
+  const p0 = g.attributes.position.array.slice();
+  ANIMA.push((dt, t) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const u = p0[i * 3] + 2.5; p.setZ(i, Math.sin(u * 1.3 - t * 4) * .22 * u / 5); } p.needsUpdate = true; });
+}
+function portal(x, z, lado) { // portal con arcos (frente a la plaza)
+  const g = DEC.vc, d = 30, L = 86;
+  const cx = x + lado * (d / 2 + 4);
+  reserva(Math.min(x, cx + lado * d / 2) - 2, -46, Math.max(x, cx + lado * d / 2) + 2, 46);
+  edificio(cx, z, d, L, 11, 0, 'colonial');
+  // arcada
+  for (let k = -10; k <= 10; k++) {
+    const zz = z + k * 4.1; g.caja(x + lado * 1.2, 0, zz, .9, 5.2, .9, 0, col3(CANTERA));
+    colAgrega({ x: x + lado * 1.2, z: zz, r: .6 });
+  }
+  g.caja(x + lado * 2.4, 5.2, z, 3.4, 1.6, L, 0, col3(CANTERA2)); g.caja(x + lado * 2.6, 6.8, z, 3.8, .4, L + .5, 0, col3('#a87a66'));
+  letrero(lado < 0 ? 'PORTAL ALDAMA' : 'PORTAL GUERRERO', 9, 1.1, x + lado * .7, 6, z, -lado * Math.PI / 2, { fondo: '#e3c3ae', color: '#5b3a28', borde: false }, false);
+}
+function catedral(x, z) {
+  const g = DEC.vc, C = col3('#c8a58c'), C2 = col3('#a88066');
+  g.caja(x, 0, z - 5, 30, 20, 70, 0, C); colAgrega({ x, z: z - 5, hx: 15, hz: 35, a: 0 });
+  for (const s of [-1, 1]) {
+    g.caja(x + s * 12, 0, z + 28, 9, 34, 9, 0, C); g.caja(x + s * 12, 34, z + 28, 7, 8, 7, 0, C2); g.agregaGeom(new THREE.CylinderGeometry(0, 4.3, 7, 4), mat4(x + s * 12, 45.5, z + 28, Math.PI / 4), C2);
+    colAgrega({ x: x + s * 12, z: z + 28, hx: 4.5, hz: 4.5, a: 0 });
+  }
+  g.caja(x, 0, z + 28, 15, 26, 6, 0, C);
+  const fr = new THREE.Shape(); fr.moveTo(-7.5, 0); fr.lineTo(7.5, 0); fr.lineTo(0, 6); fr.closePath();
+  g.agregaGeom(new THREE.ExtrudeGeometry(fr, { depth: 6, bevelEnabled: false }), mat4(x, 26, z + 25), C2);
+  g.agregaGeom(new THREE.CylinderGeometry(7, 7, 6, 16), mat4(x, 23, z - 25), C); g.agregaGeom(new THREE.SphereGeometry(7, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), mat4(x, 26, z - 25), col3('#d9c37a'));
+  g.agregaGeom(new THREE.BoxGeometry(5, 8, .4), mat4(x, 4, z + 31.1), col3('#4a2f1c'));
+  planoArte('catedral-frente', 34, 50, x, 25, z + 33.2, 0);
+}
+function mercado(x, z) {
+  const g = DEC.vc;
+  const b = new Geo(); b.caja(x, 0, z, 80, 7, 80, 0, [1, 1, 1], [16, 7], true);
+  scene.add(b.malla(new THREE.MeshLambertMaterial({ map: tex('mercado-hidalgo-muros', () => lienzo(512, 224, (c, w, h) => { c.fillStyle = '#d1b38f'; c.fillRect(0, 0, w, h); for (let k = 0; k < 4; k++) { const cx = k * 128 + 64; c.fillStyle = '#5d6b58'; c.beginPath(); c.moveTo(cx - 34, h); c.lineTo(cx - 34, 80); c.arc(cx, 80, 34, Math.PI, 0); c.lineTo(cx + 34, h); c.fill(); c.strokeStyle = '#2f3b2c'; c.lineWidth = 3; for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(cx - 34 + i * 13.6, 70); c.lineTo(cx - 34 + i * 13.6, h); c.stroke(); } } c.fillStyle = '#9b7d5c'; c.fillRect(0, 0, w, 16); })) }), 'mercado'));
+  colAgrega({ x, z, hx: 40, hz: 40, a: 0 });
+  // techumbre de hierro y vidrio (dos aguas con linternilla)
+  const verde = col3('#3c6a4b'), vidrio = col3('#9fc3c8');
+  const sh = new THREE.Shape(); sh.moveTo(-41, 0); sh.lineTo(41, 0); sh.lineTo(14, 10); sh.lineTo(14, 13); sh.lineTo(-14, 13); sh.lineTo(-14, 10); sh.closePath();
+  g.agregaGeom(new THREE.ExtrudeGeometry(sh, { depth: 82, bevelEnabled: false }), mat4(x, 7, z - 41), vidrio);
+  for (let k = 0; k <= 10; k++) g.caja(x, 7, z - 41 + k * 8.2, 82, .5, .5, 0, verde);
+  const sh2 = new THREE.Shape(); sh2.moveTo(-15, 0); sh2.lineTo(15, 0); sh2.lineTo(0, 5); sh2.closePath();
+  g.agregaGeom(new THREE.ExtrudeGeometry(sh2, { depth: 82, bevelEnabled: false }), mat4(x, 20, z - 41), verde);
+  letrero('MERCADO HIDALGO', 22, 2.6, x, 9.2, z + 41.3, 0, { fondo: '#2f4a3a', color: '#f2e3c0' }, false);
+  letrero('MERCADO HIDALGO', 22, 2.6, x - 41.3, 9.2, z, -Math.PI / 2, { fondo: '#2f4a3a', color: '#f2e3c0' }, false);
+  planoArte('mercado-hidalgo-entrada', 24, 16, x, 8, z + 41.5, 0);
+}
+// agua de la fuente (partículas)
+function chorros(x, z, r) {
+  const N = LIG ? 120 : 320, pos = new Float32Array(N * 3), vel = [];
+  for (let i = 0; i < N; i++) vel.push({ k: i % 5, t: Math.random() * 1.2 });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const pts = new THREE.Points(g, new THREE.PointsMaterial({ color: 0xdff3ff, size: .28, transparent: true, opacity: .85 })); scene.add(pts);
+  ANIMA.push((dt) => {
+    for (let i = 0; i < N; i++) {
+      const v = vel[i]; v.t += dt; if (v.t > 1.2) v.t -= 1.2; const t = v.t;
+      if (v.k < 4) { const a = v.k * Math.PI / 2 + Math.PI / 4, d = r - .3 - t * 2.4; pos[i * 3] = x + Math.sin(a) * d; pos[i * 3 + 2] = z + Math.cos(a) * d; pos[i * 3 + 1] = 2.2 + t * 1.2 - t * t * 2.6; }
+      else { const a = i * 2.4; const d = t * 1.6; pos[i * 3] = x + Math.sin(a) * d; pos[i * 3 + 2] = z + Math.cos(a) * d; pos[i * 3 + 1] = 6.2 + t * 2.2 - t * t * 4.9; }
+    }
+    g.attributes.position.needsUpdate = true;
+  });
+}
+
+// ============================================================
+//  CALZADA, ARCO Y PUENTE DEL AMOR
+// ============================================================
+function calzadaArco() {
+  const g = DEC.vc, zA = 660, zF = 978; // Arco en la punta de la Y; el paseo llega hasta la orilla de López Mateos
+  reserva(-14, zA - 8, 14, zF);
+  // ---- Calzada de los Héroes: paseo peatonal de cantera entre Calle Prado y Calle Juan Valle ----
+  const paseo = new Geo(); paseo.quad([-10, .2, zF], [10, .2, zF], [10, .2, zA - 6], [-10, .2, zA - 6], [0, 0, 4, 0, 4, (zF - zA + 6) / 5, 0, (zF - zA + 6) / 5]);
+  scene.add(paseo.malla(new THREE.MeshLambertMaterial({ map: tex('piso-cantera-rosa', () => TX.cantera().image) }), 'calzada'));
+  for (const sx of [-1, 1]) { g.caja(sx * 10.2, 0, (zA + zF) / 2 - 3, .5, .35, zF - zA + 6, 0, col3(CANTERA2)); }
+  for (let z = zA + 14; z < zF - 6; z += 11) for (const sx of [-1, 1]) ARBOLES.push([sx * 6.5, z, entre(7, 10), entre(3.2, 4.2), R() < .6 ? '#8e6bc7' : '#5f8f3a', 0]); // jacarandas
+  for (let z = zA + 40; z < zF - 20; z += 48) for (const sx of [-1, 1]) { // estatuas de héroes sobre pedestales
+    const x = sx * 2.4; g.caja(x, .2, z, 1.6, 2.4, 1.6, 0, col3(CANTERA2));
+    g.agregaGeom(new THREE.CylinderGeometry(.32, .42, 1.7, 7), mat4(x, 3.45, z), col3(BRONCE)); g.agregaGeom(new THREE.SphereGeometry(.26, 8, 6), mat4(x, 4.55, z), col3(BRONCE));
+    colAgrega({ x, z, r: 1.1 });
+  }
+  for (const sx of [-1, 1]) for (let z = zA - 4; z < zF; z += 6) colAgrega({ x: sx * 10.4, z, r: .5 }); // bolardos: no se entra en auto al paseo
+  for (let x = -9; x <= 9; x += 3) colAgrega({ x, z: zF - .5, r: .5 });
+  // ---- Arco de la Calzada ----
+  for (const s of [-1, 1]) colAgrega({ x: s * 8.5, z: zA, hx: 1.6, hz: 3.6, a: 0 });
+  if (!impostor('arco-calzada', 33, 0, .2, zA, Math.PI, { perfilNec: true })) {
+    const sh = new THREE.Shape(); const W = 10, Hh = 21, ab = 7, ah = 13;
+    sh.moveTo(-W, 0); sh.lineTo(-ab, 0); sh.lineTo(-ab, ah); sh.absarc(0, ah, ab, Math.PI, 0, true); sh.lineTo(ab, 0); sh.lineTo(W, 0); sh.lineTo(W, Hh); sh.lineTo(-W, Hh); sh.closePath();
+    const geoA = new THREE.ExtrudeGeometry(sh, { depth: 6, bevelEnabled: false, curveSegments: 16 });
+    g.agregaGeom(geoA, mat4(0, .2, zA - 3), col3(CANTERA));
+    for (const s of [-1, 1]) { // pilastras y columnas adosadas
+      for (const zf of [zA - 3.4, zA + 3.4]) { g.caja(s * 8.5, .2, zf, 2.2, 21, .8, 0, col3(CANTERA2)); g.agregaGeom(new THREE.CylinderGeometry(.45, .5, 15, 10), mat4(s * 8.5, 8, zf + Math.sign(zf - zA) * .6), col3('#e0bba6')); }
+    }
+    g.caja(0, 21.2, zA, 21.4, 1, 7.2, 0, col3(CANTERA2));   // cornisa
+    g.caja(0, 22.2, zA, 16, 4.2, 5.6, 0, col3(CANTERA));    // ático
+    g.caja(0, 26.4, zA, 17, .6, 6, 0, col3(CANTERA2));
+    g.caja(0, 27, zA, 5, 2, 3.4, 0, col3(CANTERA));          // pedestal del león
+    leon(g, 0, 29, zA, Math.PI, 2.3, BRONCE);                 // el león mira hacia el centro (norte)
+    for (const zf of [zA - 2.85, zA + 2.85]) letrero('LEÓN', 6, 1.6, 0, 24.3, zf + Math.sign(zf - zA) * .02, zf < zA ? Math.PI : 0, { fondo: '#c99a84', color: '#5b3a28', borde: false, fuente: 'Georgia, serif' }, false);
+    planoArte('arco-calzada-frente', 22, 34, 0, 17.2, zA - 3.65, Math.PI);
+    planoArte('arco-calzada-frente', 22, 34, 0, 17.2, zA + 3.65, 0);
+  }
+  // ---- Canal / Malecón del Río de los Gómez y Puente del Amor ----
+  const zc = 1100; reserva(-900, zc - 14, 900, zc + 14);
+  const ag = new THREE.Mesh(new THREE.PlaneGeometry(1800, 20), new THREE.MeshLambertMaterial({ map: TX.agua() })); ag.rotation.x = -Math.PI / 2; ag.position.set(0, .02, zc); ag.material.map.repeat.set(60, 1); scene.add(ag);
+  for (const s of [-1, 1]) {
+    g.caja(0, 0, zc + s * 10.6, 1800, .9, 1.2, 0, col3('#b9b3a6'));
+    for (let x = -880; x < 900; x += 40) colAgrega({ x, z: zc + s * 10.6, hx: 20.5, hz: .8, a: 0 });
+    // andador del malecón
+    g.caja(0, 0, zc + s * 13.5, 1800, .12, 4.6, 0, col3('#c7bfae'));
+  }
+  // Puente del Amor (peatonal, arqueado, barandal con candados)
+  const xp = 60, ancho = 4.2, lar = 26;
+  for (let i = 0; i < 26; i++) {
+    const u0 = i / 26, u1 = (i + 1) / 26, z0 = zc - lar / 2 + u0 * lar, z1 = zc - lar / 2 + u1 * lar;
+    const y0 = 1 + Math.sin(u0 * Math.PI) * 2.2, y1 = 1 + Math.sin(u1 * Math.PI) * 2.2;
+    DEC.vc2.quad([xp - ancho / 2, y0, z0], [xp + ancho / 2, y0, z0], [xp + ancho / 2, y1, z1], [xp - ancho / 2, y1, z1], undefined, col3('#d8cfc2'));
+    for (const s of [-1, 1]) {
+      DEC.vc2.quad([xp + s * ancho / 2, y0, z0], [xp + s * ancho / 2, y1, z1], [xp + s * ancho / 2, y1 + 1.1, z1], [xp + s * ancho / 2, y0 + 1.1, z0], undefined, col3('#f4f4f4'));
+      if (i % 2 === 0) for (let k = 0; k < 4; k++) g.caja(xp + s * (ancho / 2 + .05), y0 + .3 + k * .2, z0 + .3 + k * .15, .08, .12, .1, 0, col3(elige(['#e63946', '#ffb703', '#ff006e', '#8338ec', '#3a86ff', '#c0c0c0'])));
+    }
+  }
+  // arco de corazón sobre el puente
+  const corazon = new THREE.Shape(); corazon.moveTo(0, -1.6); corazon.bezierCurveTo(-3.2, .6, -1.6, 2.6, 0, 1.2); corazon.bezierCurveTo(1.6, 2.6, 3.2, .6, 0, -1.6);
+  const hueco = new THREE.Path(); hueco.moveTo(0, -1.1); hueco.bezierCurveTo(-2.5, .5, -1.3, 2, 0, .8); hueco.bezierCurveTo(1.3, 2, 2.5, .5, 0, -1.1); corazon.holes.push(hueco);
+  g.agregaGeom(new THREE.ExtrudeGeometry(corazon, { depth: .25, bevelEnabled: false }), mat4(xp, 7.2, zc, Math.PI / 2, 1.1, 1.1, 1.1), col3('#d62839'));
+  for (const s of [-1, 1]) g.agregaGeom(new THREE.CylinderGeometry(.08, .08, 4, 6), mat4(xp + s * 2.3, 5, zc), col3('#d62839'));
+  letrero('PUENTE DEL AMOR', 6, .9, xp, 4.9, zc, Math.PI / 2, { fondo: '#ffffff', color: '#d62839', borde: false, fuente: 'Georgia, serif' }, false);
+  planoArte('puente-amor-lado', 30, 20, xp - ancho / 2 - .2, 9, zc, -Math.PI / 2, true);
+}
+
+// ============================================================
+//  BOULEVARD LÓPEZ MATEOS: Estadio, Plaza Stadium, Zona Piel, Poliforum, Feria, Altacia, Vía Alta
+// ============================================================
+function lopezMateos() {
+  const g = DEC.vc, LM = caminoPorNombre('Boulevard Adolfo López Mateos');
+  // ---- Estaciones del Optibús en el camellón central ----
+  const nombres = [[-500, 'Estación Malecón'], [300, 'Estación Arco de la Calzada'], [1250, 'Estación Estadio'], [1950, 'Estación Zona Piel'], [2700, 'Estación Poliforum'], [3350, 'Estación La Feria'], [4100, 'Estación Altacia'], [4700, 'Estación Vía Alta'], [5700, 'Estación Milenio'], [6400, 'Estación Eje Metropolitano']];
+  for (const [x, n] of nombres) {
+    const s = zEnCamino(LM, x).s; ESTACIONES.push({ s, n });
+    for (let k = -1; k <= 1; k++) {
+      const p = LM.en(s + k * 12, 0, {}), a = Math.atan2(p.tx, p.tz);
+      g.caja(p.x, 0, p.z, 2.9, .9, 12.2, a, col3('#cfcac0'));
+      DEC.vc.caja(p.x, 3.4, p.z, 3.6, .25, 12.6, a, col3('#2c7a4b'));
+      for (const e of [-5.5, 5.5]) g.caja(p.x + p.tx * e * 0, .9, p.z, .2, 2.5, .2, a, col3('#777'));
+      colAgrega({ x: p.x, z: p.z, hx: 1.45, hz: 6.1, a });
+    }
+    const p = LM.en(s, 0, {}); const a = Math.atan2(p.tx, p.tz);
+    letrero('OPTIBÚS\n' + n.replace('Estación ', ''), 3.4, 1.3, p.x, 4.4, p.z, a + Math.PI / 2, { fondo: '#2c7a4b' }, false);
+  }
+  // ---- Estadio León y Plaza Stadium ----
+  estadio(1250, 820);
+  reserva(1130, 1035, 1380, 1150);
+  edificio(1255, 1070, 220, 40, 9, 0, 'comercial');
+  letrero('PLAZA STADIUM', 26, 3.4, 1255, 11.4, 1049.6, Math.PI, { fondo: '#0c3b6e', color: '#ffd23f' }, false);
+  edificio(1340, 1120, 34, 26, 26, 0, 'vidrio'); letrero('HOTEL PLAZA STADIUM', 18, 2, 1340, 23, 1106.6, Math.PI, { fondo: '#0c3b6e' }, false);
+  planoArte('plaza-stadium-entrada', 24, 16, 1255, 8, 1049.4, Math.PI);
+  // ---- Zona Piel: arco de entrada sobre Hilario Medina ----
+  const HM = caminoPorNombre('Boulevard Hilario Medina');
+  const pe = HM.en(110, 0, {});
+  for (const s of [-1, 1]) { g.caja(pe.x + s * 18.5, 0, pe.z, 2, 9, 2, 0, col3('#6b4423')); colAgrega({ x: pe.x + s * 18.5, z: pe.z, r: 1.4 }); }
+  g.caja(pe.x, 9, pe.z, 39, 2.6, 1.6, 0, col3('#6b4423'));
+  letrero('ZONA PIEL · LEÓN', 30, 2.2, pe.x, 10.3, pe.z - .85, Math.PI, { fondo: '#5a3416', color: '#f3d9a0', fuente: 'Georgia, serif' }, false);
+  letrero('ZONA PIEL · LEÓN', 30, 2.2, pe.x, 10.3, pe.z + .85, 0, { fondo: '#5a3416', color: '#f3d9a0', fuente: 'Georgia, serif' }, false);
+  planoArte('zona-piel-arco', 39, 26, pe.x, 13, pe.z - 1, Math.PI);
+  // bota gigante de piel (icono de la zona)
+  bota(1880, 1060);
+  // ---- Poliforum León ----
+  poliforum(2440, 870);
+  // ---- Zona de la Feria ----
+  feria(2960, 800);
+  // ---- Altacia (sur del boulevard) ----
+  reserva(3500, 1040, 3880, 1300);
+  const al = new Geo(); al.caja(3690, 0, 1170, 340, 18, 150, 0, [1, 1, 1], [16, 16], true);
+  scene.add(al.malla(new THREE.MeshLambertMaterial({ map: tex('altacia-fachada', () => lienzo(256, 256, (c, w, h) => { c.fillStyle = '#efeeea'; c.fillRect(0, 0, w, h); c.fillStyle = '#7fa6b8'; c.fillRect(0, h * .55, w, h * .45); c.strokeStyle = '#e0e0e0'; c.lineWidth = 3; for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(i * 64, h * .55); c.lineTo(i * 64, h); c.stroke(); } c.fillStyle = '#c9b48a'; c.fillRect(0, h * .45, w, 10); })) }), 'altacia'));
+  TECHOS.quad([3520, 18, 1245], [3860, 18, 1245], [3860, 18, 1095], [3520, 18, 1095], undefined, col3('#9a958d'));
+  colAgrega({ x: 3690, z: 1170, hx: 170, hz: 75, a: 0 });
+  g.caja(3690, 0, 1092, 60, 24, 8, 0, col3('#e8e4dc'));
+  letrero('ALTACIA', 34, 6, 3690, 19, 1087.8, Math.PI, { fondo: '#ffffff', color: '#1f3b57', borde: false, fuente: 'Georgia, serif' }, false);
+  estacionamiento(3520, 1072, 3880, 1088, 0);
+  planoArte('altacia-entrada', 45, 30, 3690, 15, 1087.6, Math.PI);
+  // ---- Vía Alta (norte del boulevard) ----
+  reserva(4300, 760, 4640, 975);
+  edificio(4470, 880, 300, 120, 15, 0, 'comercial');
+  for (const [x, h] of [[4360, 62], [4580, 48]]) edificio(x, 800, 34, 30, h, 0, 'vidrio');
+  g.caja(4470, 0, 943, 50, 22, 6, 0, col3('#2d2f33'));
+  letrero('VÍA ALTA', 30, 5.5, 4470, 17, 946.2, 0, { fondo: '#2d2f33', color: '#ffffff', borde: false }, false);
+  estacionamiento(4320, 946, 4440, 975, 0); estacionamiento(4500, 946, 4630, 975, 0);
+  planoArte('via-alta-entrada', 45, 30, 4470, 15, 946.4, 0);
+  // ---- letreros elevados (señalamiento verde) ----
+  for (const [x, txt] of [[600, '↑ Poliforum · Feria · Zona Piel\n← Calzada de los Héroes / Centro'], [2200, '↑ Altacia · Vía Alta\n↖ Boulevard Hilario Medina · Zona Piel'], [4400, '↑ Puerta del Milenio · Boulevard Aeropuerto\n↑ Eje Metropolitano'], [3150, '↖ Paso elevado: Juan Alonso de Torres\n↑ Altacia · Vía Alta'], [5900, '↑ Eje Metropolitano\n← Boulevard Cañaveral (por Eje)']]) {
+    const s = zEnCamino(LM, x).s; const p = LM.en(s, 10.75, {}), a = Math.atan2(p.tx, p.tz);
+    letrero(txt, 11, 3, p.x, 7.4, p.z, a + Math.PI, { fondo: '#0b6b3a' }, false);
+    const pa = LM.en(s, 16.5, {}), pb = LM.en(s, 5, {});
+    g.caja(pa.x, 0, pa.z, .35, 9, .35, a, col3('#888')); g.caja(pb.x, 0, pb.z, .35, 9, .35, a, col3('#888'));
+    const pm = LM.en(s, 10.75, {}); g.caja(pm.x, 8.9, pm.z, 12, .3, .3, a + Math.PI / 2, col3('#888'));
+    colAgrega({ x: pa.x, z: pa.z, r: .4 });
+  }
+  puertaMilenio(5190, 945);
+  // ---- Paso elevado de Altacia: letreros en el parapeto ----
+  const PM = caminoPorNombre('Paso elevado de Altacia');
+  for (const s of [PM.L * .42, PM.L * .55]) for (const lado of [-1, 1]) {
+    const p = PM.en(s, lado * 4.85, {}), a = Math.atan2(p.tx, p.tz) + Math.PI / 2;
+    letrero('PASO ELEVADO ALTACIA', 12, 1.2, p.x, p.y + .2, p.z, lado > 0 ? a : a + Math.PI, { fondo: '#d9d4ca', color: '#1d4e89', borde: false }, false);
+  }
+}
+function estacionamiento(x0, z0, x1, z1) {
+  const p = new Geo(); p.quad([x0, .03, z1], [x1, .03, z1], [x1, .03, z0], [x0, .03, z0], [0, 0, (x1 - x0) / 8, 0, (x1 - x0) / 8, (z1 - z0) / 8, 0, (z1 - z0) / 8]);
+  scene.add(p.malla(matPiso('asf'), 'estac'));
+  for (let x = x0 + 3; x < x1 - 3; x += 3) { if (R() < .45) continue; const z = R() < .5 ? z0 + 3 : z1 - 3; if (z1 - z0 < 10) continue; DEC.vc.caja(x, .1, z, 1.75, 1.35, 4.2, 0, col3(elige(['#c0392b', '#ecf0f1', '#2c3e50', '#7f8c8d', '#2980b9', '#bdc3c7', '#111']))); colAgrega({ x, z, hx: .9, hz: 2.1, a: 0 }); }
+}
+function estadio(x, z) {
+  reserva(x - 125, z - 100, x + 125, z + 100);
+  const g = DEC.vc2, N = 40, rx0 = 62, rz0 = 44, rx1 = 112, rz1 = 88, H = 26;
+  for (let i = 0; i < N; i++) {
+    const a0 = i / N * Math.PI * 2, a1 = (i + 1) / N * Math.PI * 2;
+    const P = (a, rx, rz, y) => [x + Math.cos(a) * rx, y, z + Math.sin(a) * rz];
+    g.quad(P(a0, rx0, rz0, 2), P(a1, rx0, rz0, 2), P(a1, rx1, rz1, H), P(a0, rx1, rz1, H), undefined, col3(i % 2 ? '#2a6e3f' : '#1f5a33'));
+    g.quad(P(a1, rx1, rz1, 0), P(a0, rx1, rz1, 0), P(a0, rx1, rz1, H + 2), P(a1, rx1, rz1, H + 2), undefined, col3('#d8d4cc'));
+    colAgrega({ x: x + Math.cos(a0) * (rx1 - 4), z: z + Math.sin(a0) * (rz1 - 4), r: 8 });
+  }
+  const campo = new THREE.Mesh(new THREE.CircleGeometry(1, 32), new THREE.MeshLambertMaterial({ color: 0x3f8f3a })); campo.scale.set(rx0, rz0, 1); campo.rotation.x = -Math.PI / 2; campo.position.set(x, .3, z); scene.add(campo);
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { DEC.vc.caja(x + sx * 100, 0, z + sz * 70, 1.4, 48, 1.4, 0, col3('#999')); DEC.vc.caja(x + sx * 100, 48, z + sz * 70, 8, 4, 1, Math.atan2(sx, sz), col3('#ddd')); }
+  letrero('ESTADIO LEÓN', 40, 5, x, 30, z + rz1 + 1, 0, { fondo: '#1f5a33' }, false);
+}
+function bota(x, z) {
+  const g = DEC.vc, c = col3('#6b3a1a');
+  g.caja(x, 0, z, 6, 1.2, 3, 0, col3('#d0c8b8'));
+  g.caja(x - .8, 1.2, z, 3, 9, 2.4, 0, c); g.caja(x + 1, 1.2, z, 4.6, 2.4, 2.4, 0, c); g.caja(x + 1.5, 1.2, z, 3.6, .5, 2.5, 0, col3('#2b1a0e'));
+  g.caja(x - .8, 10.2, z, 3.2, .5, 2.6, 0, col3('#8a5a2b'));
+  colAgrega({ x, z, hx: 3, hz: 1.5, a: 0 });
+  planoArte('bota-gigante', 7, 11, x, 6, z + 1.6, 0);
+}
+function poliforum(x, z) {
+  reserva(x - 150, z - 90, x + 150, z + 95);
+  const b = new Geo(); b.caja(x, 0, z, 280, 18, 140, 0, [1, 1, 1], [20, 18], true);
+  scene.add(b.malla(new THREE.MeshLambertMaterial({ map: tex('poliforum-fachada', () => lienzo(256, 256, (c, w, h) => { c.fillStyle = '#e8e2d6'; c.fillRect(0, 0, w, h); c.fillStyle = '#8a8f93'; for (let i = 0; i < 4; i++) c.fillRect(i * 64 + 6, 0, 8, h); c.fillStyle = '#5f7f95'; c.fillRect(0, h * .62, w, h * .38); })) }), 'poliforum'));
+  colAgrega({ x, z, hx: 140, hz: 70, a: 0 });
+  TECHOS.quad([x - 140, 18, z + 70], [x + 140, 18, z + 70], [x + 140, 18, z - 70], [x - 140, 18, z - 70], undefined, col3('#a9b2b8'));
+  // techos de bóveda
+  for (let k = 0; k < 5; k++) DEC.vc.agregaGeom(new THREE.CylinderGeometry(14, 14, 138, 16, 1, true, Math.PI / 2, Math.PI), mat4(x - 112 + k * 56, 18, z, 0, 1, 1, .55, Math.PI / 2, 0), col3('#c3ccd2'));
+  DEC.vc.caja(x, 0, z + 74, 90, 22, 8, 0, col3('#d8d1c4'));
+  letrero('POLIFORUM LEÓN', 46, 6, x, 18, z + 78.2, 0, { fondo: '#1d3557', color: '#ffffff' }, false);
+  estacionamiento(x - 140, z + 80, x + 140, z + 105);
+  planoArte('poliforum-entrada', 45, 30, x, 15, z + 78.6, 0);
+}
+function feria(x, z) {
+  reserva(x - 300, z - 190, x + 300, z + 160);
+  const g = DEC.vc;
+  const piso = new Geo(); piso.quad([x - 290, .03, z + 150], [x + 290, .03, z + 150], [x + 290, .03, z - 180], [x - 290, .03, z - 180], [0, 0, 36, 0, 36, 20, 0, 20]);
+  scene.add(piso.malla(matPiso('banq'), 'feria-piso'));
+  // arco de entrada (frente al boulevard)
+  const xe = x + 80, ze = z + 150;
+  for (const s of [-1, 1]) { g.caja(xe + s * 14, 0, ze, 3, 14, 3, 0, col3('#e63946')); colAgrega({ x: xe + s * 14, z: ze, r: 2 }); }
+  g.caja(xe, 14, ze, 34, 4, 3, 0, col3('#ffb703'));
+  letrero('FERIA DE LEÓN', 30, 3.4, xe, 16, ze + 1.6, 0, { fondo: '#e63946', color: '#fff' }, false);
+  planoArte('feria-arco-entrada', 36, 24, xe, 12, ze + 1.8, 0);
+  // rueda de la fortuna (gira)
+  const rueda = new THREE.Group(); rueda.position.set(x + 140, 34, z - 60);
+  const rg = new Geo(); const Rr = 30;
+  for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2; rg.agregaGeom(new THREE.BoxGeometry(.4, Rr, .4), mat4(Math.cos(a) * Rr / 2, Math.sin(a) * Rr / 2, 0, 0, 1, 1, 1, 0, a - Math.PI / 2), col3('#ffffff')); }
+  rg.agregaGeom(new THREE.TorusGeometry(Rr, .5, 6, 48), mat4(0, 0, 1.2), col3('#e63946')); rg.agregaGeom(new THREE.TorusGeometry(Rr, .5, 6, 48), mat4(0, 0, -1.2), col3('#e63946'));
+  const rmesh = rg.malla(MAT_VC); rueda.add(rmesh); scene.add(rueda);
+  const canastillas = [];
+  for (let k = 0; k < 16; k++) { const m = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.4, 2.8), new THREE.MeshLambertMaterial({ color: ['#ffb703', '#219ebc', '#8ecae6', '#fb8500'][k % 4] })); scene.add(m); canastillas.push(m); }
+  for (const s of [-1, 1]) g.agregaGeom(new THREE.BoxGeometry(1.2, 40, 1.2), mat4(x + 140, 16, z - 60 + s * 2.5, 0, 1, 1, 1, 0, s * .32), col3('#bbbbbb'));
+  colAgrega({ x: x + 140, z: z - 60, hx: 14, hz: 4, a: 0 });
+  ANIMA.push((dt, t) => { const a = t * .12; rmesh.rotation.z = a; canastillas.forEach((m, k) => { const b = a + k / 16 * Math.PI * 2; m.position.set(x + 140 + Math.cos(b) * Rr, 34 + Math.sin(b) * Rr - 1.6, z - 60); }); });
+  // sillas voladoras (giran)
+  const sv = new THREE.Group(); sv.position.set(x - 60, 0, z - 40); scene.add(sv);
+  const svg = new Geo(); svg.agregaGeom(new THREE.CylinderGeometry(.8, 1.2, 16, 8), mat4(0, 8, 0), col3('#8338ec')); svg.agregaGeom(new THREE.ConeGeometry(9, 3, 16), mat4(0, 17.5, 0), col3('#ffbe0b'));
+  sv.add(svg.malla(MAT_VC));
+  const brazo = new THREE.Group(); brazo.position.y = 15.5; sv.add(brazo);
+  for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2; const m = new THREE.Mesh(new THREE.BoxGeometry(.8, 1, .8), new THREE.MeshLambertMaterial({ color: ['#ff006e', '#3a86ff', '#ffbe0b'][k % 3] })); m.position.set(Math.cos(a) * 10, -7, Math.sin(a) * 10); m.rotation.z = 0; brazo.add(m); }
+  colAgrega({ x: x - 60, z: z - 40, r: 11 });
+  ANIMA.push((dt, t) => { brazo.rotation.y = t * 1.3; brazo.children.forEach((m, k) => { const a = k / 14 * Math.PI * 2; m.position.set(Math.cos(a) * 12.5, -6.2, Math.sin(a) * 12.5); }); });
+  // carpa de lona a rayas
+  const carpa = new THREE.Mesh(new THREE.ConeGeometry(26, 18, 16, 1, true), new THREE.MeshLambertMaterial({ map: tex('feria-carpa-lona', () => lienzo(256, 64, (c, w, h) => { for (let i = 0; i < 16; i++) { c.fillStyle = i % 2 ? '#ffffff' : '#d62828'; c.fillRect(i * 16, 0, 16, h); } })), side: THREE.DoubleSide }));
+  carpa.position.set(x - 170, 17, z + 40); scene.add(carpa); g.agregaGeom(new THREE.CylinderGeometry(26, 26, 8, 16, 1, true), mat4(x - 170, 4, z + 40), col3('#f1faee'));
+  colAgrega({ x: x - 170, z: z + 40, r: 26 });
+  // puestos de comida y juegos
+  for (let i = 0; i < 26; i++) {
+    const px = x - 250 + (i % 13) * 34, pz = z + (i < 13 ? 105 : -150);
+    g.caja(px, 0, pz, 8, 2.6, 5, 0, col3(elige(['#ffffff', '#f1faee', '#ffe8d6'])));
+    g.agregaGeom(new THREE.ConeGeometry(6.2, 2.2, 4), mat4(px, 3.7, pz, Math.PI / 4, 1, 1, .7), col3(elige(['#e63946', '#fb8500', '#219ebc', '#8338ec', '#2a9d8f'])));
+    colAgrega({ x: px, z: pz, hx: 4, hz: 2.5, a: 0 });
+  }
+  letrero('ZONA DE LA FERIA', 18, 2.4, x - 60, 4, z + 140, 0, { fondo: '#ffb703', color: '#3a0ca3' });
+}
+
+// ============================================================
+//  BOULEVARD CAÑAVERAL, HOSPITAL, UNIVERSIDAD, HÉROES DE LEÓN
+// ============================================================
+function canaveral() {
+  const g = DEC.vc, CAN = caminoPorNombre('Boulevard Cañaveral');
+  // Hospital de Alta Especialidad
+  reserva(6025, -695, 6260, -500);
+  edificio(6145, -600, 220, 80, 28, 0, 'comercial');
+  g.caja(6145, 0, -642, 70, 10, 6, 0, col3('#1d4e89'));
+  letrero('HOSPITAL REGIONAL DE ALTA ESPECIALIDAD', 60, 3, 6145, 12, -645.2, Math.PI, { fondo: '#ffffff', color: '#1d4e89' }, false);
+  letrero('H', 6, 6, 6230, 31, -641, Math.PI, { fondo: '#1d4e89', color: '#fff' }, false);
+  // Universidad
+  reserva(5660, -965, 5900, -790);   // al sur del Cañaveral (se movió para dejar libre la zona del ovni como en el mapa)
+  edificio(5780, -880, 200, 60, 16, 0, 'comercial');
+  letrero('UNIVERSIDAD', 30, 3, 5780, 13, -910.5, Math.PI, { fondo: '#7a1f2b' }, false);
+  // paraderos del transporte público y letreros del boulevard nuevo
+  for (const f of [.18, .5, .82]) for (const lado of [-1, 1]) {
+    const s = CAN.L * f + lado * 30, p = CAN.en(s, lado * (lado < 0 ? 17.5 : 14.5), {}), a = Math.atan2(p.tx, p.tz);
+    g.caja(p.x, .15, p.z, 1.8, .1, 7, a, col3('#ddd')); g.caja(p.x, 2.6, p.z, 2.4, .15, 7.4, a, col3('#2a9d8f'));
+    for (const e of [-3.3, 3.3]) g.caja(p.x + p.tx * e, .15, p.z + p.tz * e, .12, 2.5, .12, a, col3('#555'));
+    colAgrega({ x: p.x, z: p.z, hx: .9, hz: 3.5, a });
+  }
+  for (const [s, lado] of [[40, 1], [CAN.L - 40, -1]]) {
+    const p = CAN.en(s, lado * 19, {}); const a = Math.atan2(p.tx, p.tz);
+    letrero('BOULEVARD CAÑAVERAL\nInaugurado agosto 2026 · 1.5 km', 10, 3, p.x, 4.6, p.z, a + (lado > 0 ? Math.PI : 0), { fondo: '#0b6b3a' });
+  }
+  // entrada a la colonia Héroes de León
+  const x = 5560, zz = zEnCamino(CAN, 5560).z - 45;   // arco a la entrada de la colonia, sobre Mártires
+  for (const s of [-1, 1]) { g.caja(x + s * 7.5, 0, zz, 1.6, 7, 1.6, 0, col3(CANTERA)); colAgrega({ x: x + s * 7.5, z: zz, r: 1.1 }); }
+  g.caja(x, 7, zz, 17, 1.6, 1.4, 0, col3(CANTERA2));
+  letrero('HÉROES DE LEÓN', 14, 1.4, x, 7.8, zz + .75, 0, { fondo: '#f1e3d3', color: '#7a1f2b', borde: false, fuente: 'Georgia, serif' }, false);
+  letrero('HÉROES DE LEÓN', 14, 1.4, x, 7.8, zz - .75, Math.PI, { fondo: '#f1e3d3', color: '#7a1f2b', borde: false, fuente: 'Georgia, serif' }, false);
+  planoArte('heroes-de-leon-entrada', 18, 12, x, 6, zz + .9, 0);
+  ovniAgua(GLO.x, GLO.z); calleDelHambre();
+  primariaHidalgo(caminoPorNombre('Boulevard Cañaveral'), 330);
+  // parque de la colonia
+  reserva(5900, -1480, 6120, -1270);
+  for (let i = 0; i < 30; i++) ARBOLES.push([entre(5910, 6110), entre(-1470, -1280), entre(5, 8), entre(2, 3.2), '#5b8a3a', 0]);
+  const cancha = new THREE.Mesh(new THREE.PlaneGeometry(28, 15), new THREE.MeshLambertMaterial({ color: 0x3a7ca5 })); cancha.rotation.x = -Math.PI / 2; cancha.position.set(6010, .05, -1375); scene.add(cancha);
+}
+
+// ============================================================
+//  Minimapa (se dibuja una vez)
+// ============================================================
+const MAPA = { x0: -1500, z0: -2900, esc: .32 };
+function dibujaMapaBase() {
+  const W = Math.ceil(9400 * MAPA.esc), H = Math.ceil(4500 * MAPA.esc);
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  x.fillStyle = '#56603f'; x.fillRect(0, 0, W, H);
+  const P = (px, pz) => [(px - MAPA.x0) * MAPA.esc, (pz - MAPA.z0) * MAPA.esc];
+  x.fillStyle = '#4f7da0'; { const [a, b] = P(-900, 1090); x.fillRect(a, b, 1800 * MAPA.esc, 20 * MAPA.esc); }
+  for (const r of RESERVA) { const [a, b] = P(r[0], r[1]); x.fillStyle = 'rgba(230,210,170,.35)'; x.fillRect(a, b, (r[2] - r[0]) * MAPA.esc, (r[3] - r[1]) * MAPA.esc); }
+  const orden = [...CAMINOS].sort((a, b) => a.prio - b.prio);
+  for (const pase of [0, 1]) for (const cm of orden) {
+    x.strokeStyle = pase ? ({ lm: '#ffd166', canaveral: '#f4f4f4', blvd: '#ffe8a3', calzada: '#ffe8a3', rampa: '#ffb347' }[cm.tipo] || '#ffffff') : '#1d1d1d';
+    x.lineWidth = Math.max(2, cm.medioAsf * 2 * MAPA.esc) + (pase ? 0 : 2.5); x.lineCap = 'round'; x.lineJoin = 'round';
+    x.beginPath(); for (let i = 0; i < cm.n; i++) { const [a, b] = P(cm.X[i], cm.Z[i]); i ? x.lineTo(a, b) : x.moveTo(a, b); } x.stroke();
+  }
+  MAPA.base = c; MAPA.P = P;
+}
+
+// ============================================================
+//  OVNI DE AGUA: tanque elevado en la glorieta del extremo suroeste del Cañaveral
+//  (columna blanca + embudo de celosía geodésica; con pasto, zacates y muro blanco)
+// ============================================================
+function ovniAgua(x, z) { // en la isla central de la glorieta (radio de la isla ~30 m)
+  reserva(x - 30, z - 30, x + 30, z + 30);
+  const g = DEC.vc, RI = GLO.r - 8;
+  const pasto = new THREE.Mesh(new THREE.CircleGeometry(RI, 48), new THREE.MeshLambertMaterial({ map: TX.pasto(), color: 0xb8d890 }));
+  pasto.rotation.x = -Math.PI / 2; pasto.position.set(x, .25, z); scene.add(pasto);
+  g.agregaGeom(new THREE.CylinderGeometry(RI + .4, RI + .6, .35, 48, 1, true), mat4(x, .17, z), col3('#d9d4c8'));   // guarnición de la isla
+  for (let k = 0; k < 30; k++) { const a = k * 2.4, d = 8 + (k % 5) * 3.4; g.agregaGeom(new THREE.ConeGeometry(.7, 1.6, 6), mat4(x + Math.sin(a) * d, 1, z + Math.cos(a) * d), col3(k % 2 ? '#c9b37a' : '#9aa86a')); } // zacates
+  for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + .2; const px = x + Math.sin(a) * (RI - 6), pz = z + Math.cos(a) * (RI - 6); // postes verdes
+    g.agregaGeom(new THREE.CylinderGeometry(.12, .16, 5, 6), mat4(px, 2.7, pz), col3('#2f6b3a')); g.agregaGeom(new THREE.SphereGeometry(.35, 8, 6), mat4(px, 5.4, pz), col3('#f5f1d8')); }
+  for (let k = 0; k < 40; k++) { const a = k / 40 * Math.PI * 2; colAgrega({ x: x + Math.sin(a) * (RI + .3), z: z + Math.cos(a) * (RI + .3), r: 1.6, sube: 8 }); } // guarnición de la isla: despacio rebota; a más de ~29 km/h la subes y entras al pasto
+  colAgrega({ x, z, r: 3.4 });
+  if (impostor('ovni-agua', 34, x, .1, z, Math.PI)) return;
+  g.agregaGeom(new THREE.CylinderGeometry(2.6, 2.9, 21, 24), mat4(x, 10.6, z), col3('#f4f3ef'));         // columna
+  g.agregaGeom(new THREE.CylinderGeometry(3.4, 3.4, .8, 24), mat4(x, 20.8, z), col3('#e6e1d6'));
+  const tex = new THREE.CanvasTexture(lienzo(256, 256, (c) => {                                          // celosía de triángulos
+    c.clearRect(0, 0, 256, 256); c.fillStyle = 'rgba(236,228,210,.38)'; c.fillRect(0, 0, 256, 256);
+    c.strokeStyle = '#faf7ef'; c.lineWidth = 7;
+    for (let i = -1; i <= 2; i++) { c.beginPath(); c.moveTo(0, i * 128); c.lineTo(256, i * 128); c.stroke(); }
+    for (let i = -2; i <= 4; i++) { c.beginPath(); c.moveTo(i * 64, 0); c.lineTo(i * 64 + 64, 128); c.lineTo(i * 64, 256); c.stroke(); c.beginPath(); c.moveTo(i * 64 + 64, 0); c.lineTo(i * 64, 128); c.lineTo(i * 64 + 64, 256); c.stroke(); }
+  }));
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(14, 3);
+  const emb = new THREE.Mesh(new THREE.CylinderGeometry(14, 3.2, 12, 42, 1, true), new THREE.MeshLambertMaterial({ map: tex, transparent: true, side: THREE.DoubleSide, depthWrite: false }));
+  emb.position.set(x, 27, z); emb.name = 'ovni'; scene.add(emb);
+  const dentro = new THREE.Mesh(new THREE.CylinderGeometry(11.5, 3, 10.5, 32, 1, true), new THREE.MeshLambertMaterial({ color: 0xd9d2c2, side: THREE.DoubleSide }));
+  dentro.position.set(x, 26.6, z); scene.add(dentro);
+  g.agregaGeom(new THREE.TorusGeometry(14, .45, 8, 48), mat4(x, 33, z, 0, 1, 1, 1, Math.PI / 2), col3('#f7f5ee')); // borde de arriba
+  g.agregaGeom(new THREE.CylinderGeometry(11.6, 11.6, .4, 32), mat4(x, 31.8, z), col3('#e9e4d8'));      // tapa
+  letrero('HÉROES DE LEÓN', 7, .9, x, 1.4, z - 25.2, Math.PI, { fondo: '#f2f0ea', color: '#2f6b3a', borde: false }, false);
+}
+
+// ============================================================
+//  CALLE DEL HAMBRE (= Héroes de la Alhóndiga): cruza el Cañaveral; puestos de comida con toldo en las dos banquetas
+//  y la tienda 3B en la esquina con el Cañaveral.
+// ============================================================
+function calleDelHambre() {
+  const c = caminoPorNombre('Calle del Hambre'), g = DEC.vc;
+  const toldos = ['#c0392b', '#2e86c1', '#f1c40f', '#27ae60', '#e67e22', '#ecf0f1'];
+  // arranca en el Cañaveral (s = 0) y va al este-sureste; lado + = hacia el ovni (ahí la 3B), lado − = el otro
+  const libre = (s) => s > 26 && s < c.L - 8;
+  // tienda 3B: esquina con el Cañaveral, del lado del ovni (mismo lado del Boulevard que el GYM 360)
+  const b = c.en(24 + 11, 7.5 + .3 + 9, {}), aB = Math.atan2(b.tx, b.tz) + Math.PI / 2;
+  reserva(b.x - 14, b.z - 14, b.x + 14, b.z + 14);
+  edificio(b.x, b.z, 22, 18, 5.5, aB, 'comercial');
+  const f = c.en(35, 7.75, {}), af = Math.atan2(f.tx, f.tz) + Math.PI / 2;
+  letrero('3B', 6, 2.2, f.x, 6.2, f.z, af, { fondo: '#d71920', color: '#ffffff', borde: false }, false);
+  letrero('TIENDAS 3B · LOS MEJORES PRECIOS', 14, .9, f.x, 4.6, f.z, af, { fondo: '#ffffff', color: '#d71920', borde: false }, false);
+  { const t = c.en(22, 9, {}); g.caja(t.x, 0, t.z, .5, 9, .5, 0, col3('#888888'));   // tótem en la esquina, se ve desde el Cañaveral
+    for (const da of [0, Math.PI / 2]) letrero('3B', 3.2, 3.2, t.x, 10.4, t.z, da, { fondo: '#d71920', color: '#ffffff', borde: false }, false);
+    colAgrega({ x: t.x, z: t.z, r: .5 }); }
+  // puestos con toldo en las dos banquetas
+  for (const lado of [-1, 1]) for (let s = 10; s < c.L - 8; s += entre(4.5, 9)) {
+    if (!libre(s) || (lado > 0 && s < 50)) continue;
+    const pp = c.en(s, lado * 6.2, {}), aa = Math.atan2(pp.tx, pp.tz);
+    g.caja(pp.x, 0, pp.z, 2.8, .9, 1.4, aa + Math.PI / 2, col3('#8a6a4a'));                                    // mesa
+    g.caja(pp.x, .9, pp.z, 2.6, .25, 1.2, aa + Math.PI / 2, col3(elige(['#e74c3c', '#f39c12', '#27ae60', '#f5e6b0'])));  // comida
+    g.caja(pp.x, 2.3, pp.z, 3.4, .12, 2.4, aa + Math.PI / 2, col3(elige(toldos)));                             // toldo
+    for (const e of [-1.5, 1.5]) g.caja(pp.x + pp.tx * e, 0, pp.z + pp.tz * e, .08, 2.3, .08, 0, col3('#777'));
+    colAgrega({ x: pp.x, z: pp.z, r: 1.4 });
+  }
+  // autos estacionados
+  for (let k = 0; k < 4; k++) { const s = 60 + k * 35 + R() * 8; if (!libre(s)) continue; const lado = k % 2 ? 1 : -1; const p = c.en(s, lado * 3.2, {}); const m = mallaVehiculo(elige(['sedan1', 'hatch1', 'trabajo', 'sedan2']), elige(['#b03030', '#d8d8d8', '#2c3e50', '#7f8c8d'])); m.position.set(p.x, 0, p.z); m.rotation.y = Math.atan2(-p.tz, p.tx); scene.add(m); colAgrega({ x: p.x, z: p.z, hx: 2.2, hz: 1, a: Math.atan2(p.tx, p.tz) - Math.PI / 2 }); }
+  { const v = c.en(21, -8.5, {}); g.caja(v.x, 0, v.z, .2, 4.2, .2, 0, col3('#555555'));
+    letrero('CALLE DEL HAMBRE\n(Héroes de la Alhóndiga)', 6, 1.6, v.x, 4.9, v.z, Math.atan2(v.tx, v.tz) + Math.PI / 2, { fondo: '#0b6b3a' }, false); }
+  gym360();
+}
+
+// GYM 360: pegado a la glorieta entre el Cañaveral y San Nicolás (mismo lado del Boulevard que la 3B), DE FRENTE al ovni;
+// junto, sobre el Cañaveral, el OXXO Glorieta Cañaveral (mapa de Jorge).
+function gym360() {
+  const g = DEC.vc, x = GLO.x + 76, z = GLO.z, aG = Math.atan2(GLO.x - x, GLO.z - z);
+  reserva(x - 14, z - 12, x + 14, z + 12);
+  edificio(x, z, 20, 16, 8, aG, 'vidrio');
+  const fx = x + Math.sin(aG) * 8.3, fz = z + Math.cos(aG) * 8.3;
+  letrero('GYM 360', 12, 3.4, fx, 6, fz, aG, { fondo: '#111111', color: '#ffcc00', borde: false }, false);
+  const ox = 5365, oz = -748, aO = -3 * Math.PI / 4; reserva(ox - 11, oz - 11, ox + 11, oz + 11);
+  edificio(ox, oz, 16, 12, 4.5, aO, 'local');
+  letrero('OXXO  GLORIETA CAÑAVERAL', 14, 1.8, ox + Math.sin(aO) * 6.2, 4.2, oz + Math.cos(aO) * 6.2, aO, { fondo: '#d71920', color: '#ffd400', borde: false }, false);
+}
+
+// ============================================================
+//  PRIMARIA MIGUEL HIDALGO sobre el Cañaveral (Camino a los Pirules), unos 300 m al noreste del ovni.
+//  Aquí paran los camiones (antes se paraban a media glorieta y estorbaban).
+// ============================================================
+function primariaHidalgo(c, s) {
+  const g = DEC.vc, q = c.en(s, 32, {}), a = Math.atan2(q.tx, q.tz) + Math.PI / 2;
+  reserva(q.x - 30, q.z - 16, q.x + 30, q.z + 20);
+  edificio(q.x, q.z + 4, 44, 16, 7, a, 'casa');
+  const f = c.en(s, 16.6, {});
+  g.caja(f.x, 0, f.z, 50, 2.2, .3, a - Math.PI / 2 + Math.PI / 2, col3('#f2efe6'));            // barda
+  letrero('ESCUELA PRIMARIA\nMIGUEL HIDALGO', 10, 2.4, f.x, 3.6, f.z - .3, a - Math.PI / 2 + Math.PI, { fondo: '#f2efe6', color: '#7a1f2b', borde: false }, false);
+  for (const lado of [1, -1]) { // parada techada a cada lado del boulevard
+    const pp = c.en(s, lado * 15, {}), aa = Math.atan2(pp.tx, pp.tz) + Math.PI / 2;
+    g.caja(pp.x, 2.6, pp.z, 5, .15, 2, aa, col3('#1f8a4c'));
+    for (const e of [-2.2, 2.2]) g.caja(pp.x + pp.tx * e, 0, pp.z + pp.tz * e, .12, 2.6, .12, 0, col3('#666'));
+    g.caja(pp.x, .5, pp.z, 3.6, .12, .6, aa, col3('#9a9a9a'));
+    letrero('PARADA', 1.6, .5, pp.x, 3, pp.z, aa + (lado > 0 ? Math.PI : 0), { fondo: '#1f8a4c' }, false);
+  }
+  PARADAS_FIJAS.push({ c, s });
+}
+
+// ============================================================
+//  PUERTA DEL MILENIO (973 Blvd. Aeropuerto): torre blanca sobre base escalonada, con un "huevo" plateado dentro de
+//  una estructura de acero arriba; al lado, el puente PEATONAL en arco blanco sobre la carretera.
+// ============================================================
+function puertaMilenio(x, z) {
+  const g = DEC.vc, B = col3('#f2f1ec'), G = col3('#c9c6be'), O = col3('#2b2b2b'), A = col3('#7a4a32');
+  reserva(x - 75, z - 45, x + 36, z + 22);
+  // plaza de adoquín rojizo y escalinatas
+  const pl = new THREE.Mesh(new THREE.CircleGeometry(30, 40), new THREE.MeshLambertMaterial({ color: 0xa8796a })); pl.rotation.x = -Math.PI / 2; pl.position.set(x, .12, z); scene.add(pl);
+  for (let k = 0; k < 4; k++) g.caja(x, 0, z, 30 - k * 5, 1 + k * 1.1, 30 - k * 5, 0, k % 2 ? G : B);          // base escalonada
+  for (let k = 0; k < 4; k++) for (let i = -5; i <= 5; i++) if (i % 2) g.caja(x + i * (2.6 - k * .4), 1.2 + k * 1.1, z + (15 - k * 2.5) + .02, 1.1, .5, .1, 0, O); // ventanitas oscuras de la base
+  g.caja(x, 0, z + 15, 5, 4.6, 6, 0, G);                                                                          // escalinata al frente
+  g.agregaGeom(new THREE.CylinderGeometry(0, 9, 8, 4), mat4(x, 8.4, z, Math.PI / 4), B);                         // pirámide blanca
+  g.caja(x, 5, z, 5.6, 26, 5.6, 0, B);                                                                            // torre
+  for (const y of [20, 25]) for (const [dx, dz] of [[0, 2.85], [0, -2.85], [2.85, 0], [-2.85, 0]]) g.caja(x + dx, y, z + dz, dx ? .1 : 3.6, 2, dz ? .1 : 3.6, 0, O); // vanos
+  g.caja(x, 31, z, 6.4, .6, 6.4, 0, G);
+  for (const [a, b] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) g.caja(x + a * 2.6, 31.6, z + b * 2.6, .35, 15, .35, 0, A); // estructura de acero (óxido)
+  for (const y of [33, 37, 41, 45.6]) { g.caja(x, y, z + 2.6, 5.4, .2, .2, 0, A); g.caja(x, y, z - 2.6, 5.4, .2, .2, 0, A); g.caja(x + 2.6, y, z, .2, .2, 5.4, 0, A); g.caja(x - 2.6, y, z, .2, .2, 5.4, 0, A); }
+  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; g.caja(x + Math.sin(a) * 2.6, 39, z + Math.cos(a) * 2.6, .15, 8, .15, a, A); }
+  const huevo = new THREE.Mesh(new THREE.SphereGeometry(2.4, 20, 14), new THREE.MeshLambertMaterial({ color: 0xd6d9dc, emissive: 0x222222 }));
+  huevo.scale.set(1, .72, 1); huevo.position.set(x, 35.4, z); scene.add(huevo);
+  colAgrega({ x, z, hx: 15, hz: 15, a: 0 });
+  letrero('PUERTA DEL MILENIO', 9, 1, x, 3.2, z + 15.1, 0, { fondo: '#f2f1ec', color: '#3a3a3a', borde: false, fuente: 'Georgia, serif' }, false);
+  impostor('puerta-milenio', 47, x, 0, z, 0);
+  // puente peatonal en arco blanco sobre López Mateos (al poniente del monumento)
+  const LM = caminoPorNombre('Boulevard Adolfo López Mateos'), xp = x - 48, zc = zEnCamino(LM, xp).z, med = LM.medioTot + 3, H = 6.2;
+  g.caja(xp, H, zc, 3, .5, med * 2 + 6, 0, B);                                                                    // tablero
+  for (const s of [-1, 1]) {
+    g.caja(xp + s * 1.45, H + .5, zc, .08, 1.1, med * 2 + 6, 0, col3('#9aa0a6'));                                  // barandales
+    g.caja(xp, 0, zc + s * (med + 1.5), 3.2, H, 2.4, 0, B); colAgrega({ x: xp, z: zc + s * (med + 1.5), hx: 1.6, hz: 1.2, a: 0 }); // apoyos
+    g.caja(xp + 4, 0, zc + s * (med + 8), 3, H * .5, 10, 0, G);                                                    // escaleras
+  }
+  // arco (tubo blanco) con tirantes
+  const pts = []; for (let k = 0; k <= 24; k++) { const u = k / 24 - .5; pts.push(new THREE.Vector3(xp, H + 11 * (1 - 4 * u * u), zc + u * (med * 2 + 4))); }
+  g.agregaGeom(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 40, .45, 8, false), new THREE.Matrix4(), B);
+  for (let k = 1; k < 12; k++) { const u = k / 12 - .5, y = H + 11 * (1 - 4 * u * u); g.caja(xp, H + .5, zc + u * (med * 2 + 4), .08, y - H - .5, .08, 0, col3('#d0d0d0')); }
+}

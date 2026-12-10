@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>León al Volante</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:"Segoe UI",Roboto,Arial,sans-serif;color:#fff;user-select:none}
+  canvas{display:block}
+  .hide{display:none!important}
+  #hud{position:fixed;inset:0;pointer-events:none}
+  #velo{position:absolute;right:18px;bottom:14px;width:190px;height:190px}
+  #calle{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:rgba(0,70,40,.82);border:2px solid #fff;border-radius:6px;padding:6px 16px;font-weight:700;font-size:19px;letter-spacing:.3px;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.4)}
+  #zona{position:absolute;left:50%;top:70px;transform:translateX(-50%);font-size:34px;font-weight:800;text-shadow:0 3px 10px rgba(0,0,0,.8);opacity:0;transition:opacity .6s;white-space:nowrap}
+  #zona small{display:block;text-align:center;font-size:15px;font-weight:500;opacity:.9}
+  #mapa{position:absolute;left:16px;bottom:16px;width:210px;height:210px;border-radius:50%;border:3px solid rgba(255,255,255,.85);box-shadow:0 2px 10px rgba(0,0,0,.5);background:#2b3b2b}
+  #info{position:absolute;left:16px;top:14px;font-size:14px;line-height:1.5;text-shadow:0 1px 3px #000;background:rgba(0,0,0,.35);padding:6px 10px;border-radius:6px}
+  #hora{position:absolute;right:18px;top:14px;font-size:22px;font-weight:700;background:rgba(0,0,0,.4);padding:4px 12px;border-radius:6px;text-shadow:0 1px 3px #000}
+  #aviso{position:absolute;left:50%;bottom:120px;transform:translateX(-50%);background:rgba(0,0,0,.6);padding:8px 16px;border-radius:6px;font-size:17px;opacity:0;transition:opacity .4s}
+  #mapaGrande{position:fixed;left:6vw;top:5vh;width:88vw;height:90vh;border:3px solid #fff;border-radius:10px;background:#1d281d;box-shadow:0 0 30px #000}
+  .panel{position:fixed;inset:0;overflow-y:auto;overscroll-behavior:contain;background:radial-gradient(ellipse at center,rgba(0,40,20,.72),rgba(0,0,0,.88))}
+  .caja{margin:3vh auto;background:rgba(10,24,16,.92);border:2px solid #2fbf6a;border-radius:14px;padding:20px 30px;max-width:920px;width:88vw;box-sizing:border-box;box-shadow:0 10px 40px rgba(0,0,0,.6)}
+  h1{margin:0 0 4px;font-size:40px;letter-spacing:1px}
+  h1 span{color:#3ee07f}
+  .sub{opacity:.85;margin-bottom:18px;font-size:16px}
+  .ctl{display:grid;grid-template-columns:max-content 1fr max-content 1fr;gap:5px 14px;font-size:15px;margin:10px 0 14px;align-items:baseline}
+  .ctl b{color:#9ff5c0;white-space:nowrap}
+  .ctl span{line-height:1.25}
+  .tecl{font-size:13px;opacity:.75;margin:-4px 0 12px;line-height:1.5}
+  .btn{display:block;width:100%;margin:7px 0;padding:11px 14px;font-size:18px;border-radius:8px;border:2px solid #2fbf6a;background:#123a24;color:#fff;cursor:pointer;text-align:left}
+  .btn.foco,.btn:hover{background:#2fbf6a;color:#06140b;font-weight:700}
+  .fila{display:flex;gap:10px;flex-wrap:wrap}
+  .fila .btn{flex:1 1 220px}
+  .nota{font-size:13px;opacity:.7;margin-top:10px}
+  #cargando{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#06140b;font-size:22px}
+</style>
+</head>
+<body>
+<div id="cargando">Construyendo León…</div>
+
+<div id="hud" class="hide">
+  <div id="info"></div>
+  <div id="hora">12:00</div>
+  <div id="calle">—</div>
+  <div id="zona"></div>
+  <canvas id="mapa" width="210" height="210"></canvas>
+  <canvas id="velo" width="190" height="190"></canvas>
+  <div id="aviso"></div>
+</div>
+<canvas id="mapaGrande" class="hide"></canvas>
+
+<div id="inicio" class="panel hide">
+  <div class="caja">
+    <h1>León <span>al Volante</span></h1>
+    <div class="sub">Del Centro Histórico por la Calzada, el Arco y todo el Boulevard López Mateos hasta la Puerta del Milenio, Héroes de León y el nuevo Boulevard Cañaveral. Empieza a mediodía: cada minuto es una hora y llega la noche.</div>
+    <div class="ctl">
+      <b>RT</b><span>acelerar</span><b>LT</b><span>frenar</span>
+      <b>RB</b><span>cambio N ↔ D (manual: toque sube, mantener baja)</span><b>LB + A</b><span>meter / sacar reversa (andando se daña)</span>
+      <b>LB</b><span>prender / apagar luces</span><b>A</b><span>volante suave / rápido</span>
+      <b>Stick izq.</b><span>volante</span><b>Stick der.</b><span>mirar (abajo = atrás)</span>
+      <b>L3</b><span>acelerador fijo</span><b>R3</b><span>volver al camino</span>
+      <b>B</b><span>freno de mano</span><b>X</b><span>claxon</span>
+      <b>Y</b><span>cambiar cámara</span><b>View</b><span>mapa grande</span>
+      <b>Menu</b><span>pausa</span><b>Cruceta</b><span>↑ ↓ palanca R · N · D (abajo = reversa) · ← → zoom</span>
+    </div>
+    <div class="tecl"><b style="color:#9ff5c0">Teclado:</b> W acelerar · S frenar · X reversa · A/D volante · Espacio freno de mano · G cambio (V baja) · L luces · K acelerador fijo · T volante · C cámara · H claxon · R volver al camino · M mapa · P/Esc pausa · Q/E/B mirar</div>
+    <div id="btnsInicio">
+      <button class="btn foco" data-ir="centro">Empezar en el Centro de León</button>
+      <button class="btn" data-ir="arco">Empezar en el Arco de la Calzada</button>
+      <button class="btn" data-ir="canaveral">Empezar en el Boulevard Cañaveral</button>
+      <button class="btn" data-ir="hambre">Empezar en la Calle del Hambre</button>
+      <button class="btn" data-acc="auto">Tu auto: <span class="autoTxt"></span> (cambiar)</button>
+    </div>
+    <div class="nota">Pulsa A en el control (o Enter / clic). Calidad: <span id="calInfo"></span> (se cambia en la pausa).</div>
+  </div>
+</div>
+
+<div id="pausa" class="panel hide">
+  <div class="caja">
+    <h1 style="font-size:34px">Pausa</h1>
+    <div id="btnsPausa">
+      <button class="btn foco" data-acc="seguir">Seguir manejando</button>
+      <div class="fila">
+        <button class="btn" data-ir="centro">Ir al Centro (Fuente de los Leones)</button>
+        <button class="btn" data-ir="arco">Ir al Arco de la Calzada</button>
+        <button class="btn" data-ir="stadium">Ir a Plaza Stadium</button>
+        <button class="btn" data-ir="piel">Ir a la Zona Piel</button>
+        <button class="btn" data-ir="feria">Ir al Poliforum y la Feria</button>
+        <button class="btn" data-ir="altacia">Ir a Altacia / Vía Alta</button>
+        <button class="btn" data-ir="milenio">Ir a la Puerta del Milenio</button>
+        <button class="btn" data-ir="hambre">Ir a la Calle del Hambre (Héroes de la Alhóndiga)</button>
+        <button class="btn" data-ir="canaveral">Ir al Boulevard Cañaveral</button>
+      </div>
+      <button class="btn" data-acc="auto">Tu auto: <span class="autoTxt"></span> (cambiar)</button>
+      <button class="btn" data-acc="trans">Transmisión: <span id="transTxt"></span></button>
+      <button class="btn" data-acc="volante">Volante: <span id="volTxt"></span></button>
+      <button class="btn" data-acc="reparar">Reparar el auto (daños de transmisión: <span id="danTxt"></span>)</button>
+      <button class="btn" data-acc="calidad">Calidad: <span id="calTxt"></span></button>
+      <button class="btn" data-acc="sonido">Sonido: <span id="sonTxt"></span></button>
+      <button class="btn" data-acc="trafico">Tráfico: <span id="trafTxt"></span></button>
+    </div>
+    <div class="nota">B o Start para volver. La calidad se aplica al recargar.</div>
+  </div>
+</div>
+
+<script src="three.min.js"></script>
+<script src="arte.js" onerror="window.ARTE={}"></script>
+<script src="js/base.js"></script>
+<script src="js/caminos.js"></script>
+<script src="js/mundo.js"></script>
+<script src="js/vehiculos.js"></script>
+<script src="js/danos.js"></script>
+<script src="js/noche.js"></script>
+<script src="js/juego.js"></script>
+</body>
+</html>
