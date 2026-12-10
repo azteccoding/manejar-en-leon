@@ -26,6 +26,13 @@
   .ctl{display:grid;grid-template-columns:max-content 1fr max-content 1fr;gap:5px 14px;font-size:15px;margin:10px 0 14px;align-items:baseline}
   .ctl b{color:#9ff5c0;white-space:nowrap}
   .ctl span{line-height:1.25}
+  .guia{margin:8px 0 14px}
+  .guia h3{margin:0 0 6px;font-size:16px;color:#9ff5c0}
+  .guia table{width:100%;border-collapse:collapse;font-size:14px}
+  .guia th{text-align:left;color:#9ff5c0;font-weight:600;padding:3px 8px;border-bottom:1px solid #2fbf6a55}
+  .guia td{padding:3px 8px;border-bottom:1px solid #ffffff12;vertical-align:top}
+  .guia td:nth-child(2),.guia td:nth-child(3){white-space:nowrap}
+  .guia td:nth-child(2) b,.guia td:nth-child(3) b{color:#ffe08a;font-weight:600}
   .tecl{font-size:13px;opacity:.75;margin:-4px 0 12px;line-height:1.5}
   .btn{display:block;width:100%;margin:7px 0;padding:11px 14px;font-size:18px;border-radius:8px;border:2px solid #2fbf6a;background:#123a24;color:#fff;cursor:pointer;text-align:left}
   .btn.foco,.btn:hover{background:#2fbf6a;color:#06140b;font-weight:700}
@@ -53,17 +60,7 @@
   <div class="caja">
     <h1>León <span>al Volante</span></h1>
     <div class="sub">Del Centro Histórico por la Calzada, el Arco y todo el Boulevard López Mateos hasta la Puerta del Milenio, Héroes de León y el nuevo Boulevard Cañaveral. Empieza a mediodía: cada minuto es una hora y llega la noche.</div>
-    <div class="ctl">
-      <b>RT</b><span>acelerar</span><b>LT</b><span>frenar</span>
-      <b>RB</b><span>cambio N ↔ D (manual: toque sube, mantener baja)</span><b>LB + A</b><span>meter / sacar reversa (andando se daña)</span>
-      <b>LB</b><span>prender / apagar luces</span><b>A</b><span>volante suave / rápido</span>
-      <b>Stick izq.</b><span>volante</span><b>Stick der.</b><span>mirar (abajo = atrás)</span>
-      <b>L3</b><span>acelerador fijo</span><b>R3</b><span>volver al camino</span>
-      <b>B</b><span>freno de mano</span><b>X</b><span>claxon</span>
-      <b>Y</b><span>cambiar cámara</span><b>View</b><span>mapa grande</span>
-      <b>Menu</b><span>pausa</span><b>Cruceta</b><span>↑ ↓ palanca R · N · D (abajo = reversa) · ← → zoom</span>
-    </div>
-    <div class="tecl"><b style="color:#9ff5c0">Teclado:</b> W acelerar · S frenar · X reversa · A/D volante · Espacio freno de mano · G cambio (V baja) · L luces · K acelerador fijo · T volante · C cámara · H claxon · R volver al camino · M mapa · P/Esc pausa · Q/E/B mirar</div>
+    <div class="guia"></div>
     <div id="btnsInicio">
       <button class="btn foco" data-ir="centro">Empezar en el Centro de León</button>
       <button class="btn" data-ir="arco">Empezar en el Arco de la Calzada</button>
@@ -78,6 +75,7 @@
 <div id="pausa" class="panel hide">
   <div class="caja">
     <h1 style="font-size:34px">Pausa</h1>
+    <div class="guia"></div>
     <div id="btnsPausa">
       <button class="btn foco" data-acc="seguir">Seguir manejando</button>
       <div class="fila">

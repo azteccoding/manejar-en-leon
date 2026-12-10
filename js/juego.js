@@ -82,7 +82,7 @@ function creaAttitude(g) { // sedán compacto color vino
 
 // ---------- Entrada: control Xbox (Gamepad API) + teclado ----------
 const TECLAS = new Set();
-addEventListener('keydown', e => { TECLAS.add(e.code); if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault(); teclaUna(e.code); despiertaAudio(); });
+addEventListener('keydown', e => { TECLAS.add(e.code); if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'F10'].includes(e.code)) e.preventDefault(); teclaUna(e.code); despiertaAudio(); });
 addEventListener('keyup', e => TECLAS.delete(e.code));
 addEventListener('pointerdown', despiertaAudio);
 function leePad() { const ps = navigator.getGamepads ? navigator.getGamepads() : []; for (const p of ps) if (p && p.connected) return p; return null; }
@@ -137,14 +137,41 @@ function leeEntrada() {
     padPrev = p.buttons.map(x => x.pressed);
   }
 }
+// ---------- Guía de comandos (control y teclado): sale en el menú de inicio y al abrir la pausa ----------
+const GUIA = [
+  ['Acelerar', 'RT', 'W  o  ↑'],
+  ['Frenar', 'LT', 'S  o  ↓'],
+  ['Volante', 'Stick izquierdo', 'A / D  o  ← →'],
+  ['Palanca R · N · D (abajo = reversa)', 'Cruceta ↑ ↓', 'G cambio · V baja (manual)'],
+  ['Cambio N ↔ D (manual: toque sube, mantener baja)', 'RB', 'G'],
+  ['Meter / sacar reversa (andando se daña)', 'Cruceta ↓↓  o  LB + A', 'X'],
+  ['Luces', 'LB', 'L'],
+  ['Freno de mano', 'B', 'Espacio'],
+  ['Claxon', 'X', 'H'],
+  ['Acelerador fijo', 'L3 (presionar stick izq.)', 'K'],
+  ['Volante suave / rápido', 'A', 'T'],
+  ['Cambiar cámara', 'Y', 'C'],
+  ['Mirar alrededor (abajo = atrás)', 'Stick derecho', 'Q / E · B atrás'],
+  ['Volver al camino', 'R3 (presionar stick der.)', 'R'],
+  ['Mapa grande', 'View', 'M'],
+  ['Zoom del minimapa', 'Cruceta ← →', '+ / −'],
+  ['Menú de pausa (con esta guía)', 'Start (Menu ☰)', 'F10 · P · Esc'],
+];
+function pintaGuia() {
+  const filas = GUIA.map(([a, c, k]) => `<tr><td>${a}</td><td><b>${c}</b></td><td><b>${k}</b></td></tr>`).join('');
+  document.querySelectorAll('.guia').forEach(el => el.innerHTML = `<h3>Guía de comandos</h3><table><tr><th>Acción</th><th>Control Xbox</th><th>Teclado</th></tr>${filas}</table>`);
+}
+pintaGuia();
 function teclaUna(c) {
-  if (pausa) { if (c === 'ArrowUp' || c === 'KeyW') mueveFoco(-1); if (c === 'ArrowDown' || c === 'KeyS') mueveFoco(1); if (c === 'Enter' || c === 'Space') activaFoco(); if ((c === 'Escape' || c === 'KeyP') && enJuego) cierraPausa(); return; }
+  if (pausa) { if (c === 'ArrowUp' || c === 'KeyW') mueveFoco(-1); if (c === 'ArrowDown' || c === 'KeyS') mueveFoco(1); if (c === 'Enter' || c === 'Space') activaFoco(); if ((c === 'Escape' || c === 'KeyP' || c === 'F10') && enJuego) cierraPausa(); return; }
   if (c === 'KeyK') alternaCrucero();
   if (c === 'KeyX') TRANS.pideR = true;
   if (c === 'KeyL') alternaLuces();
   if (c === 'KeyC') cambiaCamara(); if (c === 'KeyT') alternaVolante(); if (c === 'KeyV' && TRANS.modo === 'manual') bajaCambio(); if (c === 'KeyR') recoloca(); if (c === 'KeyM') toggleMapa();
-  if (c === 'Escape' || c === 'KeyP') abrePausa();
+  if (c === 'Escape' || c === 'KeyP' || c === 'F10') abrePausa();
   if (c === 'KeyF') { MINI.fps = !MINI.fps; }
+  if (c === 'Equal' || c === 'NumpadAdd') MINI.zoom = Math.min(3, MINI.zoom * 1.5);
+  if (c === 'Minus' || c === 'NumpadSubtract') MINI.zoom = Math.max(.35, MINI.zoom / 1.5);
 }
 function alternaCrucero() {
   if (TRANS.crucero > 0) { TRANS.crucero = 0; aviso('Acelerador libre'); return; }
@@ -278,7 +305,7 @@ function fisica(dt) {
   if (sup && sup.c.elevada && sup.y > .7 && Math.abs(sup.lat) > sup.c.medioAsf - 1) {
     const p = sup.c.en(sup.s, 0, {}); const nx = p.tz * Math.sign(sup.lat), nz = -p.tx * Math.sign(sup.lat); // hacia adentro
     const pen = Math.abs(sup.lat) - (sup.c.medioAsf - 1); JUG.x += nx * pen; JUG.z += nz * pen;
-    const vn = JUG.vx * nx + JUG.vz * nz; if (vn < 0) { JUG.vx -= nx * vn * 1.3; JUG.vz -= nz * vn * 1.3; golpe(Math.abs(vn)); }
+    const vn = JUG.vx * nx + JUG.vz * nz; if (vn < 0) { JUG.vx -= nx * vn; JUG.vz -= nz * vn; JUG.vx *= .9; JUG.vz *= .9; golpe(Math.abs(vn)); }   // sin rebote: se pierde la velocidad contra la pared
   }
   // choques con edificios, postes, árboles, monumentos
   const fx2 = Math.sin(JUG.h), fz2 = -Math.cos(JUG.h);
@@ -294,7 +321,7 @@ function fisica(dt) {
         tumbar(c.o, JUG.vx, JUG.vz); JUG.vx *= .72; JUG.vz *= .72; golpe(-vn * .45);
       } else {
         JUG.x += p.x - x0; JUG.z += p.z - z0;
-        if (vn < 0) { JUG.vx -= c.nx * vn * 1.35; JUG.vz -= c.nz * vn * 1.35; JUG.yaw *= .5; golpe(Math.abs(vn)); }
+        if (vn < 0) { const k = Math.max(.35, 1 - Math.abs(vn) / 30); JUG.vx = (JUG.vx - c.nx * vn) * k; JUG.vz = (JUG.vz - c.nz * vn) * k; JUG.yaw *= .5; golpe(Math.abs(vn)); }   // choque seco (Jorge: "ni que chocaras con un resorte"): sin rebote, y rozando también frena
       }
     }
   }
@@ -311,7 +338,7 @@ function fisica(dt) {
         JUG.x += p.x - x0; JUG.z += p.z - z0;
         const rvx = JUG.vx - v.hx * v.v, rvz = JUG.vz - v.hz * v.v; const vn = rvx * c.nx + rvz * c.nz;
         if (vn < 0) {
-          JUG.vx -= c.nx * vn * 1.25; JUG.vz -= c.nz * vn * 1.25; golpe(Math.abs(vn));
+          JUG.vx -= c.nx * vn * 1.02; JUG.vz -= c.nz * vn * 1.02; JUG.vx *= .92; JUG.vz *= .92; golpe(Math.abs(vn));   // casi sin rebote
           const f = Math.abs(vn); v.salud = Math.max(0, (v.salud ?? 100) - Math.max(0, f - 2.5) * 4.5);
           const umbral = v.tipo === 'optibus' ? 1e9 : v.tipo === 'camion' ? 17 : ['narco', 'lujo', 'trabajo'].includes(v.tipo) ? 11.5 : 9;
           if (!v.volc && f >= umbral) volcarAuto(v, -c.nx, -c.nz, f);
