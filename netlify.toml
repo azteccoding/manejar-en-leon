@@ -1,0 +1,9 @@
+# León al Volante: sitio estático (sin compilar). Netlify publica la raíz del repo tal cual, desde la rama main.
+[build]
+  publish = "."
+  command = ""
+
+[[headers]]
+  for = "/*.js"
+  [headers.values]
+    Cache-Control = "public, max-age=0, must-revalidate"
