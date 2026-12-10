@@ -190,14 +190,29 @@ function marcasDinero() {
   else for (const o of DIN.ofertas) l.push([o.A, COLOR_ENCARGO[o.tipo]]);
   return l.map(([p, c]) => ({ x: p.x, z: p.z, col: '#' + c.toString(16).padStart(6, '0') }));
 }
+// flecha amarilla del destino (Jorge 10-dic): apunta hacia abajo sobre el lugar; en la orilla del minimapa apunta hacia donde queda
+function flechaAmarilla(x, px, py, ang, esc = 1) {   // ang = hacia dónde apunta la punta (0 = abajo)
+  x.save(); x.translate(px, py); x.rotate(ang); x.scale(esc, esc);
+  x.beginPath(); x.moveTo(0, 0); x.lineTo(-9, -12); x.lineTo(-4, -12); x.lineTo(-4, -24); x.lineTo(4, -24); x.lineTo(4, -12); x.lineTo(9, -12); x.closePath();
+  x.fillStyle = '#ffd21f'; x.fill(); x.lineWidth = 2.2; x.strokeStyle = '#000'; x.stroke(); x.restore();
+}
 function marcasMini(x, W, s, cs, sn) {
   for (const m of marcasDinero()) {
     const X = (m.x - JUG.x) * s, Y = (m.z - JUG.z) * s; let a = X * cs - Y * sn, b = X * sn + Y * cs;
-    const r = Math.hypot(a, b), R = W / 2 - 9, fuera = r > R; if (fuera) { a *= R / r; b *= R / r; }
+    const r = Math.hypot(a, b), R = W / 2 - 9, fuera = r > R;
+    if (DIN.trabajo) {   // destino: flecha amarilla
+      if (fuera) { const ang = Math.atan2(b, a); flechaAmarilla(x, W / 2 + Math.cos(ang) * (W / 2 - 4), W / 2 + Math.sin(ang) * (W / 2 - 4), ang - Math.PI / 2, 1.05); }
+      else { x.beginPath(); x.arc(W / 2 + a, W / 2 + b, 5, 0, 7); x.fillStyle = m.col; x.fill(); x.lineWidth = 2; x.strokeStyle = '#000'; x.stroke(); flechaAmarilla(x, W / 2 + a, W / 2 + b - 6, 0, .75); }
+      continue;
+    }
+    if (fuera) { a *= R / r; b *= R / r; }
     x.beginPath(); x.arc(W / 2 + a, W / 2 + b, fuera ? 5 : 7, 0, 7); x.fillStyle = m.col; x.fill(); x.lineWidth = 2; x.strokeStyle = '#000'; x.stroke();
   }
 }
 function marcasGrande(x, ox, oy, k) {
-  for (const m of marcasDinero()) { const [a, b] = MAPA.P(m.x, m.z); x.beginPath(); x.arc(ox + a * k, oy + b * k, 8, 0, 7); x.fillStyle = m.col; x.fill(); x.lineWidth = 2; x.strokeStyle = '#000'; x.stroke(); }
+  for (const m of marcasDinero()) { const [a, b] = MAPA.P(m.x, m.z), px = ox + a * k, py = oy + b * k;
+    x.beginPath(); x.arc(px, py, 8, 0, 7); x.fillStyle = m.col; x.fill(); x.lineWidth = 2; x.strokeStyle = '#000'; x.stroke();
+    if (DIN.trabajo) { flechaAmarilla(x, px, py - 9, 0, 1.3); x.font = 'bold 14px Arial'; x.textAlign = 'center'; x.lineWidth = 3; x.strokeStyle = '#000'; x.fillStyle = '#ffd21f'; x.strokeText('DESTINO: ' + DIN.trabajo.B.calle, px, py - 46); x.fillText('DESTINO: ' + DIN.trabajo.B.calle, px, py - 46); x.textAlign = 'left'; }
+  }
 }
 ANIMA.push(actualizaDinero);

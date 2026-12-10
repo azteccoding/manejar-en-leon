@@ -123,7 +123,8 @@ function leeEntrada() {
   // botones de un solo toque
   if (p) {
     const nuevo = i => b(i) && !padPrev[i];
-    if (!pausa) {
+    if (mapaGrandeAbierto()) mapaPad(nuevo, mx, my);
+    else if (!pausa) {
       if (nuevo(3)) cambiaCamara();
       if (nuevo(0)) { if (b(4)) { TRANS.pideR = true; TRANS.lbUsado = true; } else alternaVolante(); } // LB + A = meter/sacar reversa; A sola = volante
       if (b(4)) TRANS.lbAbajo = true; else if (TRANS.lbAbajo) { TRANS.lbAbajo = false; if (!TRANS.lbUsado) alternaLuces(); TRANS.lbUsado = false; } // LB solo (al soltarlo) = luces
@@ -168,6 +169,7 @@ function pintaGuia() {
 }
 pintaGuia();
 function teclaUna(c) {
+  if (mapaGrandeAbierto()) { if (c === 'KeyM' || c === 'Escape' || c === 'KeyP' || c === 'F10') toggleMapa(); if (c === 'Equal' || c === 'NumpadAdd') zoomMapaGrande(1.5); if (c === 'Minus' || c === 'NumpadSubtract') zoomMapaGrande(1 / 1.5); return; }
   if (pausa) { if (c === 'ArrowUp' || c === 'KeyW') mueveFoco(-1); if (c === 'ArrowDown' || c === 'KeyS') mueveFoco(1); if (c === 'Enter' || c === 'Space') activaFoco(); if ((c === 'Escape' || c === 'KeyP' || c === 'F10') && enJuego) cierraPausa(); return; }
   if (c === 'KeyK') alternaCrucero();
   if (c === 'KeyX') TRANS.pideR = true;
@@ -443,7 +445,10 @@ const ZONA = { actual: null, t: 0 };
 let avisoT = 0;
 function aviso(txt) { const a = $('#aviso'); a.textContent = txt; a.style.opacity = 1; avisoT = 2.2; }
 function hud(dt) {
-  if (mapaGrandeAbierto() && (GRANDE.t -= dt) <= 0) { GRANDE.t = .5; dibujaMapaGrande(); }   // te sigue mientras manejas
+  if (mapaGrandeAbierto()) {
+    if (TECLAS.has('ArrowLeft') || TECLAS.has('ArrowRight') || TECLAS.has('ArrowUp') || TECLAS.has('ArrowDown')) mueveMapa((TECLAS.has('ArrowRight') ? 1 : 0) - (TECLAS.has('ArrowLeft') ? 1 : 0), (TECLAS.has('ArrowDown') ? 1 : 0) - (TECLAS.has('ArrowUp') ? 1 : 0));
+    if (GRANDE.mov || (GRANDE.t -= dt) <= 0) { GRANDE.t = .5; GRANDE.mov = false; dibujaMapaGrande(); }
+  }
   // velocímetro
   const c = $('#velo'), x = c.getContext('2d'), W = c.width, H = c.height, cx = W / 2, cy = H / 2;
   x.clearRect(0, 0, W, H);
@@ -488,30 +493,49 @@ function minimapa() {
   x.fillStyle = '#3ee07f'; x.strokeStyle = '#000'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(W / 2, W / 2 - 9); x.lineTo(W / 2 + 6, W / 2 + 7); x.lineTo(W / 2, W / 2 + 3); x.lineTo(W / 2 - 6, W / 2 + 7); x.closePath(); x.fill(); x.stroke();
   x.fillStyle = '#fff'; x.font = 'bold 13px Arial'; x.textAlign = 'center'; const nA = -JUG.h; x.fillText('N', W / 2 + Math.sin(nA) * (W / 2 - 12), W / 2 - Math.cos(nA) * (W / 2 - 12) + 4);
 }
-const GRANDE = { zoom: 1, t: 0 };
+const GRANDE = { zoom: 1, t: 0, px: null, pz: null };
 function mapaGrandeAbierto() { return !$('#mapaGrande').classList.contains('hide'); }
 function zoomMapaGrande(f) { GRANDE.zoom = clamp(GRANDE.zoom * f, 1, 12); dibujaMapaGrande(); }
+// abrir el mapa pone el juego en pausa, igual que Start (Jorge 10-dic); se cierra con Back, M, B, Start o Esc
 function toggleMapa() {
-  const c = $('#mapaGrande'); c.classList.toggle('hide'); if (c.classList.contains('hide')) return;
+  const c = $('#mapaGrande');
+  if (mapaGrandeAbierto()) { c.classList.add('hide'); if (!menuActivo) pausa = false; return; }
+  if (pausa || !enJuego) return;
+  c.classList.remove('hide'); pausa = true; GRANDE.px = GRANDE.pz = null;
   dibujaMapaGrande();
+}
+// con el mapa abierto: stick derecho (o flechas) recorre el mapa; cruceta ← aleja, → acerca
+function mapaPad(nuevo, mx, my) {
+  if (nuevo(8) || nuevo(9) || nuevo(1)) { toggleMapa(); return; }
+  if (nuevo(15)) zoomMapaGrande(1.5);
+  if (nuevo(14)) zoomMapaGrande(1 / 1.5);
+  mueveMapa(mx, my);
+}
+function mueveMapa(mx, my) {
+  if (!mx && !my) return;
+  const c = $('#mapaGrande'), k = Math.min(c.width / MAPA.base.width, c.height / MAPA.base.height) * GRANDE.zoom;
+  if (GRANDE.px === null) { const [a, b] = MAPA.P(JUG.x, JUG.z); GRANDE.px = a; GRANDE.pz = b; }
+  const v = 14 / k;   // ~840 px de pantalla por segundo con el stick a fondo
+  GRANDE.px = clamp(GRANDE.px + mx * v, 0, MAPA.base.width); GRANDE.pz = clamp(GRANDE.pz + my * v, 0, MAPA.base.height);
+  GRANDE.mov = true;
 }
 function dibujaMapaGrande() {
   const c = $('#mapaGrande'); c.width = c.clientWidth; c.height = c.clientHeight; const x = c.getContext('2d');
   const k0 = Math.min(c.width / MAPA.base.width, c.height / MAPA.base.height), k = k0 * GRANDE.zoom;
   x.fillStyle = '#1d281d'; x.fillRect(0, 0, c.width, c.height);
-  const [pa, pb] = MAPA.P(JUG.x, JUG.z);
+  const [pa, pb] = MAPA.P(JUG.x, JUG.z), ca = GRANDE.px ?? pa, cb = GRANDE.pz ?? pb;
   // sin zoom: todo el mapa centrado; con zoom: centrado en ti (sin salirse de la orilla del mapa)
   const cen = (W, L, p) => L * k <= W ? (W - L * k) / 2 : clamp(W / 2 - p * k, W - L * k, 0);
-  const ox = cen(c.width, MAPA.base.width, pa), oy = cen(c.height, MAPA.base.height, pb);
+  const ox = cen(c.width, MAPA.base.width, ca), oy = cen(c.height, MAPA.base.height, cb);
   x.drawImage(MAPA.base, ox, oy, MAPA.base.width * k, MAPA.base.height * k);
   x.font = 'bold ' + Math.round(13 + Math.min(5, GRANDE.zoom)) + 'px Arial'; x.textAlign = 'center'; x.lineWidth = 3; x.strokeStyle = '#000';
   for (const zn of ZONAS) { const [a, b] = MAPA.P(zn.x, zn.z); x.fillStyle = '#fff'; x.strokeText(zn.n, ox + a * k, oy + b * k); x.fillText(zn.n, ox + a * k, oy + b * k); }
   x.textAlign = 'left';
   marcasGrande(x, ox, oy, k);
   x.fillStyle = '#ff3b3b'; x.beginPath(); x.arc(ox + pa * k, oy + pb * k, 7, 0, 7); x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke();
-  x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(8, 8, 760, 50);
-  x.fillStyle = '#fff'; x.font = 'bold 16px Arial'; x.fillText('Mapa de León (Back / M para cerrar) — el punto rojo eres tú', 16, 26);
-  x.font = '14px Arial'; x.fillText('Cruceta ← aleja · → acerca, o − / + (zoom ×' + GRANDE.zoom.toFixed(1) + ')  ·  🟢 paquete 1 guacamaya  🟣 ilícito 3  🔵 pasaje 2 cebadinas', 16, 48);
+  x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(8, 8, 860, 50);
+  x.fillStyle = '#fff'; x.font = 'bold 16px Arial'; x.fillText('Mapa de León · JUEGO EN PAUSA (Back, B o M para cerrar) — el punto rojo eres tú', 16, 26);
+  x.font = '14px Arial'; x.fillText('Stick derecho o flechas: recorrer · Cruceta ← aleja, → acerca, o − / + (zoom ×' + GRANDE.zoom.toFixed(1) + ')  ·  🟢 paquete 1 guacamaya  🟣 ilícito 3  🔵 pasaje 2 cebadinas', 16, 48);
 }
 
 // ---------- Sonido (motor, claxon, golpes, llantas) ----------
