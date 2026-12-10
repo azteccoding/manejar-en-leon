@@ -17,6 +17,7 @@ const PERFILES = {
     carriles: [[7.25, 1], [10.75, 1], [14.25, 1], [-7.25, -1], [-10.75, -1], [-14.25, -1], [3.25, 1, 'bus'], [-3.25, -1, 'bus']], vmax: 19, prio: 5
   },
   blvd: { tiras: [['camellon', -3, 3], ...sym('asf', 3, 13.5), ...sym('banq', 13.5, 17.5)], marcas: [[6.5, 'dis'], [-6.5, 'dis'], [10, 'dis'], [-10, 'dis'], [3.3, 'con'], [-3.3, 'con'], [13.2, 'con'], [-13.2, 'con']], carriles: [[4.75, 1], [8.25, 1], [11.75, 1], [-4.75, -1], [-8.25, -1], [-11.75, -1]], vmax: 17, prio: 4 },
+  avenida: { tiras: [['camellon', -1.5, 1.5], ...sym('asf', 1.5, 8.5), ...sym('banq', 8.5, 11.5)], marcas: [[5, 'dis'], [-5, 'dis'], [1.8, 'con'], [-1.8, 'con'], [8.2, 'con'], [-8.2, 'con']], carriles: [[3.25, 1], [6.75, 1], [-3.25, -1], [-6.75, -1]], vmax: 14, prio: 3 },
   glorieta: { tiras: [['asf', -7.5, 7.5], ['banq', 7.5, 11]], marcas: [[0, 'dis'], [-7.2, 'con'], [7.2, 'con']], carriles: [[-3.6, 1], [3.6, 1]], vmax: 11, prio: 6 },
   canaveral: {
     tiras: [['camellon', -2, 2], ...sym('conc', 2, 12.5), ['bordo', -13, -12.5], ['cicl', -16, -13], ['banq', -19.5, -16], ['banq', 12.5, 16.5]],

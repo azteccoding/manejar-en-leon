@@ -16,6 +16,7 @@ function zEnCamino(c, x) { let best = 0, bd = 1e9; for (let i = 0; i < c.n; i++)
 function caminoPorNombre(n) { return CAMINOS.find(c => c.nombre === n); }
 
 const GLO = { x: 5260, z: -700, r: 38 }; // glorieta del ovni
+const VQ = { x: 1797 };                  // Boulevard Vasco de Quiroga (entre el Forum Cultural y el Estadio León)
 function defineMapa() {
   // ---- Centro histórico: cuadrícula alrededor de la Plaza Principal (0,0) ----
   // Orientación del Centro (igual que el eje al Arco): el oriente REAL queda al sur del juego (+z) y el norte REAL al oriente del juego (+x).
@@ -42,6 +43,16 @@ function defineMapa() {
   new Camino('Calle Prado', 'calle', [[0, 600], [10, 625], [28, 665], [60, 722], [118, 800], [140, 880], [150, zEnCamino(LM, 150).z]]);
   // ---- Río de los Gómez: canal hundido con un malecón (calle) en cada orilla; cruza Juan Valle, la Calzada, Prado y el Boulevard López Mateos ----
   rioDefineCaminos(CZ, LM);
+  // ---- Calzada oriente (mapa de Jorge y OpenStreetMap, 10-dic): pasando el Malecón la Calzada sigue al oriente, paralela a López Mateos
+  // (del lado contrario a la Zona Piel), y se junta con él en el Boulevard Vasco de Quiroga. Del otro lado de la Calzada queda la manzana del
+  // Forum Cultural (entre Calle San Francisco y Vasco de Quiroga) y, pasando Vasco de Quiroga, el Estadio León.
+  const CZE = new Camino('Calzada de los Héroes', 'avenida', [[0, 905], [200, 905], [700, 905], [1300, 905], [1600, 925], [VQ.x, 945]]);
+  new Camino('Boulevard Vasco de Quiroga', 'blvd', [[VQ.x, zEnCamino(LM, VQ.x).z], [VQ.x, 640]]);
+  new Camino('Calle San Francisco', 'calle', [[1520, zEnCamino(CZE, 1520).z], [1520, 640]]);
+  new Camino('Calle San Cristóbal', 'calle', [[1520, 640], [VQ.x, 640]]);
+  new Camino('Avenida La Tota Carbajal', 'calle', [[700, 770], [1520, 770]]);
+  new Camino('Calle Olimpo', 'calle', [[700, 905], [700, 770]]);
+  LUCES_EN.push([0, 905], [143, 905], [VQ.x, 945], [VQ.x, zEnCamino(LM, VQ.x).z], [1520, 920]);
   // Orden real sobre López Mateos (de la Calzada hacia el oriente): Malecón del Río → Hilario Medina (Zona Piel) → Estadio León → Francisco Villa → Poliforum
   new Camino('Boulevard Hilario Medina', 'blvd', [[1250, zEnCamino(LM, 1250).z], [1260, 1650]]);
   new Camino('Boulevard Francisco Villa', 'blvd', [[2180, zEnCamino(LM, 2180).z], [2180, 600]]);
@@ -86,6 +97,7 @@ function defineMapa() {
     expiatorio: { c: MADERO, s: 90, off: 2.25, dir: 1 },
     arco: L('Calle 5 de Febrero', 12, 2.25, 1),
     puente: L('Calzada de los Héroes', 105, 12, 1),
+    forum: { c: CZE, s: 1480, off: 3.25, dir: 1 },
     stadium: L('Boulevard Adolfo López Mateos', 2560, 10.75, 1),
     piel: L('Boulevard Adolfo López Mateos', 1860, 10.75, 1),
     feria: L('Boulevard Adolfo López Mateos', 3150, 10.75, 1),
@@ -108,7 +120,9 @@ function defineMapa() {
     { n: 'Puente del Amor', sub: 'Calzada de los Héroes sobre el Malecón del Río de los Gómez', x: 0, z: RIO.zCalz, r: 70 },
     { n: 'Malecón del Río de los Gómez', sub: 'Río de los Gómez', x: -250, z: 1010, r: 90 },
     { n: 'Zona Piel', sub: 'Calzado, chamarras y bolsas · Boulevard Hilario Medina', x: 1250, z: 1200, r: 260 },
-    { n: 'Forum Cultural Guanajuato', sub: 'Museo de Arte e Historia (MAHG)', x: 1660, z: 880, r: 110 },
+    { n: 'Forum Cultural Guanajuato', sub: 'Museo de Arte e Historia (MAHG) · Teatro del Bicentenario', x: 1655, z: 790, r: 140 },
+    { n: 'Calzada de los Héroes', sub: 'Tramo oriente, hacia Vasco de Quiroga y el Estadio', x: 700, z: 905, r: 70 },
+    { n: 'Boulevard Vasco de Quiroga', sub: 'Entre el Forum Cultural y el Estadio León', x: VQ.x, z: 800, r: 60 },
     { n: 'Estadio León (Nou Camp)', sub: 'Boulevard López Mateos y Francisco Villa', x: 1950, z: 900, r: 160 },
     { n: 'Parque Explora', sub: 'Centro de Ciencias · Boulevard Francisco Villa', x: 2300, z: 690, r: 120 },
     { n: 'Poliforum León', sub: 'Centro de exposiciones', x: 2440, z: 870, r: 170 },
@@ -609,7 +623,7 @@ function lopezMateos() {
   edificio(2040, 1120, 34, 26, 26, 0, 'vidrio'); letrero('HOTEL PLAZA STADIUM', 18, 2, 2040, 23, 1106.6, Math.PI, { fondo: '#0c3b6e' }, false);
   planoArte('plaza-stadium-entrada', 24, 16, 1955, 8, 1049.4, Math.PI);
   // ---- Forum Cultural Guanajuato (MAHG y Teatro del Bicentenario), junto al estadio, y Parque Explora sobre Francisco Villa ----
-  forumCultural(1660, 926);
+  forumCultural(); restaurantesCalzada();
   explora(2265, 690);
   // ---- Zona Piel: arco de entrada sobre Hilario Medina ----
   const HM = caminoPorNombre('Boulevard Hilario Medina');
@@ -646,7 +660,7 @@ function lopezMateos() {
   estacionamiento(4320, 946, 4440, 975, 0); estacionamiento(4500, 946, 4630, 975, 0);
   planoArte('via-alta-entrada', 45, 30, 4470, 15, 946.4, 0);
   // ---- letreros elevados (señalamiento verde) ----
-  for (const [x, txt] of [[620, '↑ Zona Piel · Estadio · Poliforum\n→ Boulevard Hilario Medina'], [2300, '↑ Poliforum · Feria · Altacia\n← Boulevard Francisco Villa · Explora'], [4400, '↑ Puerta del Milenio · Boulevard Aeropuerto\n↑ Eje Metropolitano'], [3150, '↖ Paso elevado: Juan Alonso de Torres\n↑ Altacia · Vía Alta'], [5900, '↑ Eje Metropolitano\n← Boulevard Cañaveral (por Eje)']]) {
+  for (const [x, txt] of [[620, '↑ Zona Piel · Estadio · Poliforum\n→ Boulevard Hilario Medina'], [1560, '← Boulevard Vasco de Quiroga · Forum Cultural\n↑ Estadio León · Poliforum'], [2300, '↑ Poliforum · Feria · Altacia\n← Boulevard Francisco Villa · Explora'], [4400, '↑ Puerta del Milenio · Boulevard Aeropuerto\n↑ Eje Metropolitano'], [3150, '↖ Paso elevado: Juan Alonso de Torres\n↑ Altacia · Vía Alta'], [5900, '↑ Eje Metropolitano\n← Boulevard Cañaveral (por Eje)']]) {
     const s = zEnCamino(LM, x).s; const p = LM.en(s, 10.75, {}), a = Math.atan2(p.tx, p.tz);
     letrero(txt, 11, 3, p.x, 7.4, p.z, a + Math.PI, { fondo: '#0b6b3a' }, false);
     const pa = LM.en(s, 16.5, {}), pb = LM.en(s, 5, {});
