@@ -1020,7 +1020,20 @@ function canaveral() {
   letrero('HÉROES DE LEÓN', 14, 1.4, x, 7.8, zz - .75, Math.PI, { fondo: '#f1e3d3', color: '#7a1f2b', borde: false, fuente: 'Georgia, serif' }, false);
   planoArte('heroes-de-leon-entrada', 18, 12, x, 6, zz + .9, 0);
   ovniAgua(GLO.x, GLO.z); calleDelHambre();
-  primariaHidalgo(caminoPorNombre('Boulevard Cañaveral'), VAL.s - 48, -1);   // Jorge: yendo desde el ovni queda a la IZQUIERDA
+  primariaHidalgo(caminoPorNombre('Boulevard Cañaveral'), VAL.s - 48, -1);
+  // Taquería Arandas Jalisco: en la esquina izquierda del entronque con Héroes Bélicos, junto al retorno (Jorge, 10-dic)
+  { const C = caminoPorNombre('Boulevard Cañaveral'), sR = zEnCamino(C, RET.x).s, q = C.en(sR - 14, -25, {});
+    conMarco(q.x, q.z, Math.atan2(-q.tz, q.tx), () => {   // local +z = hacia el Cañaveral
+      reserva(-11, -10, 11, 9);
+      g.caja(0, 0, -4, 16, 3.4, 10, 0, col3('#f1e7d0')); g.caja(0, 3.4, -4, 16.4, .3, 10.4, 0, col3('#c9c1ae'));
+      g.caja(0, 0, 1.15, 14, 2.6, .1, 0, col3('#3a2a1e'));                                  // cortina abierta (oscuro)
+      for (let k = 0; k < 8; k++) g.caja(-7 + k * 2 + 1, 2.7, 2.8, 2, .12, 3.4, 0, col3(k % 2 ? '#ffffff' : '#c0392b'));   // toldo rayado
+      letrero('TAQUERÍA ARANDAS JALISCO', 12, 1.4, 0, 4.4, 1.3, 0, { fondo: '#c0392b', color: '#ffe8a3', borde: false }, false);
+      g.caja(-5.2, 0, 2, 1.1, 1.6, .8, 0, col3('#8a8d90')); g.caja(-5.2, 1.6, 2, .5, 1, .5, 0, col3('#b5651d'));   // trompo al pastor
+      for (const [x, z] of [[-2, 5], [2.2, 5.4], [5.5, 4.8]]) { g.caja(x, 0, z, 1.2, .75, 1.2, 0, col3('#e74c3c')); for (const d of [-.9, .9]) g.caja(x + d, 0, z, .45, .45, .45, 0, col3('#e74c3c')); }
+      colAgrega({ x: 0, z: -4, hx: 8, hz: 5, a: 0 });
+      LUCES_HITO.push([0, 3.2, 2.5]);
+    }); }   // Jorge: yendo desde el ovni queda a la IZQUIERDA
   enOriente(() => {
   // parque de la colonia
   reserva(5900, -1480, 6120, -1270);
