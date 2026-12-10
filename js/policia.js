@@ -324,11 +324,14 @@ function talleres(dt) {
   if (POLI.gPint !== JUG.g && JUG.pintura) pintaAuto(JUG.pintura);   // cambiaste de auto: conserva el color
   // ovni: con subirte a la isla se arregla la carrocería
   // (Jorge 10-dic) los arreglos se pagan con guacamayas/cebadinas: carrocería 1, transmisión 2, pintura 1 (×2 de noche, ×3 si te buscan)
-  const enOvni = Math.hypot(JUG.x - GLO.x, JUG.z - GLO.z) < GLO.r - 6;
-  if (!enOvni) DIN.avisoOvni = false;
-  else if (JUG.salud < 100 && !DIN.avisoOvni) { DIN.avisoOvni = true; const c = precio(PRECIO.carroceria);
-    if (paga(c)) { JUG.salud = 100; JUG.choques = 0; aviso('🛸 El ovni arregló tu carrocería por ' + txtDinero(c) + ': como nueva'); }
-    else aviso('🛸 Arreglar la carrocería cuesta ' + txtDinero(c) + ' y no te alcanza'); }
+  // también estacionándote frente al Puente del Amor (plaza del paseo de la Calzada; Jorge 10-dic)
+  const pam = HITOS.find(h => h.n === 'Puente del Amor');
+  const enAmor = pam && Math.hypot(JUG.x - pam.x, JUG.z - pam.z) < 55 && JUG.kmh < 3;
+  const enOvni = Math.hypot(JUG.x - GLO.x, JUG.z - GLO.z) < GLO.r - 6, quien = enOvni ? '🛸 El ovni' : '♥ En el Puente del Amor te';
+  if (!enOvni && !(pam && Math.hypot(JUG.x - pam.x, JUG.z - pam.z) < 60)) DIN.avisoOvni = false;
+  if ((enOvni || enAmor) && JUG.salud < 100 && !DIN.avisoOvni) { DIN.avisoOvni = true; const c = precio(PRECIO.carroceria);
+    if (paga(c)) { JUG.salud = 100; JUG.choques = 0; aviso(quien + (enOvni ? ' arregló' : ' arreglaron') + ' tu carrocería por ' + txtDinero(c) + ': como nueva'); }
+    else aviso('Arreglar la carrocería cuesta ' + txtDinero(c) + ' y no te alcanza'); }
   // Explora: la transmisión
   const ex = HITOS.find(h => h.n === 'Parque Explora'), enEx = ex && Math.hypot(JUG.x - ex.x, JUG.z - ex.z) < 75;
   if (!enEx) DIN.avisoExp = false;
