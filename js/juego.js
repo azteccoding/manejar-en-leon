@@ -411,7 +411,9 @@ function actualizaModelo(dt) {
 const CAMV = { yaw: 0, listo: false, mx: 0, my: 0, pos: new THREE.Vector3(), mira: new THREE.Vector3() };
 function camara(dt) {
   if (window.__camFija) { const f = window.__camFija; camera.position.set(f[0], f[1], f[2]); camera.lookAt(f[3], f[4], f[5]); for (const o of window.__cieloObjs) o.position.set(camera.position.x, 0, camera.position.z); return; }
-  CAMV.mx += (ENT.mx * 2.6 - CAMV.mx) * Math.min(1, dt * 6); CAMV.my += ((ENT.atras ? 0 : ENT.my) * .6 - CAMV.my) * Math.min(1, dt * 6);
+  // giro de cámara con el stick derecho MÁS SUAVE (Jorge 10-dic: para apreciar la vista): curva (poco stick = giro finito) y seguimiento lento
+  const curva = v => Math.sign(v) * Math.pow(Math.abs(v), 1.7);
+  CAMV.mx += (curva(ENT.mx) * 2.6 - CAMV.mx) * Math.min(1, dt * 2); CAMV.my += ((ENT.atras ? 0 : curva(ENT.my)) * .6 - CAMV.my) * Math.min(1, dt * 2);
   // la cámara sigue la dirección del auto con un poco de retraso
   let dh = JUG.h - CAMV.yaw; while (dh > Math.PI) dh -= Math.PI * 2; while (dh < -Math.PI) dh += Math.PI * 2;
   CAMV.yaw += dh * Math.min(1, dt * (CAM_MODO === 2 ? 30 : 5.5));
