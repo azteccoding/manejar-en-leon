@@ -882,12 +882,13 @@ function lopezMateos() {
       // patio de la vuelta: piso, isletas naranjas y estacionamiento
       DEC.vc2.quad([-70, .04, -10], [70, .04, -10], [70, .04, -80], [-70, .04, -80], undefined, ASF);
       for (const lx of [-14, 14]) { g.caja(lx, 0, -32, 1.4, .3, 16, 0, col3('#e39b2d')); }   // isletas naranjas adentro de la vuelta
-      for (let k = 0; k < 5; k++) { const lx = -27 + k * 13.5; autoEstacionado(g, lx, -32, 0, ['#13883f', '#f4f4f2', '#13883f', '#2c3e50', '#13883f'][k]); }   // taxis esperando adentro de la vuelta
+      for (let k = 0; k < 5; k++) { const lx = [-28, -21, -7, 7, 21][k];   // fuera de las isletas naranjas
+        const col = ['#13883f', '#f4f4f2', '#13883f', '#2c3e50', '#13883f'][k]; autoEstacionado(g, lx, -32, 0, col, { tipo: col === '#13883f' ? 'taxi' : 'sedan2', tMax: 1200 }); }   // taxis esperando adentro de la vuelta
       // estacionamiento de varios pisos en la punta norte, con barandales rojos (como en la foto)
       { const e = [120, -34]; g.caja(e[0], 0, e[1], 30, 13, 40, 0, BL); for (const y of [3.2, 6.6, 10]) g.caja(e[0], y, e[1], 30.4, .9, 40.4, 0, ROJO); colAgrega({ x: e[0], z: e[1], hx: 15, hz: 20, a: 0 }); }   // detrás de la banqueta, sin invadir Hilario Medina
       // andenes de autobuses foráneos detrás de la media luna
       const COLS = ['#f4f4f2', '#d62828', '#1d4e89', '#2a9d8f', '#e9c46a', '#6c757d'];
-      for (let k = 0; k < 14; k++) { const t = -1.2 + k * .185, b = P(t, R + D + 9); g.caja(b[0], .5, b[1], 2.6, 3.4, 12.5, t, col3(COLS[k % COLS.length])); }
+      for (let k = 0; k < 14; k++) { const t = -1.2 + k * .185, b = P(t, R + D + 9); autoEstacionado(g, b[0], b[1], t, COLS[k % COLS.length], { tipo: 'camion', tMax: 1200 }); }   // autobuses de verdad (js/estacionamiento.js): se mueven si los chocas
       placaHito('CENTRAL DE AUTOBUSES', -30, 4, 0, 10);
       LUCES_HITO.push(...[-.8, 0, .8].map(t => { const f = P(t, R - 3); return [f[0], 14, f[1]]; }));
     });
@@ -1078,7 +1079,8 @@ function plazaQuijote(q) {
 }
 function autoEstacionado(g, x, z, a, col, suelto = false) {
   // suelto: es un auto de verdad (js/estacionamiento.js): se dibuja y se mueve desde allá, y a lo mucho en 10 minutos se va (Jorge 10-dic)
-  if (suelto) { if (FANTASMA) return; const w = MARCO.on ? mwSiempre(x, z) : [x, z]; SUELTOS.push({ x: w[0], z: w[1], a: a + (MARCO.on ? MARCO.ang : 0), col }); return; }
+  // suelto también puede ser { tipo, tMax }: modelo fijo y a lo mucho cuántos segundos tarda en irse (taxis y camiones esperando pasaje: 20 minutos)
+  if (suelto) { if (FANTASMA) return; const w = MARCO.on ? mwSiempre(x, z) : [x, z]; SUELTOS.push({ x: w[0], z: w[1], a: a + (MARCO.on ? MARCO.ang : 0), col, ...(suelto === true ? {} : suelto) }); return; }
   const C = col3(col), V = col3('#1d2730'), N = col3('#151515'), c = Math.cos(a), s = Math.sin(a), P = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c];
   g.caja(x, .32, z, 1.76, .7, 4.25, a, C);
   const q = P(0, -.2); g.caja(q[0], 1.02, q[1], 1.56, .55, 2.2, a, V); g.caja(q[0], 1.57, q[1], 1.6, .08, 2.0, a, C);
@@ -1486,7 +1488,7 @@ function calleDelHambre() {
     colAgrega({ x: pp.x, z: pp.z, r: 1.4 });
   }
   // autos estacionados
-  for (let k = 0; k < 4; k++) { const s = 60 + k * 35 + R() * 8; if (!libre(s)) continue; const lado = k % 2 ? 1 : -1; const p = c.en(s, lado * 3.2, {}); const m = mallaVehiculo(elige(['sedan1', 'hatch1', 'trabajo', 'sedan2']), elige(['#b03030', '#d8d8d8', '#2c3e50', '#7f8c8d'])); m.position.set(p.x, 0, p.z); m.rotation.y = Math.atan2(-p.tz, p.tx); scene.add(m); colAgrega({ x: p.x, z: p.z, hx: 2.2, hz: 1, a: Math.atan2(p.tx, p.tz) - Math.PI / 2 }); }
+  for (let k = 0; k < 4; k++) { const s = 60 + k * 35 + R() * 8; if (!libre(s)) continue; const lado = k % 2 ? 1 : -1; const p = c.en(s, lado * 3.2, {}); const tipo = elige(['sedan1', 'hatch1', 'trabajo', 'sedan2']), col = elige(['#b03030', '#d8d8d8', '#2c3e50', '#7f8c8d']); autoEstacionado(null, p.x, p.z, Math.atan2(p.tx, p.tz), col, { tipo }); }
   { const v = c.en(21, -8.5, {}); g.caja(v.x, 0, v.z, .2, 4.2, .2, 0, col3('#555555'));
     letrero('CALLE DEL HAMBRE\n(Héroes de la Alhóndiga)', 6, 1.6, v.x, 4.9, v.z, Math.atan2(v.tx, v.tz) + Math.PI / 2, { fondo: '#0b6b3a' }, false); }
   gym360();

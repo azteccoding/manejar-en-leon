@@ -46,7 +46,7 @@ function _quitaInst(v) {
 function _duerme(v) {   // pasa a la malla instanciada (quieto en su cajón)
   if (v.g && v.g.parent) { scene.remove(v.g); if (!v.g.userData.lote && v.g.geometry) v.g.geometry.dispose(); }
   v.g = new THREE.Object3D(); v.g.visible = false; v.activo = false; v.dormido = true;
-  _ponInst(v, Math.hypot(v.x - camera.position.x, v.z - camera.position.z) > 200 ? 'c' : 'm');
+  _ponInst(v, v.tipo !== 'camion' && Math.hypot(v.x - camera.position.x, v.z - camera.position.z) > 200 ? 'c' : 'm');
 }
 function _despierta(v) {
   if (!v.dormido) return;
@@ -60,7 +60,7 @@ function _ponEnCajon(v, k) {   // lo deja quieto en el cajón k (de frente hacia
 }
 function _ponEnSpot(v, sp) {
   v.x = sp.x; v.z = sp.z; v.y = 0; v.hx = sp.hx; v.hz = sp.hz; v.v = 0; sp.auto = v; v.lot = { modo: 'quieto', sp };
-  v.tSale = EST.reloj + 20 + Math.random() * 560;   // a lo mucho 10 minutos (reales, jugando) y se va
+  v.tSale = EST.reloj + 20 + Math.random() * ((sp.tMax || 600) - 40);   // a lo mucho 10 minutos (reales, jugando) y se va; taxis y autobuses esperando pasaje: hasta 20
 }
 // ---- se arma al crear el tráfico ----
 function creaLote() {
@@ -73,7 +73,7 @@ function creaLote() {
   for (const f of LOTE.filas) { const za = (f.z0 + f.z1) / 2; EST.filas.push(za);
     for (let x = f.x0 + 3; x < f.x1 - 3; x += 3) for (const norte of [true, false]) EST.caj.push({ x, z: norte ? f.z0 + 3 : f.z1 - 3, za, norte, auto: null, res: null }); }
   const idx = new Map(EST.caj.map(k => [k.x + ',' + k.z, k]));
-  const tipos = PESOS.map(p => p[0]);
+  const tipos = [...PESOS.map(p => p[0]), 'camion'];
   const capM = EST.caj.length + SUELTOS.length;
   for (const t of tipos) { const im = new THREE.InstancedMesh(_geoLote(t), MAT_AUTO, capM); im.frustumCulled = false; im.name = 'lote-' + t;
     _m4L.compose(_pL.set(0, -50, 0), _qL.identity(), _s0); for (let i = 0; i < capM; i++) { im.setMatrixAt(i, _m4L); im.setColorAt(i, _cL.set('#ffffff')); }
@@ -92,8 +92,8 @@ function creaLote() {
   EST.cap = clamp(Math.round(EST.autos.length / 12), 2, LIG ? 3 : 5);
   // el resto de los estacionados de la ciudad (cocheras de los dúplex, estacionamientos): autos de verdad que a lo mucho en 10 minutos se van
   for (const a of SUELTOS) {
-    const sp = { x: a.x, z: a.z, hx: Math.sin(a.a), hz: Math.cos(a.a), auto: null }; EST.spots.push(sp);
-    let tipo = tipoAlAzar(); if (tipo === 'taxi') tipo = 'hatch2';
+    const sp = { x: a.x, z: a.z, hx: Math.sin(a.a), hz: Math.cos(a.a), auto: null, tMax: a.tMax || 600, tipo: a.tipo }; EST.spots.push(sp);
+    let tipo = a.tipo || tipoAlAzar(); if (tipo === 'taxi' && !a.tipo) tipo = 'hatch2';
     const o = TIPOS[tipo];
     const v = { tipo, g: null, carril: LOTE_STUB, s: 0, v: 0, vmax: 5, largo: o.L, ancho: o.W, espera: 0, golpe: 0, x: 0, z: 0, y: 0, hx: 1, hz: 0, col: a.col, esLote: true };
     _ponEnSpot(v, sp); _duerme(v); TRAF.push(v); EST.autos.push(v);
@@ -183,7 +183,7 @@ function loteRespawn(v) {
   if (v.lot && v.lot.sp || v.suelta) {   // uno de la ciudad: libera su lugar y sigue como auto del tráfico
     if (v.lot && v.lot.sp && v.lot.sp.auto === v) v.lot.sp.auto = null;
     if (v.enCarril) { const i = v.enCarril.coches.indexOf(v); if (i >= 0) v.enCarril.coches.splice(i, 1); v.enCarril = null; }
-    v.lot = null; v.esLote = false; v.suelta = false; v.carril = LOTE_STUB; v.quitar = true; EST.deuda++;
+    v.lot = null; v.esLote = false; v.suelta = false; v.carril = elige(CARRILES.filter(q => !q.bus && !q.c.cerrado && q.c.tipo !== 'rampa')); v.quitar = true; EST.deuda++;
     if (v.dormido) _despierta(v); v.vmax = 12; respawn(v); return;
   }
   if (v.lot) { for (const p of EST.plumas) if (p.dueno === v) p.dueno = null; const k = v.lot.k; if (k) { if (k.res === v) k.res = null; if (k.auto === v) k.auto = null; } }
@@ -217,11 +217,11 @@ function actualizaLote(dt, ns) {
   // los estacionados del resto de la ciudad: cada segundo, cerca = modelo de verdad / lejos = cajita; al que se le acabó su tiempo, se va
   if ((EST.tSuelto -= dt) <= 0) { EST.tSuelto = 1;
     let nm = EST.autos.filter(v => v.lot && v.lot.mundo && v.lot.modo !== 'quieto').length;
-    for (const v of EST.autos) if (v.dormido) { const q = Math.hypot(v.x - cx, v.z - cz) > 200 ? 'c' : 'm'; if (q !== v.iCual) { _quitaInst(v); _ponInst(v, q); } }
+    for (const v of EST.autos) if (v.dormido) { const q = v.tipo !== 'camion' && Math.hypot(v.x - cx, v.z - cz) > 200 ? 'c' : 'm'; if (q !== v.iCual) { _quitaInst(v); _ponInst(v, q); } }
     for (const sp of EST.spots) { const v = sp.auto; if (!v || !v.dormido) continue;
       const d = Math.hypot(v.x - cx, v.z - cz);
       if (EST.reloj < v.tSale) continue;
-      if (d > 260) { v.tSale = EST.reloj + 30 + Math.random() * 540; continue; }   // nadie lo ve: que se vaya otro rato
+      if (d > 260) { v.tSale = EST.reloj + 30 + Math.random() * ((sp.tMax || 600) - 60); continue; }   // nadie lo ve: que se vaya otro rato
       if (nm >= (LIG ? 3 : 5)) continue;
       const r = _rutaSuelto(v); if (!r) { v.tSale = EST.reloj + 600; continue; }
       _despierta(v); sp.auto = null; v.lot = r; v.suelta = true; nm++; }
@@ -229,8 +229,8 @@ function actualizaLote(dt, ns) {
     const vacios = EST.deuda > 0 ? EST.spots.filter(sp => !sp.auto && Math.hypot(sp.x - cx, sp.z - cz) > 350) : [];
     for (let n = 0; n < 2 && EST.deuda > 0 && vacios.length; n++) {
       const sp = vacios.splice(Math.floor(Math.random() * vacios.length), 1)[0];
-      const v = TRAF.find(c => !c.lot && !c.vaLot && !c.esLote && !c.pico && !c.fijo && !c.volc && c.activo !== false && c.tipo !== 'camion' && c.tipo !== 'optibus' && c.carril && c.carril.coches && Math.hypot(c.x - cx, c.z - cz) > 320);
-      if (!v) break;
+      const v = TRAF.find(c => !c.lot && !c.vaLot && !c.esLote && !c.pico && !c.fijo && !c.volc && !c.poli && c.activo !== false && (sp.tipo ? c.tipo === sp.tipo : c.tipo !== 'camion') && c.tipo !== 'optibus' && !c.paradaCada && c.carril && c.carril.coches && Math.hypot(c.x - cx, c.z - cz) > 320);
+      if (!v) continue;
       const i = v.carril.coches.indexOf(v); if (i >= 0) v.carril.coches.splice(i, 1); v.carril = LOTE_STUB; v.esLote = true; v.quitar = false; if (!EST.autos.includes(v)) EST.autos.push(v);
       _ponEnSpot(v, sp); _duerme(v); EST.deuda--;
     }
