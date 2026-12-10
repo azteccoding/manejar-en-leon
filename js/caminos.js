@@ -196,7 +196,7 @@ function construyeCaminos() {
 //  Cruces, semáforos y carriles
 // ============================================================
 const CRUCES = [], CARRILES = [];
-const LUCES_EN = [[260, 998], [-260, 1003], [1950, 1000], [2620, 1000], [3900, 1015], [5260, 1000], [6760, 990], [5380, 420], [6760, 395], [6000, -1035], [6760, -1000], [4400, -660], [0, 350], [-50, -50], [50, 50]];
+const LUCES_EN = [[150, 998], [-260, 1003], [1250, 992], [2180, 998], [3900, 1015], [5260, 1000], [6760, 990], [5380, 420], [6760, 395], [6000, -1035], [6760, -1000], [4400, -660], [50, 350], [-50, -50], [50, 50]];
 function detectaCruces() {
   for (const c of CAMINOS) {
     for (let i = 0; i < c.n; i++) {
@@ -231,6 +231,7 @@ function creaCarriles() {
         const k = cr.cam.findIndex(e => e.c === c); if (k < 0) continue;
         const s = cr.cam[k].s, otros = Math.max(4, ...cr.cam.filter(e => e.c !== c).map(e => e.c.medioTot));
         const sStop = s - dir * (otros + 1.5);
+        if (c.cerrado) { cl.paradas.push({ s: (sStop % c.L + c.L) % c.L, sc: s, cr, grupo: Math.min(k, 1) }); continue; }
         if (sStop < 2 || sStop > c.L - 2) continue;
         cl.paradas.push({ s: sStop, sc: s, cr, grupo: Math.min(k, 1) });
       }
@@ -243,36 +244,41 @@ function creaCarriles() {
 const FOCOS = [];
 function construyeSemaforos() {
   const g = new GeoT(), negro = col3('#222'), poste = col3('#4a4f55');
-  const geoFoco = new THREE.SphereGeometry(.17, 8, 6);
+  const focos = []; // todos los focos en UNA sola malla instanciada (antes: una malla y una llamada de dibujo por foco)
   for (const cr of CRUCES) {
     if (!cr.semaforo) continue;
     cr.cam.forEach((e, k) => {
       const c = e.c, grupo = Math.min(k, 1);
       for (const dir of [1, -1]) {
         const otros = Math.max(4, ...cr.cam.filter(q => q.c !== c).map(q => q.c.medioTot));
-        const s = e.s - dir * (otros + 1); if (s < 1 || s > c.L - 1) continue;
-        const lat = dir * (c.medioAsf + .8), p = c.en(s, lat, {});
+        const s = e.s - dir * (otros + 1); if (!c.cerrado && (s < 1 || s > c.L - 1)) continue;
+        const sm = c.cerrado ? (s % c.L + c.L) % c.L : s;
+        const lat = dir * (c.medioAsf + .8), p = c.en(sm, lat, {});
         const ang = Math.atan2(p.tx * dir, p.tz * dir) + Math.PI;
         g.caja(p.x, p.y, p.z, .22, 6.2, .22, ang, poste);
         // brazo sobre el arroyo
         const brazo = Math.min(c.medioAsf * .7, 7.5);
-        const q = c.en(s, lat - dir * brazo / 2, {});
+        const q = c.en(sm, lat - dir * brazo / 2, {});
         g.caja(q.x, p.y + 5.9, q.z, brazo, .18, .18, Math.atan2(-p.tx, -p.tz), poste);
-        const h = c.en(s, lat - dir * brazo, {});
+        const h = c.en(sm, lat - dir * brazo, {});
         g.caja(h.x, p.y + 4.6, h.z, .45, 1.35, .35, ang, negro);
         colAgrega({ x: p.x, z: p.z, r: .3 });
         ['r', 'a', 'v'].forEach((cl, n) => {
-          const m = new THREE.Mesh(geoFoco, new THREE.MeshBasicMaterial({ color: 0x333333 }));
-          m.position.set(h.x + Math.sin(ang) * .2, p.y + 5.5 - n * .42, h.z + Math.cos(ang) * .2);
-          m.matrixAutoUpdate = false; m.updateMatrix(); scene.add(m);
-          FOCOS.push({ m, cr, grupo, cl });
+          FOCOS.push({ i: focos.length, cr, grupo, cl, on: null });
+          focos.push([h.x + Math.sin(ang) * .2, p.y + 5.5 - n * .42, h.z + Math.cos(ang) * .2, ang]);
         });
       }
     });
   }
+  const im = new THREE.InstancedMesh(new THREE.CircleGeometry(.19, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }), Math.max(1, focos.length));
+  focos.forEach((f, i) => { im.setMatrixAt(i, mat4(f[0], f[1], f[2], f[3])); im.setColorAt(i, _cFoco.setHex(0x333333)); });
+  im.frustumCulled = false; im.name = 'focos'; FOCOS.im = im; scene.add(im);
   scene.add(g.mallas(new THREE.MeshLambertMaterial({ vertexColors: true }), 'semaforos'));
 }
+const _cFoco = new THREE.Color();
 const COLOR_FOCO = { r: [0xff2a1a, 0x401010], a: [0xffc21a, 0x403010], v: [0x2aff5a, 0x0f3a18] };
 function actualizaFocos(t) {
-  for (const f of FOCOS) { const on = luz(f.cr, f.grupo, t) === f.cl; f.m.material.color.setHex(COLOR_FOCO[f.cl][on ? 0 : 1]); }
+  let cambio = false;
+  for (const f of FOCOS) { const on = luz(f.cr, f.grupo, t) === f.cl; if (on !== f.on) { f.on = on; FOCOS.im.setColorAt(f.i, _cFoco.setHex(COLOR_FOCO[f.cl][on ? 0 : 1])); cambio = true; } }
+  if (cambio && FOCOS.im.instanceColor) FOCOS.im.instanceColor.needsUpdate = true;
 }

@@ -447,7 +447,7 @@ function hud(dt) {
   x.fillStyle = '#fff'; x.font = 'bold 40px Segoe UI, Arial'; x.fillText(Math.round(JUG.kmh), cx, cy + 12);
   x.font = '13px Arial'; x.fillText('km/h', cx, cy + 30); x.font = 'bold 18px Arial'; x.fillStyle = '#ffd166'; x.fillText(JUG.marcha, cx, cy + 58);
   // calle actual
-  const nom = JUG.sup ? (JUG.sup.c.nombreEn ? JUG.sup.c.nombreEn(JUG.x) : JUG.sup.c.nombre) : 'Fuera del camino';
+  const nom = JUG.sup ? (JUG.sup.c.nombreEn ? JUG.sup.c.nombreEn(JUG.x, JUG.z) : JUG.sup.c.nombre) : 'Fuera del camino';
   const ce = $('#calle'); if (ce.textContent !== nom) ce.textContent = nom;
   // zona
   let zn = null, best = 1e9;
@@ -545,7 +545,7 @@ function construyeTodo() {
   construyeCaminos(); detectaCruces(); creaCarriles(); construyeSemaforos();
   construyeSuelo(); construyeEdificios(); sembrar(); construyeArboles();
   scene.add(DEC.vc.mallas(MAT_VC, 'decoracion')); scene.add(DEC.vc2.mallas(MAT_VC2, 'decoracion2'));
-  dibujaMapaBase();
+  dibujaMapaBase(); creaGuias();
   creaJugador(); irA('centro');
   creaTrafico();
   creaNoche();
@@ -570,7 +570,7 @@ function cuadro() {
   if (enJuego) hud(dt);
   sonido();
   actualizaNoche(dt, enJuego && !pausa);
-  actualizaImpostores(camera);
+  actualizaImpostores(camera); actualizaGuias(camera);
   renderer.render(scene, camera);
 }
 setTimeout(() => {

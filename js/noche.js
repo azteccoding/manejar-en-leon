@@ -39,6 +39,11 @@ function creaNoche() {
     o.tumba.piezas.push([NOCHE.focos, i]);
     o.alTumbar = () => { m.makeScale(0, 0, 0); NOCHE.charcos.setMatrixAt(i, m); NOCHE.charcos.instanceMatrix.needsUpdate = true; hp[i * 3 + 1] = -200; gh.attributes.position.needsUpdate = true; };
   });
+  // ---- iluminación de monumentos y faroles de los puentes (una sola malla de puntos) ----
+  { const hp2 = new Float32Array(LUCES_HITO.length * 3); LUCES_HITO.forEach((p, i) => hp2.set(p, i * 3));
+    const g2 = new THREE.BufferGeometry(); g2.setAttribute('position', new THREE.BufferAttribute(hp2, 3));
+    NOCHE.hitos = new THREE.Points(g2, new THREE.PointsMaterial({ size: 13, map: texHalo(255, 214, 150), transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+    NOCHE.hitos.frustumCulled = false; NOCHE.hitos.visible = false; scene.add(NOCHE.hitos); }
   // ---- faros del tráfico (puntos brillantes) ----
   const N = TRAF.length * 4;
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
@@ -88,6 +93,7 @@ function actualizaNoche(dt, corre) {
     NOCHE.focos.material.color.setRGB(.4 + .6 * noche, .4 + .5 * noche, .4 + .25 * noche);
     const on = noche > .25; NOCHE.charcos.visible = NOCHE.halos.visible = on;
     NOCHE.charcos.material.opacity = .7 * noche; NOCHE.halos.material.opacity = .9 * noche;
+    if (NOCHE.hitos) { NOCHE.hitos.visible = on; NOCHE.hitos.material.opacity = .85 * noche; }
   }
   // faros del tráfico
   if (NOCHE.trafico) {

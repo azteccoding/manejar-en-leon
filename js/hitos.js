@@ -1,0 +1,306 @@
+'use strict';
+// ============================================================
+//  HITOS: monumentos, iglesias, teatros y museos que sirven de referencia para orientarse.
+//  Cada uno: modelo hecho con código (cantera, torres, cúpulas, arcos), placa con su nombre, luces de noche,
+//  marcador en el minimapa y una "guía" flotante que se ve desde lejos.
+//  Si en arte/ existen <clave>-frente / -perfil / -3-4, el modelo se cambia solo por el impostor de imágenes.
+// ============================================================
+// Marco local: (x,z) = centro de la fachada; ang = hacia dónde mira el frente (0 = sur/+z, PI/2 = oriente/+x).
+// En local: +lz sale hacia el frente, +lx queda a la derecha de quien mira la fachada.
+function marco(x, z, ang) {
+  const c = Math.cos(ang), s = Math.sin(ang), g = DEC.vc;
+  const P = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c];
+  return {
+    P, ang,
+    caja(lx, y0, lz, w, h, d, col, da = 0) { const p = P(lx, lz); g.caja(p[0], y0, p[1], w, h, d, ang + da, col); },
+    geo(geom, lx, y, lz, col, ry = 0, sx = 1, sy = 1, sz = 1, rx = 0, rz = 0) { const p = P(lx, lz); g.agregaGeom(geom, mat4(p[0], y, p[1], ang + ry, sx, sy, sz, rx, rz), col); },
+    col(lx, lz, hx, hz) { const p = P(lx, lz); colAgrega({ x: p[0], z: p[1], hx, hz, a: ang }); },
+    placa(txt, w, h, lx, y, lz, o = {}, da = 0) { const p = P(lx, lz); return letrero(txt, w, h, p[0], y, p[1], ang + da, o, false); },
+    luz(lx, y, lz) { const p = P(lx, lz); LUCES_HITO.push([p[0], y, p[1]]); },
+    reserva(lx0, lz0, lx1, lz1) { const q = [P(lx0, lz0), P(lx1, lz0), P(lx1, lz1), P(lx0, lz1)]; reserva(Math.min(...q.map(v => v[0])), Math.min(...q.map(v => v[1])), Math.max(...q.map(v => v[0])), Math.max(...q.map(v => v[1]))); },
+    plano(clave, w, lx, lz, da = 0) { const p = P(lx, lz); return fachadaArte(clave, w, p[0], 0, p[1], ang + da); },
+  };
+}
+// placa de cantera con el nombre, sobre un pedestal bajo (se lee desde la calle)
+function placaHito(txt, x, z, ang, w = 9) {
+  const g = DEC.vc, c = Math.cos(ang), s = Math.sin(ang);
+  g.caja(x, 0, z, w + .8, .5, 1.1, ang, col3(CANTERA2)); g.caja(x, .5, z, w + .4, 1.9, .5, ang, col3('#e8d9c8'));
+  letrero(txt, w, 1.5, x + s * .27, 1.45, z + c * .27, ang, { fondo: '#e8d9c8', color: '#4a3026', borde: false, fuente: 'Georgia, serif' }, false);
+  letrero(txt, w, 1.5, x - s * .27, 1.45, z - c * .27, ang + Math.PI, { fondo: '#e8d9c8', color: '#4a3026', borde: false, fuente: 'Georgia, serif' }, false);
+  colAgrega({ x, z, hx: w / 2 + .4, hz: .55, a: ang });
+}
+function arcoShape(w, h) { const sh = new THREE.Shape(), r = w / 2; sh.moveTo(-r, 0); sh.lineTo(r, 0); sh.lineTo(r, h - r); sh.absarc(0, h - r, r, 0, Math.PI, false); sh.closePath(); return sh; }
+const geoArco = (w, h, d = .25) => new THREE.ExtrudeGeometry(arcoShape(w, h), { depth: d, bevelEnabled: false, curveSegments: 6 });
+function cruz(F, lx, y, lz, e = 1, col = '#e8dfc8') { F.caja(lx, y, lz, .22 * e, 2.2 * e, .22 * e, col3(col)); F.caja(lx, y + 1.3 * e, lz, 1.2 * e, .22 * e, .22 * e, col3(col)); }
+
+// ---------- Kiosco de la Plaza Principal (Plaza de los Mártires del 2 de Enero) ----------
+function kiosco(x, z) {
+  const g = DEC.vc, V = col3('#2d5a45'), C = col3(CANTERA), C2 = col3(CANTERA2);
+  colAgrega({ x, z, r: 6.2 });
+  if (impostor('kiosco-plaza-principal', 11, x, .2, z, 0)) return;
+  g.agregaGeom(new THREE.CylinderGeometry(6, 6.4, 1.5, 8), mat4(x, .95, z, Math.PI / 8), C);
+  g.agregaGeom(new THREE.CylinderGeometry(6.3, 6.3, .2, 8), mat4(x, 1.8, z, Math.PI / 8), C2);
+  for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; g.agregaGeom(new THREE.CylinderGeometry(.11, .14, 4, 6), mat4(x + Math.sin(a) * 5.4, 3.9, z + Math.cos(a) * 5.4), V); g.caja(x + Math.sin(a + Math.PI / 8) * 5.2, 1.9, z + Math.cos(a + Math.PI / 8) * 5.2, 4, .9, .08, a + Math.PI / 8, V); }
+  g.agregaGeom(new THREE.CylinderGeometry(6.4, 6.4, .35, 8), mat4(x, 6, z, Math.PI / 8), V);
+  g.agregaGeom(new THREE.CylinderGeometry(1.2, 6.6, 2.4, 8), mat4(x, 7.35, z, Math.PI / 8), col3('#7a3b2e'));
+  g.agregaGeom(new THREE.SphereGeometry(1.25, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), mat4(x, 8.5, z), col3('#8a4636'));
+  g.agregaGeom(new THREE.CylinderGeometry(.05, .12, 1.8, 5), mat4(x, 10.4, z), V);
+  g.caja(x, 0, z + 7.2, 3, .5, 2.2, 0, C2); g.caja(x, .5, z + 6.7, 3, .5, 1.2, 0, C2);   // escalinata
+  LUCES_HITO.push([x, 5, z]);
+}
+
+// ---------- Plaza Fundadores con la Fuente de los Leones ----------
+function plazaFundadores(x, z) {
+  const g = DEC.vc;
+  reserva(x - 45, z - 45, x + 45, z + 45);
+  const piso = new Geo(); piso.quad([x - 42, .2, z + 42], [x + 42, .2, z + 42], [x + 42, .2, z - 42], [x - 42, .2, z - 42], [0, 0, 21, 0, 21, 21, 0, 21]);
+  scene.add(piso.malla(new THREE.MeshLambertMaterial({ map: tex('piso-plaza-principal', () => TX.cantera().image) }), 'plaza-fundadores'));
+  for (const [px, pz, w, d] of [[x, z + 42, 84, .6], [x, z - 42, 84, .6], [x + 42, z, .6, 84], [x - 42, z, .6, 84]]) { g.caja(px, 0, pz, w, .5, d, 0, col3(CANTERA2)); colAgrega({ x: px, z: pz, hx: w / 2, hz: d / 2, a: 0 }); }
+  for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]]) ARBOLES.push([x + i * 30, z + j * 30, 6, 3, '#3f6e2c', 1]);
+  // Fuente de los Leones: taza de cantera con cuatro leones de bronce
+  colAgrega({ x, z, r: 7.4 });
+  if (!impostor('fuente-leones', 8, x, .2, z, 0)) {
+    g.agregaGeom(new THREE.CylinderGeometry(7, 7.3, .9, 16), mat4(x, .67, z), col3(CANTERA));
+    g.agregaGeom(new THREE.CylinderGeometry(7.25, 7.25, .16, 16), mat4(x, 1.18, z), col3(CANTERA2));
+    g.agregaGeom(new THREE.CylinderGeometry(1.1, 1.4, 4.2, 10), mat4(x, 2.4, z), col3(CANTERA));
+    g.agregaGeom(new THREE.CylinderGeometry(3, 1.2, .7, 14), mat4(x, 3.4, z), col3(CANTERA2));
+    g.agregaGeom(new THREE.CylinderGeometry(.5, .7, 2, 8), mat4(x, 4.6, z), col3(CANTERA));
+    g.agregaGeom(new THREE.CylinderGeometry(1.6, .6, .45, 12), mat4(x, 5.7, z), col3(CANTERA2));
+    g.agregaGeom(new THREE.SphereGeometry(.45, 8, 6), mat4(x, 6.3, z), col3(CANTERA));
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; leon(g, x + Math.sin(a) * 4.2, .9, z + Math.cos(a) * 4.2, a, .9, BRONCE); g.agregaGeom(new THREE.BoxGeometry(1.6, .9, 2.6), mat4(x + Math.sin(a) * 4.2, .9 + .2, z + Math.cos(a) * 4.2, a), col3(CANTERA2)); }
+    const agua = new THREE.Mesh(new THREE.CylinderGeometry(6.6, 6.6, .1, 24), new THREE.MeshLambertMaterial({ map: TX.agua(), color: 0x9fd0e0 })); agua.position.set(x, 1.05, z); scene.add(agua);
+    chorros(x, z, 4.2);
+  }
+  placaHito('FUENTE DE LOS LEONES · PLAZA FUNDADORES', x, z + 36, 0, 12);
+  LUCES_HITO.push([x, 3.5, z], [x - 20, 4, z + 20], [x + 20, 4, z - 20]);
+  HITOS.push({ n: 'Fuente de los Leones', x, z, h: 16, ico: '≈', col: '#3a86c8' });
+}
+
+// ---------- Catedral Basílica Metropolitana de León (Álvaro Obregón esq. Hidalgo): dos torres de tres cuerpos, cantera ocre-rosa, cúpula ----------
+function catedralBasilica(x, z, ang) {
+  const F = marco(x, z, ang), C = col3('#d2ab8c'), C2 = col3('#b88a6c'), C3 = col3('#e6cdb4'), O = col3('#2a2226'), MAD = col3('#4a2f1c'), DOR = col3('#d9b45a');
+  F.reserva(-24, -74, 24, 16);
+  F.col(0, -36, 14, 34); for (const s of [-1, 1]) F.col(s * 12.5, -5, 5.2, 5.2);
+  HITOS.push({ n: 'Catedral Basílica', x, z, h: 62, ico: '✝', col: '#b8793f' });
+  for (const s of [-1, 1]) { F.luz(s * 12.5, 30, 1.5); F.luz(s * 12.5, 46, -5); F.luz(s * 7, 6, 2.5); } F.luz(0, 34, -52);
+  { const p = F.P(0, 12); placaHito('CATEDRAL BASÍLICA DE LEÓN', p[0], p[1], ang, 10); }
+  if (impostor('catedral-basilica', 60, x, 0, z, ang, { perfilNec: true })) return;
+  // nave y crucero
+  F.caja(0, 0, -37, 26, 21, 64, C); F.caja(0, 21, -37, 27, .9, 65, C2);
+  F.caja(0, 21.9, -37, 12, 4, 62, C); F.caja(0, 25.9, -37, 13, .6, 63, C2);                       // nave central más alta
+  F.caja(0, 0, -50, 40, 21, 14, C); F.caja(0, 21, -50, 41, .9, 15, C2);                             // crucero
+  for (let k = 0; k < 6; k++) for (const s of [-1, 1]) { const lz = -14 - k * 8.6; if (lz < -42 && lz > -58) continue; F.caja(s * 13.4, 0, lz, 1.6, 19, 2, C2); F.geo(geoArco(2.6, 8, .2), s * 13.05, 7, lz + 4.3, O, s * Math.PI / 2); }
+  // cúpula del crucero: tambor octagonal, media naranja de azulejo amarillo, linternilla y cruz
+  F.geo(new THREE.CylinderGeometry(8.2, 8.6, 7, 8), 0, 25.5, -50, C, Math.PI / 8);
+  for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; F.caja(Math.sin(a) * 8.1, 24.5, -50 + Math.cos(a) * 8.1, 1.5, 4, .2, O, a); }
+  F.geo(new THREE.CylinderGeometry(8.9, 8.9, .7, 8), 0, 29.3, -50, C2, Math.PI / 8);
+  F.geo(new THREE.SphereGeometry(8, LIG ? 10 : 14, 6, 0, Math.PI * 2, 0, Math.PI / 2), 0, 29.6, -50, DOR);
+  F.geo(new THREE.CylinderGeometry(1.3, 1.5, 3.4, 8), 0, 39, -50, C3); F.geo(new THREE.SphereGeometry(1.5, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2), 0, 40.7, -50, DOR); cruz(F, 0, 42, -50, 1.1);
+  // fachada: cuerpo central con portada de arco, columnas en dos cuerpos, ventana del coro, frontón y reloj
+  F.caja(0, 0, -3, 16, 27, 6, C); F.caja(0, 27, -3, 17, .9, 6.6, C2);
+  const fr = new THREE.Shape(); fr.moveTo(-8.5, 0); fr.lineTo(8.5, 0); fr.lineTo(0, 5.5); fr.closePath();
+  F.geo(new THREE.ExtrudeGeometry(fr, { depth: 5, bevelEnabled: false }), 0, 27.9, -5.5, C2); cruz(F, 0, 33.4, -3, 1);
+  F.geo(geoArco(5.2, 10.5, .3), 0, .2, .02, MAD); F.geo(geoArco(6.4, 11.6, .2), 0, .2, -.05, C2);
+  F.geo(geoArco(3, 6, .25), 0, 16, .02, O);
+  for (const s of [-1, 1]) for (const lx of [4.6, 6.8]) { F.geo(new THREE.CylinderGeometry(.42, .48, 11.5, 8), s * lx, 7, .7, C3); F.geo(new THREE.CylinderGeometry(.36, .42, 9, 8), s * lx, 19.5, .7, C3); F.caja(s * lx, 0, .7, 1.2, 1.2, 1.2, C2); }
+  F.caja(0, 13, .5, 16.4, 1, 1.6, C2);
+  // dos torres: base lisa y tres cuerpos de campanario con vanos, remate de cupulín con cruz
+  for (const s of [-1, 1]) {
+    const lx = s * 12.5, lz = -5;
+    F.caja(lx, 0, lz, 10, 25, 10, C); F.caja(lx, 25, lz, 11, 1, 11, C2);
+    F.geo(geoArco(1.8, 4.5, .2), lx, 9, .02, O); F.geo(geoArco(1.8, 4.5, .2), lx, 17, .02, O);
+    let y = 26; const cuerpos = [[8.4, 9], [7, 8], [5.6, 6.5]];
+    for (const [w, h] of cuerpos) {
+      F.caja(lx, y, lz, w, h, w, C);
+      for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; F.geo(geoArco(w * .32, h * .72, .16), lx + Math.sin(a) * (w / 2 + .01), y + h * .12, lz + Math.cos(a) * (w / 2 + .01), O, a); }
+      for (const [a, b] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) F.geo(new THREE.CylinderGeometry(.3, .34, h, 6), lx + a * (w / 2), y + h / 2, lz + b * (w / 2), C3);
+      F.caja(lx, y + h, lz, w + 1, .7, w + 1, C2); y += h + .7;
+    }
+    F.geo(new THREE.SphereGeometry(2.7, 8, 5, 0, Math.PI * 2, 0, Math.PI / 2), lx, y, lz, C2, 0, 1, 1.25, 1);
+    F.geo(new THREE.CylinderGeometry(.5, .6, 1.6, 6), lx, y + 3.9, lz, C3); cruz(F, lx, y + 4.7, lz, 1);
+  }
+  // atrio con reja de hierro y pilares de cantera
+  for (const lx of [-22, -15, -8, 8, 15, 22]) { F.caja(lx, 0, 9, 1, 2.6, 1, C2); F.geo(new THREE.SphereGeometry(.5, 6, 4), lx, 2.9, 9, C3); }
+  for (const [a, b] of [[-22, -8], [8, 22]]) { F.caja((a + b) / 2, 1.9, 9, b - a, .1, .1, O); F.caja((a + b) / 2, .3, 9, b - a, .5, .5, C2); for (let q = a + 1; q < b; q += 1.4) F.caja(q, .8, 9, .08, 1.3, .08, O); F.col((a + b) / 2, 9, (b - a) / 2, .4); }
+  F.plano('catedral-basilica-frente', 36, 0, .9);
+}
+
+// ---------- Teatro Manuel Doblado (Pedro Moreno esq. Hermanos Aldama): neoclásico de cantera rosa, pórtico de arcos y columnas ----------
+function teatroDoblado(x, z, ang) {
+  const F = marco(x, z, ang), C = col3('#dcbba8'), C2 = col3('#b98f7c'), C3 = col3('#ecd6c8'), O = col3('#3a2c26'), MAD = col3('#5a3b22');
+  F.reserva(-32, -46, 32, 7);
+  F.col(0, -20, 28, 20); F.col(0, 2.5, 13, 2.8);
+  HITOS.push({ n: 'Teatro Manuel Doblado', x, z, h: 36, ico: '♪', col: '#9b4d6a' });
+  for (const lx of [-20, -8, 8, 20]) F.luz(lx, 8, 3); F.luz(0, 23, 2);
+  { const p = F.P(-24, 5.2); placaHito('TEATRO MANUEL DOBLADO', p[0], p[1], ang, 9); }
+  if (impostor('teatro-manuel-doblado', 30, x, 0, z, ang, { perfilNec: true })) return;
+  F.caja(0, 0, -20, 56, 17, 40, C); F.caja(0, 17, -20, 57.2, .9, 41.2, C2);
+  F.caja(0, 17.9, -22, 40, 7, 30, C); F.caja(0, 24.9, -22, 41, .7, 31, C2);                         // caja de la sala y tramoya
+  F.caja(0, 8.2, .05, 56.4, .7, .5, C2);                                                             // cornisa intermedia
+  for (let k = -6; k <= 6; k++) F.caja(k * 4.4, 17.9, -.4, .5, 1.3, .5, C3); F.caja(0, 19.2, -.4, 56, .3, .7, C2);   // balaustrada
+  for (const s of [-1, 1]) for (const lx of [17, 22.5]) {                                            // alas: ventanas con marco y balcón
+    F.caja(s * lx, 10, .02, 2.2, 4.6, .2, O); F.caja(s * lx, 14.7, .1, 3, .4, .4, C2); F.caja(s * lx, 9.4, .3, 3, .3, .8, C2);
+    F.geo(geoArco(2.4, 5.2, .2), s * lx, .2, .02, MAD);
+  }
+  for (const s of [-1, 1]) { F.caja(s * 27.4, 0, .1, 1.4, 17, .5, C2); F.caja(s * 13.6, 0, .1, 1.2, 17, .5, C2); }   // pilastras
+  // pórtico central: cinco arcos abajo, columnas pareadas arriba, entablamento y frontón
+  F.caja(0, 0, 2.6, 26, 8.2, 4.6, C); F.caja(0, 8.2, 2.6, 27, .8, 5.4, C2);
+  for (let k = -2; k <= 2; k++) F.geo(geoArco(3.3, 6.6, 4.9), k * 5, .2, .2, O);
+  for (let k = -3; k <= 3; k++) { const lx = k * 4.1; F.geo(new THREE.CylinderGeometry(.42, .5, 9, 8), lx, 13.5, 4.3, C3); F.caja(lx, 9, 4.3, 1.1, .5, 1.1, C2); }
+  F.caja(0, 9, 1.2, 25, 9, 2, C); for (let k = -2; k <= 2; k++) F.caja(k * 5, 10.4, 2.22, 2, 5.4, .1, O);
+  F.caja(0, 18, 2.8, 27, 1.5, 5, C2);
+  const fr = new THREE.Shape(); fr.moveTo(-13.5, 0); fr.lineTo(13.5, 0); fr.lineTo(0, 5); fr.closePath();
+  F.geo(new THREE.ExtrudeGeometry(fr, { depth: 4.6, bevelEnabled: false }), 0, 19.5, .5, C);
+  F.caja(0, 0, 5.6, 27, .25, 1.6, C2); F.caja(0, 0, 6.4, 27, .12, 1, C2);                          // escalones
+  F.placa('TEATRO MANUEL DOBLADO', 20, 1.3, 0, 18.75, 5.36, { fondo: '#b98f7c', color: '#fff4e6', borde: false, fuente: 'Georgia, serif' });
+  for (const s of [-1, 1]) { F.geo(new THREE.CylinderGeometry(.07, .09, 7, 5), s * 12.5, 23.5, 2.6, col3('#ccc')); }
+  F.plano('teatro-manuel-doblado-frente', 56, 0, 5.5);
+}
+
+// ---------- Mercado Aldama (hierro y vidrio) ----------
+function mercadoAldama(x, z) {
+  const g = DEC.vc;
+  const b = new Geo(); b.caja(x, 0, z, 80, 7, 80, 0, [1, 1, 1], [16, 7], true);
+  scene.add(b.malla(new THREE.MeshLambertMaterial({ map: tex('mercado-aldama-muros', () => lienzo(512, 224, (c, w, h) => { c.fillStyle = '#d1b38f'; c.fillRect(0, 0, w, h); for (let k = 0; k < 4; k++) { const cx = k * 128 + 64; c.fillStyle = '#5d6b58'; c.beginPath(); c.moveTo(cx - 34, h); c.lineTo(cx - 34, 80); c.arc(cx, 80, 34, Math.PI, 0); c.lineTo(cx + 34, h); c.fill(); c.strokeStyle = '#2f3b2c'; c.lineWidth = 3; for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(cx - 34 + i * 13.6, 70); c.lineTo(cx - 34 + i * 13.6, h); c.stroke(); } } c.fillStyle = '#9b7d5c'; c.fillRect(0, 0, w, 16); })) }), 'mercado'));
+  colAgrega({ x, z, hx: 40, hz: 40, a: 0 });
+  const verde = col3('#3c6a4b'), vidrio = col3('#9fc3c8');
+  const sh = new THREE.Shape(); sh.moveTo(-41, 0); sh.lineTo(41, 0); sh.lineTo(14, 10); sh.lineTo(14, 13); sh.lineTo(-14, 13); sh.lineTo(-14, 10); sh.closePath();
+  g.agregaGeom(new THREE.ExtrudeGeometry(sh, { depth: 82, bevelEnabled: false }), mat4(x, 7, z - 41), vidrio);
+  for (let k = 0; k <= 10; k++) g.caja(x, 7, z - 41 + k * 8.2, 82, .5, .5, 0, verde);
+  const sh2 = new THREE.Shape(); sh2.moveTo(-15, 0); sh2.lineTo(15, 0); sh2.lineTo(0, 5); sh2.closePath();
+  g.agregaGeom(new THREE.ExtrudeGeometry(sh2, { depth: 82, bevelEnabled: false }), mat4(x, 20, z - 41), verde);
+  for (const [dx, dz, a] of [[0, -41.3, Math.PI], [41.3, 0, Math.PI / 2], [0, 41.3, 0], [-41.3, 0, -Math.PI / 2]]) letrero('MERCADO ALDAMA', 22, 2.6, x + dx, 9.2, z + dz, a, { fondo: '#2f4a3a', color: '#f2e3c0' }, false);
+  planoArte('mercado-aldama-entrada', 24, 16, x, 8, z - 41.5, Math.PI);
+  HITOS.push({ n: 'Mercado Aldama', x, z, h: 30, ico: 'M', col: '#3c6a4b' });
+}
+
+// ---------- Museo de Arte e Historia de Guanajuato (MAHG) y Teatro del Bicentenario, en el Forum Cultural Guanajuato ----------
+function forumCultural(x, z) { // fachada al sur (hacia López Mateos)
+  const F = marco(x, z, 0), P1 = col3('#e4dccd'), P2 = col3('#cfc4b0'), VID = col3('#3c5f78'), ROJ = col3('#9a3b2e'), O = col3('#2b2b2b');
+  F.reserva(-110, -78, 110, 34);
+  HITOS.push({ n: 'Museo MAHG · Forum Cultural', x, z, h: 46, ico: 'M', col: '#7a5ea8' });
+  F.col(-28, -30, 52, 26); F.col(62, -34, 26, 26);
+  for (const lx of [-66, -40, -14, 12]) F.luz(lx, 9, 4); F.luz(62, 30, -8); F.luz(62, 10, -6);
+  { const p = F.P(-28, 26); placaHito('MUSEO DE ARTE E HISTORIA DE GUANAJUATO', p[0], p[1], 0, 13); }
+  if (impostor('mahg', 34, x, 0, z, 0, { perfilNec: true })) return;
+  // museo: volúmenes de piedra clara, gran pórtico de columnas esbeltas y vestíbulo de vidrio
+  F.caja(-28, 0, -30, 104, 16, 52, P1); F.caja(-28, 16, -30, 105, .8, 53, P2);
+  F.caja(-52, 16.8, -34, 40, 6, 36, P2); F.caja(-4, 16.8, -40, 30, 9, 24, P1);
+  F.caja(-28, 0, -3.6, 70, 13, .8, VID);                                                            // vestíbulo acristalado
+  for (let k = -8; k <= 8; k++) F.caja(-28 + k * 4.1, 0, -3.1, .25, 13, .3, P2);
+  F.caja(-28, 15, 4, 84, 1.3, 18, P1);                                                              // losa del pórtico
+  for (let k = -5; k <= 5; k++) { F.geo(new THREE.CylinderGeometry(.42, .42, 15, 8), -28 + k * 7.6, 7.5, 11, P2); F.col(-28 + k * 7.6, 11, .5, .5); }
+  for (const lx of [-74, 18]) { F.caja(lx, 0, -3, 10, 16, 2, P2); }
+  F.placa('MUSEO DE ARTE E HISTORIA DE GUANAJUATO', 40, 2, -28, 15.65, 13.05, { fondo: '#e4dccd', color: '#5a4a3a', borde: false });
+  // espejo de agua y explanada
+  const pl = new Geo(); pl.quad([x - 100, .04, z + 30], [x + 100, .04, z + 30], [x + 100, .04, z - 4], [x - 100, .04, z - 4], [0, 0, 50, 0, 50, 9, 0, 9]);
+  scene.add(pl.malla(new THREE.MeshLambertMaterial({ map: TX.cantera(), color: 0xe9e2d8 }), 'forum-explanada'));
+  F.caja(-28, 0, 19, 46, .3, 7, col3('#5f93a8')); F.caja(-28, 0, 19, 47, .22, 8, P2);
+  // Teatro del Bicentenario: caja escénica alta revestida en rojo óxido y vestíbulo de vidrio
+  F.caja(62, 0, -34, 52, 20, 52, P1); F.caja(62, 20, -40, 30, 14, 30, ROJ); F.caja(62, 34, -40, 31, .6, 31, O);
+  F.caja(62, 0, -7.4, 40, 14, .8, VID); for (let k = -4; k <= 4; k++) F.caja(62 + k * 4.6, 0, -6.9, .25, 14, .3, P2);
+  F.caja(62, 14, -4, 46, 1, 9, P1); for (const lx of [42, 82]) F.caja(lx, 0, -1, 1, 14, 1, P2);
+  F.placa('TEATRO DEL BICENTENARIO', 26, 1.8, 62, 16.4, .55, { fondo: '#9a3b2e', color: '#ffffff', borde: false });
+  for (const lx of [-96, -90, -84]) F.geo(new THREE.CylinderGeometry(.08, .1, 11, 5), lx, 5.5, 26, col3('#cfcfcf'));
+}
+
+// ---------- Parque Explora (Centro de Ciencias): domo blanco IMAX, pabellones de colores y torre ----------
+function explora(x, z) { // entrada al poniente (hacia el Boulevard Francisco Villa)
+  const F = marco(x, z, -Math.PI / 2), B = col3('#f1f0ea'), G = col3('#c9cdd0');
+  F.reserva(-70, -120, 70, 60);
+  HITOS.push({ n: 'Parque Explora', x, z, h: 44, ico: 'E', col: '#1f8fd0' });
+  F.col(0, -40, 46, 22); { const p = F.P(-44, -70); colAgrega({ x: p[0], z: p[1], r: 17 }); }
+  F.luz(0, 12, 2); F.luz(-44, 20, -70); F.luz(40, 36, -8); F.luz(-20, 9, 2); F.luz(20, 9, 2);
+  { const p = F.P(0, 44); placaHito('PARQUE EXPLORA · CENTRO DE CIENCIAS', p[0], p[1], -Math.PI / 2, 12); }
+  if (impostor('explora', 34, x, 0, z, -Math.PI / 2, { perfilNec: true })) return;
+  const cols = ['#f2b705', '#1f8fd0', '#d7263d', '#6a4c93', '#2a9d8f'];
+  F.caja(0, 0, -40, 92, 10, 44, B); F.caja(0, 10, -40, 93, .6, 45, G);
+  [[-34, 14, 18], [-12, 18, 20], [12, 13, 18], [34, 16, 20]].forEach(([lx, h, w], k) => { F.caja(lx, 0, -20, w, h, 16, col3(cols[k])); F.caja(lx, h, -20, w + .6, .5, 16.6, G); F.caja(lx, 3, -11.9, w - 5, h - 7, .2, col3('#27465c')); });
+  F.caja(0, 0, -9, 26, 7, 10, col3('#27465c')); F.caja(0, 7, -7, 32, .8, 16, col3(cols[4]));        // acceso de vidrio con marquesina
+  for (const lx of [-14, 14]) F.geo(new THREE.CylinderGeometry(.35, .35, 7, 6), lx, 3.5, .5, G);
+  F.placa('EXPLORA', 22, 3.6, 0, 9.8, 1.1, { fondo: '#1f8fd0', color: '#ffffff', borde: false });
+  // domo IMAX
+  F.geo(new THREE.CylinderGeometry(16, 16, 5, LIG ? 14 : 20), -44, 2.5, -70, B);
+  F.geo(new THREE.SphereGeometry(16, LIG ? 14 : 20, LIG ? 5 : 7, 0, Math.PI * 2, 0, Math.PI / 2), -44, 5, -70, B);
+  F.geo(new THREE.TorusGeometry(16.1, .3, 4, LIG ? 14 : 20), -44, 5, -70, col3(cols[1]), 0, 1, 1, 1, Math.PI / 2);
+  // torre con esfera (átomo)
+  F.caja(40, 0, -8, 2.2, 30, 2.2, G); F.geo(new THREE.SphereGeometry(3.2, 10, 7), 40, 33, -8, col3(cols[2]));
+  F.geo(new THREE.TorusGeometry(4.6, .16, 4, 16), 40, 33, -8, col3(cols[0]), 0, 1, 1, 1, Math.PI / 2.6); F.geo(new THREE.TorusGeometry(4.6, .16, 4, 16), 40, 33, -8, col3(cols[1]), 0, 1, 1, 1, Math.PI / 2, .8);
+  { const p = F.P(40, -8); colAgrega({ x: p[0], z: p[1], r: 1.6 }); }
+}
+
+// ---------- extras de monumentos que ya existían: arcada del Palacio, estadio, letreros y luces ----------
+function hitosExtras() {
+  const g = DEC.vc;
+  // Palacio Municipal: portal de arcos de cantera en las dos alas de la planta baja y balaustrada en la azotea
+  { const F = marco(0, -58, 0), C = col3(CANTERA), C2 = col3(CANTERA2), C3 = col3('#e3c3ae');
+    for (const s of [-1, 1]) {
+      for (let k = 0; k < 6; k++) { const lx = s * (14 + k * 5); F.caja(lx, 0, 2.6, .9, 5.4, .9, C3); F.col(lx, 2.6, .5, .5); }
+      F.caja(s * 26.5, 5.4, 1.5, 27, 1.5, 3.4, C2); F.caja(s * 26.5, 6.9, 1.6, 27.6, .35, 3.8, C);
+      for (let k = 0; k < 7; k++) F.caja(s * (14 + k * 4.2), 17.8, -.4, .45, 1.2, .45, C3); F.caja(s * 26.5, 19, -.4, 27, .25, .6, C2);
+      F.luz(s * 26, 8, 4); F.luz(s * 12, 8, 4);
+    }
+    F.luz(0, 27, 1); placaHito('PALACIO MUNICIPAL DE LEÓN', -30, -40.5, 0, 9);
+    HITOS.push({ n: 'Palacio Municipal', x: 0, z: -96, h: 40, ico: '⌂', col: '#a8553a' }); }
+  HITOS.push({ n: 'Templo Expiatorio', x: 19, z: 470, h: 72, ico: '✝', col: '#6d6a8a' });
+  for (const sz of [-10, 10]) LUCES_HITO.push([12, 20, 470 + sz], [12, 44, 470 + sz], [19, 62, 470 + sz]); LUCES_HITO.push([10, 8, 470], [54, 40, 470]);
+  placaHito('TEMPLO EXPIATORIO', 9.6, 455.6, -Math.PI / 2, 7);
+  HITOS.push({ n: 'Zona Piel', x: 1250, z: 1110, h: 34, ico: 'Z', col: '#6b3a1a' });
+  HITOS.push({ n: 'Estadio León', x: 1950, z: 820, h: 62, ico: '●', col: '#1f7a3f' });
+  HITOS.push({ n: 'Poliforum León', x: 2440, z: 870, h: 40, ico: 'P', col: '#1d3557' });
+  HITOS.push({ n: 'Feria de León', x: 3100, z: 740, h: 76, ico: 'F', col: '#e63946' });
+  HITOS.push({ n: 'Altacia', x: 3690, z: 1150, h: 40, ico: 'A', col: '#1f3b57' });
+  HITOS.push({ n: 'Vía Alta', x: 4470, z: 850, h: 74, ico: 'V', col: '#2d2f33' });
+  HITOS.push({ n: 'Puerta del Milenio', x: 5190, z: 945, h: 58, ico: '▲', col: '#8a8f94' });
+  HITOS.push({ n: 'Ovni de agua', x: GLO.x, z: GLO.z, h: 46, ico: 'O', col: '#2f6b3a' });
+  LUCES_HITO.push([5190, 36, 945], [5190, 14, 962], [GLO.x, 34, GLO.z], [2440, 22, 949], [3040, 16, 951], [1250, 12, 1110]);
+}
+
+// ============================================================
+//  GUÍAS: etiqueta flotante sobre cada hito. Se ve desde cualquier distancia (sin niebla); si el hito queda más lejos
+//  que la distancia de dibujo, la etiqueta se acerca sobre la misma línea de vista. Todas van en UNA sola malla.
+// ============================================================
+const GUIAS = { m: null };
+function creaGuias() {
+  const n = HITOS.length, cols = 4, fil = Math.ceil(n / cols), cw = 512, ch = 128;
+  const cv = lienzo(cols * cw, fil * ch, (x) => {
+    HITOS.forEach((h, i) => {
+      const X = (i % cols) * cw, Y = Math.floor(i / cols) * ch;
+      x.fillStyle = 'rgba(14,22,30,.86)'; const r = 26; x.beginPath(); x.moveTo(X + 8 + r, Y + 8); x.arcTo(X + cw - 8, Y + 8, X + cw - 8, Y + 92, r); x.arcTo(X + cw - 8, Y + 92, X + 8, Y + 92, r); x.arcTo(X + 8, Y + 92, X + 8, Y + 8, r); x.arcTo(X + 8, Y + 8, X + cw - 8, Y + 8, r); x.fill();
+      x.strokeStyle = h.col || '#fff'; x.lineWidth = 6; x.stroke();
+      x.fillStyle = 'rgba(14,22,30,.86)'; x.beginPath(); x.moveTo(X + cw / 2 - 20, Y + 92); x.lineTo(X + cw / 2, Y + 124); x.lineTo(X + cw / 2 + 20, Y + 92); x.fill();
+      x.fillStyle = h.col || '#e63946'; x.beginPath(); x.arc(X + 54, Y + 50, 30, 0, 7); x.fill();
+      x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = 'bold 34px Arial'; x.fillText(h.ico || '★', X + 54, Y + 52);
+      let fs = 40; x.font = `bold ${fs}px Segoe UI, Arial`; while (x.measureText(h.n).width > cw - 120 && fs > 16) { fs -= 2; x.font = `bold ${fs}px Segoe UI, Arial`; }
+      x.textAlign = 'left'; x.fillText(h.n, X + 96, Y + 52);
+    });
+  });
+  const t = new THREE.CanvasTexture(cv); t.anisotropy = LIG ? 1 : 4;
+  const g = new THREE.BufferGeometry(), uv = new Float32Array(n * 8), idx = [];
+  HITOS.forEach((h, i) => { const u0 = (i % cols) / cols, u1 = u0 + 1 / cols, v1 = 1 - Math.floor(i / cols) / fil, v0 = v1 - 1 / fil; uv.set([u0, v0, u1, v0, u1, v1, u0, v1], i * 8); idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); });
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 12), 3)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(idx);
+  const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, fog: false, side: THREE.DoubleSide }));
+  m.frustumCulled = false; m.renderOrder = 6; m.name = 'guias'; scene.add(m); GUIAS.m = m; GUIAS.orden = HITOS.map((h, i) => i);
+}
+function actualizaGuias(cam) {
+  const m = GUIAS.m; if (!m) return;
+  const p = m.geometry.attributes.position.array, cx = cam.position.x, cy = cam.position.y, cz = cam.position.z, e = cam.matrixWorld.elements;
+  let rx = e[0], rz = e[2]; const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl;
+  const DM = VISTA * .82, puestos = [];
+  for (const i of GUIAS.orden) HITOS[i]._d = Math.hypot(HITOS[i].x - cx, HITOS[i].z - cz);
+  GUIAS.orden.sort((a, b) => HITOS[a]._d - HITOS[b]._d);
+  for (const i of GUIAS.orden) {
+    const h = HITOS[i], d = h._d, o = i * 12;
+    if (d < 130 || d > 5200) { for (let k = 0; k < 12; k++) p[o + k] = 0; continue; }
+    const k = d > DM ? DM / d : 1, dd = d * k, w = clamp(dd * .085, 12, 400), al = w / 4;
+    const rumbo = Math.atan2(h.x - cx, h.z - cz);
+    let nivel = 0; for (const q of puestos) { let dr = Math.abs(rumbo - q.r); if (dr > Math.PI) dr = Math.PI * 2 - dr; if (dr < .1 && q.n >= nivel) nivel = q.n + 1; }   // si dos quedan en la misma dirección, se apilan
+    puestos.push({ r: rumbo, n: nivel });
+    const px = cx + (h.x - cx) * k, pz = cz + (h.z - cz) * k, py = cy + (h.h + 6 - cy) * k + al * .5 + nivel * al * 1.08;
+    p[o] = px - rx * w / 2; p[o + 1] = py - al / 2; p[o + 2] = pz - rz * w / 2;
+    p[o + 3] = px + rx * w / 2; p[o + 4] = py - al / 2; p[o + 5] = pz + rz * w / 2;
+    p[o + 6] = px + rx * w / 2; p[o + 7] = py + al / 2; p[o + 8] = pz + rz * w / 2;
+    p[o + 9] = px - rx * w / 2; p[o + 10] = py + al / 2; p[o + 11] = pz - rz * w / 2;
+  }
+  m.geometry.attributes.position.needsUpdate = true;
+}
