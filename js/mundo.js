@@ -122,6 +122,7 @@ function defineMapa() {
     zn('Calzada de los Héroes', 'Paseo de cantera con jacarandas', pCZ(330), 110),
     zn('Malecón del Río de los Gómez', 'Río de los Gómez', [rm.x, rm.z], 110),
     zn('Zona Piel', 'Calzado, chamarras y bolsas · Boulevard Hilario Medina', [1440, 720], 210),
+    zn('Central de Autobuses', 'Terminal de autobuses foráneos · Boulevard Hilario Medina', [1430, 470], 90),
     zn('Forum Cultural Guanajuato', 'Museo de Arte e Historia (MAHG) · Teatro del Bicentenario', [1640, 1210], 190),
     zn('Calzada de los Héroes', 'Tramo oriente, hacia Vasco de Quiroga y el Estadio', pCZ(CZ.L * .7), 80),
     zn('Boulevard Vasco de Quiroga', 'Entre el Forum Cultural y el Estadio León', [1772, 1060], 45),
@@ -674,6 +675,24 @@ function lopezMateos() {
   { const q = frenteA(LM, U.plazaZapato.c, 40, 12);   // Plaza del Zapato: al oriente de Hilario Medina, fachada a López Mateos
     conMarco(q.x, q.z, q.ang, () => { reserva(-33, -17, 33, 19); edificio(0, 0, 60, 30, 9, 0, 'piel');
       letrero('PLAZA DEL ZAPATO', 30, 3, 0, 11, 15.4, 0, { fondo: '#5a3416', color: '#f3d9a0', fuente: 'Georgia, serif' }, false); }); }
+  // ---- Central de Autobuses de León (Jorge: la Zona Piel queda cerca de la central), sobre Hilario Medina al norte de la Zona Piel ----
+  { const q = frenteA(HM, [1430, 470], 48);
+    conMarco(q.x, q.z, q.ang, () => {
+      reserva(-70, -75, 70, 26);
+      edificio(0, 0, 120, 26, 9, 0, 'comercial');                                    // terminal
+      g.caja(0, 9, 13.6, 124, .6, 9, 0, col3('#d9d9d4'));                             // marquesina al frente
+      for (const lx of [-55, -30, 0, 30, 55]) g.caja(lx, 0, 17.4, .5, 9, .5, 0, col3('#9a9a96'));
+      g.caja(0, 9.6, 13.2, 70, 3.4, .5, 0, col3('#1d4e89'));
+      letrero('CENTRAL DE AUTOBUSES LEÓN', 60, 2.6, 0, 11.3, 13.6, 0, { fondo: '#1d4e89', color: '#ffffff', borde: false }, false);
+      // andenes techados atrás con autobuses foráneos
+      for (const lz of [-34, -58]) { g.caja(0, 6, lz, 128, .5, 14, 0, col3('#c9ccce')); for (let k = -6; k <= 6; k += 2) g.caja(k * 9.6, 0, lz, .4, 6, .4, 0, col3('#8d9093')); }
+      const COLS = ['#f4f4f2', '#d62828', '#1d4e89', '#2a9d8f', '#e9c46a', '#6c757d'];
+      for (let k = -6; k <= 6; k++) for (const lz of [-34, -58]) { if ((k + lz) % 3 === 0) continue;
+        const c = col3(COLS[(k + 13 + lz) % COLS.length]); g.caja(k * 9.6, .5, lz - 1, 2.6, 3.4, 12.5, 0, c); g.caja(k * 9.6, 2.1, lz + 5.3, 2.5, 1.2, .1, 0, col3('#1e2a33')); }
+      colAgrega({ x: 0, z: 0, hx: 60, hz: 13, a: 0 }); colAgrega({ x: 0, z: -46, hx: 64, hz: 22, a: 0 });
+      placaHito('CENTRAL DE AUTOBUSES', -40, 22, 0, 10);
+    });
+    HITOS.push({ n: 'Central de Autobuses', x: q.x, z: q.z, h: 22, ico: '🚌', col: '#1d4e89' }); }
   // ---- Poliforum León ----
   poliforum(2900, zl(2900) + 135, -1);
   // ---- Zona de la Feria ----
