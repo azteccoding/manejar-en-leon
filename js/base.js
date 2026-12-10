@@ -207,7 +207,7 @@ class GeoT {
 }
 function cullLosas() {
   const cx = camera.position.x, cz = camera.position.z, lim = VISTA * 1.02;
-  for (const m of LOSAS) { const s = m.geometry.boundingSphere; m.visible = Math.hypot(s.center.x - cx, s.center.z - cz) - s.radius < lim; }
+  for (const m of LOSAS) { const s = m.geometry.boundingSphere; m.visible = Math.hypot(s.center.x - cx, s.center.z - cz) - s.radius < (m.userData.cerca || lim); }   // userData.cerca: detalle fino que sólo se dibuja de cerca
   _frus.setFromProjectionMatrix(_pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   for (const m of LOSAS_I) { const s = m.userData.bs; m.visible = Math.hypot(s.center.x - cx, s.center.z - cz) - s.radius < lim && _frus.intersectsSphere(s); }
 }

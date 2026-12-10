@@ -28,8 +28,14 @@ function defineMapa() {
   const LM = new Camino('Boulevard Adolfo López Mateos', 'lm', [[-800, 1010], [0, 1000], [1200, 990], [2500, 1000], [3800, 1020], [5260, 1000], [6760, 990]]);
   // ---- Calle Madero sale de la Plaza hacia el Templo Expiatorio (que está sobre Madero) y llega al Arco; el último tramo es la Y del mapa de Jorge:
   // Calle 5 de Febrero se abre en Calle Prado (oriente) y Calle Juan Valle (poniente), y en medio arranca la Calzada de los Héroes.
-  new Camino('Calle Francisco I. Madero', 'calle', [[50, 350], [46, 378], [25, 410], [4, 442], [0, 470], [0, 520]]);
-  new Camino('Calle 5 de Febrero', 'calle', [[0, 520], [0, 600]]);
+  const MADERO = new Camino('Calle Francisco I. Madero', 'calle', [[50, 350], [49, 362], [36, 384], [14, 402], [2, 414], [0, 424], [0, EXP.z13]]);
+  new Camino('Calle 5 de Febrero', 'calle', [[0, EXP.z13], [0, 600]]);
+  // Mapa de Jorge (10-dic): el Templo Expiatorio queda sobre Madero entre Calle Gral. I. Zaragoza (con la Plaza Expiatorio) y Calle 13 de Septiembre;
+  // Pedro Moreno corre paralela a Madero por el norte real (= oriente del juego) y cierra la manzana.
+  new Camino('Calle Gral. I. Zaragoza', 'calle', [[-110, EXP.zZar], [150, EXP.zZar]]);
+  new Camino('Calle 13 de Septiembre', 'calle', [[-110, EXP.z13], [150, EXP.z13]]);
+  new Camino('Calle Pedro Moreno', 'calle', [[150, 350], [150, EXP.z13]]);
+  LUCES_EN.push([0, EXP.zZar]);
   // Calzada de los Héroes: arroyo vehicular a cada lado y paseo peatonal de cantera al centro (ahí está el Arco); cruza el río por el Puente del Amor
   const CZ = new Camino('Calzada de los Héroes', 'calzada', [[0, 600], [0, zEnCamino(LM, 0).z]], { paso: 5 });
   new Camino('Calle Juan Valle', 'calle', [[0, 600], [-10, 625], [-28, 665], [-60, 722], [-170, 835], [-310, 925], [-430, zEnCamino(LM, -430).z]]);
@@ -77,6 +83,7 @@ function defineMapa() {
   const L = (n, s, off, dir) => ({ c: caminoPorNombre(n), s, off, dir });
   Object.assign(LUGARES, {
     centro: L('Calle Hermanos Aldama', 372, -2.25, -1),
+    expiatorio: { c: MADERO, s: 90, off: 2.25, dir: 1 },
     arco: L('Calle 5 de Febrero', 12, 2.25, 1),
     puente: L('Calzada de los Héroes', 105, 12, 1),
     stadium: L('Boulevard Adolfo López Mateos', 2560, 10.75, 1),
@@ -94,7 +101,8 @@ function defineMapa() {
     { n: 'Mercado Aldama', sub: 'Centro de León', x: -100, z: 100, r: 60 },
     { n: 'Catedral Basílica', sub: 'Álvaro Obregón esquina Hidalgo', x: 200, z: -200, r: 60 },
     { n: 'Teatro Manuel Doblado', sub: 'Pedro Moreno esquina Hermanos Aldama', x: 200, z: 0, r: 55 },
-    { n: 'Templo Expiatorio', sub: 'Sagrado Corazón de Jesús · Calle Madero', x: 50, z: 470, r: 70 },
+    { n: 'Templo Expiatorio', sub: 'Sagrado Corazón de Jesús · Calle Madero', x: 28, z: 528, r: 62 },
+    { n: 'Plaza Expiatorio', sub: 'Calle Madero y Gral. I. Zaragoza', x: 40, z: 462, r: 40 },
     { n: 'Arco de la Calzada', sub: 'Arco Triunfal de León (1893)', x: 0, z: 660, r: 60 },
     { n: 'Calzada de los Héroes', sub: 'Paseo de cantera con jacarandas', x: 0, z: 730, r: 60 },
     { n: 'Puente del Amor', sub: 'Calzada de los Héroes sobre el Malecón del Río de los Gómez', x: 0, z: RIO.zCalz, r: 70 },
@@ -472,53 +480,9 @@ function centro() {
   catedralBasilica(228, -200, Math.PI / 2);
   teatroDoblado(166, 0, -Math.PI / 2);
   reserva(-145, 55, -55, 145); mercadoAldama(-100, 100);
-  // ---- Templo Expiatorio: sobre la Calle Madero, camino al Arco ----
-  expiatorio(14, 470);
+  // ---- Templo Expiatorio y su plaza: sobre la Calle Madero, entre Zaragoza y 13 de Septiembre (js/expiatorio.js) ----
+  expiatorio(); plazaExpiatorio();
   hitosExtras();
-}
-// Templo Expiatorio del Sagrado Corazón de Jesús: neogótico de cantera blanca-gris; la fachada mira al poniente (a la calle)
-function expiatorio(xf, z) {
-  reserva(xf - 4, z - 20, xf + 72, z + 20);
-  const g = DEC.vc, C = col3('#dcd8cf'), C2 = col3('#c4bfb4'), T = col3('#6d6a66'), O = col3('#2b2730');
-  g.caja(xf + 35, 0, z, 62, 22, 26, 0, C);                                  // nave
-  const tri = new THREE.Shape(); tri.moveTo(-13.5, 0); tri.lineTo(13.5, 0); tri.lineTo(0, 10); tri.closePath();
-  g.agregaGeom(new THREE.ExtrudeGeometry(tri, { depth: 60, bevelEnabled: false }), mat4(xf + 5, 22, z, Math.PI / 2), T); // techo a dos aguas
-  for (let k = 0; k < 7; k++) for (const sz of [-1, 1]) {                    // contrafuertes y ventanales
-    const xx = xf + 12 + k * 8.4; g.caja(xx, 0, z + sz * 13.8, 1.6, 19, 1.8, 0, C2);
-    g.agregaGeom(new THREE.CylinderGeometry(0, .9, 4, 4), mat4(xx, 21, z + sz * 13.8, Math.PI / 4), C2);
-    g.caja(xx + 4.2, 6, z + sz * 13.05, 2.4, 11, .2, 0, col3('#3d4f7a'));
-  }
-  for (const sz of [-1, 1]) {                                               // dos torres de la fachada
-    const tz = z + sz * 10;
-    g.caja(xf + 5, 0, tz, 10, 40, 10, 0, C); g.caja(xf + 5, 40, tz, 11, 1.2, 11, 0, C2);
-    g.caja(xf + 5, 41.2, tz, 8, 8, 8, 0, C);
-    for (const [a, b] of [[-1, -1], [-1, 1], [1, -1], [1, 1]]) g.agregaGeom(new THREE.CylinderGeometry(0, .7, 6, 4), mat4(xf + 5 + a * 4.6, 44, tz + b * 4.6, Math.PI / 4), C2);
-    g.agregaGeom(new THREE.CylinderGeometry(0, 5, 16, 8), mat4(xf + 5, 57.2, tz, Math.PI / 8), C2);
-    for (const y of [12, 24, 33]) g.caja(xf - .05, y, tz, .2, 5, 2.2, 0, O);  // ventanas ojivales de las torres
-    colAgrega({ x: xf + 5, z: tz, hx: 5, hz: 5, a: 0 });
-  }
-  g.caja(xf + 2, 0, z, 4, 30, 11, 0, C);                                    // cuerpo central de la fachada
-  const ap = new THREE.Shape(); ap.moveTo(-5.5, 0); ap.lineTo(5.5, 0); ap.lineTo(0, 7); ap.closePath();
-  g.agregaGeom(new THREE.ExtrudeGeometry(ap, { depth: 4, bevelEnabled: false }), mat4(xf, 30, z, Math.PI / 2), C2);
-  const ojiva = (w, h) => { const sh = new THREE.Shape(); sh.moveTo(-w / 2, 0); sh.lineTo(w / 2, 0); sh.lineTo(w / 2, h * .62); sh.quadraticCurveTo(w / 2, h * .9, 0, h); sh.quadraticCurveTo(-w / 2, h * .9, -w / 2, h * .62); sh.closePath(); return sh; };
-  for (const [dz, w, h] of [[0, 4.6, 11], [-6.8, 2.6, 7.5], [6.8, 2.6, 7.5]]) g.agregaGeom(new THREE.ExtrudeGeometry(ojiva(w, h), { depth: .3, bevelEnabled: false }), mat4(xf - .2, .2, z + dz, -Math.PI / 2), col3('#5a3b22'));
-  const rosa = new THREE.Mesh(new THREE.CircleGeometry(4.2, 32), new THREE.MeshBasicMaterial({ map: texRoseton() }));
-  rosa.position.set(xf - .1, 20, z); rosa.rotation.y = -Math.PI / 2; scene.add(rosa);
-  g.caja(xf + 40, 22, z, 13, 14, 13, 0, C);                                 // torre del crucero
-  g.agregaGeom(new THREE.CylinderGeometry(0, 9.5, 14, 4), mat4(xf + 40, 43, z, Math.PI / 4), T);
-  colAgrega({ x: xf + 35, z, hx: 31, hz: 13.5, a: 0 });
-  letrero('TEMPLO EXPIATORIO', 12, 1.2, xf - .3, 15.5, z, -Math.PI / 2, { fondo: '#dcd8cf', color: '#4a3f35', borde: false, fuente: 'Georgia, serif' }, false);
-  fachadaArte('templo-expiatorio-frente', 34, xf - .45, 0, z, -Math.PI / 2);
-  fachadaArte('templo-expiatorio-perfil', 66, xf + 35, 0, z + 14.8, 0); fachadaArte('templo-expiatorio-perfil', 66, xf + 35, 0, z - 14.8, Math.PI, true);
-}
-function texRoseton() {
-  return new THREE.CanvasTexture(lienzo(256, 256, (x) => {
-    x.fillStyle = '#cfc9bd'; x.fillRect(0, 0, 256, 256);
-    const cols = ['#1f4e9c', '#b3202a', '#e0a526', '#2d7d46', '#6a3d9a'];
-    for (let r = 3; r >= 1; r--) for (let k = 0; k < 16; k++) { x.fillStyle = cols[(k + r) % cols.length]; x.beginPath(); x.moveTo(128, 128); x.arc(128, 128, r * 40, k / 16 * 6.283, (k + .8) / 16 * 6.283); x.fill(); }
-    x.strokeStyle = '#cfc9bd'; x.lineWidth = 5; for (let k = 0; k < 16; k++) { const a = k / 16 * 6.283; x.beginPath(); x.moveTo(128, 128); x.lineTo(128 + Math.cos(a) * 124, 128 + Math.sin(a) * 124); x.stroke(); }
-    for (const r of [40, 80, 120]) { x.beginPath(); x.arc(128, 128, r, 0, 7); x.stroke(); }
-  }));
 }
 function genPalacio() {
   return lienzo(512, 544, (x, w, h) => {

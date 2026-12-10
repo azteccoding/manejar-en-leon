@@ -244,9 +244,6 @@ function hitosExtras() {
     }
     F.luz(0, 27, 1); placaHito('PALACIO MUNICIPAL DE LEÓN', -30, -40.5, 0, 9);
     HITOS.push({ n: 'Palacio Municipal', x: 0, z: -96, h: 40, ico: '⌂', col: '#a8553a' }); }
-  HITOS.push({ n: 'Templo Expiatorio', x: 19, z: 470, h: 72, ico: '✝', col: '#6d6a8a' });
-  for (const sz of [-10, 10]) LUCES_HITO.push([12, 20, 470 + sz], [12, 44, 470 + sz], [19, 62, 470 + sz]); LUCES_HITO.push([10, 8, 470], [54, 40, 470]);
-  placaHito('TEMPLO EXPIATORIO', 9.6, 455.6, -Math.PI / 2, 7);
   HITOS.push({ n: 'Zona Piel', x: 1250, z: 1110, h: 34, ico: 'Z', col: '#6b3a1a' });
   HITOS.push({ n: 'Estadio León', x: 1950, z: 820, h: 62, ico: '●', col: '#1f7a3f' });
   HITOS.push({ n: 'Poliforum León', x: 2440, z: 870, h: 40, ico: 'P', col: '#1d3557' });
