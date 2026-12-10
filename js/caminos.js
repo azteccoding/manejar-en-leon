@@ -4,9 +4,9 @@
 //  Ejes: x = oriente, z = sur (norte = -z). Metros.
 // ============================================================
 const sym = (t, a, b) => [[t, a, b], [t, -b, -a]];
-const ALTO = { asf: 0, conc: 0, bus: 0, banq: .15, camellon: .2, cantera: .2, bordo: .25, cicl: .03, parapeto: 1.05 };
-const RODABLE = { asf: 1, conc: 1, bus: 1 };
-const ESC_UV = { asf: 8, conc: 6, bus: 8, banq: 3, camellon: 6, cantera: 4, bordo: 2, cicl: 6, parapeto: 3 };
+const ALTO = { tierra: 0, asf: 0, conc: 0, bus: 0, banq: .15, camellon: .2, cantera: .2, bordo: .25, cicl: .03, parapeto: 1.05 };
+const RODABLE = { tierra: 1, asf: 1, conc: 1, bus: 1 };
+const ESC_UV = { tierra: 7, asf: 8, conc: 6, bus: 8, banq: 3, camellon: 6, cantera: 4, bordo: 2, cicl: 6, parapeto: 3 };
 const PERFILES = {
   calle: { tiras: [['asf', -4.5, 4.5], ...sym('banq', 4.5, 7.5)], marcas: [[0, 'amd']], carriles: [[2.25, 1], [-2.25, -1]], vmax: 11, prio: 1 },
   colonia: { tiras: [['asf', -4, 4], ...sym('banq', 4, 6.5)], marcas: [[0, 'amd']], carriles: [[2, 1], [-2, -1]], vmax: 9, prio: 1 },
@@ -30,6 +30,8 @@ const PERFILES = {
     marcas: [[10.5, 'dis'], [-10.5, 'dis'], [14, 'dis'], [-14, 'dis'], [7.3, 'con'], [-7.3, 'con'], [17.2, 'con'], [-17.2, 'con'], [-19.5, 'cic']],
     carriles: [[8.75, 1], [12.25, 1], [15.75, 1], [-8.75, -1], [-12.25, -1], [-15.75, -1]], vmax: 17, prio: 4
   },
+  // terracería (Camino a Pirules): tierra apisonada, sin banquetas ni rayas
+  terraceria: { tiras: [['tierra', -4.5, 4.5]], marcas: [], carriles: [[2.25, 1], [-2.25, -1]], vmax: 8, prio: 0 },
   rampa: { tiras: [['asf', -4.2, 4.2], ['parapeto', -4.8, -4.2], ['parapeto', 4.2, 4.8]], marcas: [[0, 'dis'], [3.9, 'con'], [-3.9, 'con']], carriles: [[-2, 1], [2, 1]], vmax: 16, prio: 2 },
 };
 const CAMINOS = [];
@@ -133,7 +135,7 @@ function superficie(x, z, y) {
 const MATS_PISO = {};
 function matPiso(t) {
   if (MATS_PISO[t]) return MATS_PISO[t];
-  const f = { asf: TX.asf, conc: TX.conc, bus: TX.bus, banq: TX.banq, camellon: TX.camellon, cantera: TX.cantera, bordo: TX.bordo, cicl: TX.cicl, parapeto: TX.parapeto }[t];
+  const f = { tierra: TX.tierra, asf: TX.asf, conc: TX.conc, bus: TX.bus, banq: TX.banq, camellon: TX.camellon, cantera: TX.cantera, bordo: TX.bordo, cicl: TX.cicl, parapeto: TX.parapeto }[t];
   return MATS_PISO[t] = new THREE.MeshLambertMaterial({ map: f() });
 }
 function construyeCaminos() {

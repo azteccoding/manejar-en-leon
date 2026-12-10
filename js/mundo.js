@@ -130,7 +130,8 @@ function defineMapa() {
     new Camino('Calle Héroes de Izúcar', 'avenida', [[J.x, J.z], PI, M]);
     new Camino('Boulevard Vicente Valtierra', 'blvd', [[VAL.x, VAL.z], [(VAL.x + M[0]) / 2, (VAL.z + M[1]) / 2], M]);
     const K = CAN.en(sJ - 228, 0, {}), dP = [PI[0] - K.x, PI[1] - K.z], lP = Math.hypot(dP[0], dP[1]);
-    new Camino('Camino a Pirules', 'calle', [[K.x, K.z], PI, [PI[0] + dP[0] / lP * 220, PI[1] + dP[1] / lP * 220]]);
+    new Camino('Camino a Pirules', 'terraceria', [[K.x, K.z], PI, [PI[0] + dP[0] / lP * 220, PI[1] + dP[1] / lP * 220]]);   // de terracería (Jorge)
+    FAR.kx = K.x; FAR.kz = K.z;
     FAR.x = PI[0]; FAR.z = PI[1]; FAR.ux = dP[0] / lP; FAR.uz = dP[1] / lP; FAR.ix = dI[0]; FAR.iz = dI[1];
     const nx = J.tz, nz = -J.tx;   // normal hacia la izquierda (norte)
     new Camino('Calle Héroes Bélicos', 'calle', [[J.x, J.z], [J.x + nx * 60 - J.tx * 50, J.z + nz * 60 - J.tz * 50], [J.x + nx * 140 - J.tx * 170, J.z + nz * 140 - J.tz * 170]]);
@@ -1095,6 +1096,28 @@ function canaveral() {
       colAgrega({ x: 0, z: -5, hx: 11, hz: 7, a: 0 }); colAgrega({ x: -12, z: 9, r: .8 });
       fachadaArte('foto-bbva-canaveral', 22, 0, 0, 2.6, 0);
       HITOS.push({ n: 'BBVA', x: 0, z: -5, h: 10, ico: 'B', col: '#072146' });
+    }); }
+  // Camino a Pirules (entre el Cañaveral e Izúcar): barda en la acera NORTE con un parque detrás (cancha de básquetbol de norte a sur y
+  // áreas verdes alrededor) y una MILPA en la acera sur (Jorge, 10-dic)
+  { const dx = FAR.x - FAR.kx, dz = FAR.z - FAR.kz, L = Math.hypot(dx, dz), ux = dx / L, uz = dz / L;
+    const nN = [uz, -ux];   // acera izquierda yendo del Cañaveral a Izúcar = acera NORTE en la realidad
+    const at = (t, d) => [FAR.kx + ux * t + nN[0] * d, FAR.kz + uz * t + nN[1] * d];
+    const angU = Math.atan2(ux, uz), t0 = 45, t1 = L - 30, tm = (t0 + t1) / 2, largo = t1 - t0;
+    // barda norte
+    const b = at(tm, 6); g.caja(b[0], 0, b[1], .3, 2.3, largo, angU, col3('#d9d2c3')); colAgrega({ x: b[0], z: b[1], hx: .2, hz: largo / 2, a: angU });
+    // parque: pasto, cancha de básquetbol (de norte a sur), tableros, árboles
+    const pc = at(tm, 40); conMarco(pc[0], pc[1], Math.atan2(nN[0], nN[1]), () => {   // local +z = alejándose de Pirules: la cancha queda de norte a sur (real)
+      reserva(-largo / 2 + 4, -28, largo / 2 - 4, 28);
+      DEC.vc2.quad([-largo / 2 + 4, .05, 28], [largo / 2 - 4, .05, 28], [largo / 2 - 4, .05, -28], [-largo / 2 + 4, .05, -28], undefined, col3('#5f9a45'));
+      g.caja(0, 0, 0, 16, .1, 29, 0, col3('#2f6f8f')); g.caja(0, .1, 0, 14, .02, 26, 0, col3('#c46a3a'));
+      for (const z of [-13.2, 13.2]) { g.caja(0, 0, z + Math.sign(z) * 1.3, .2, 3.4, .2, 0, col3('#777')); g.caja(0, 3.1, z, 1.8, 1.1, .1, 0, col3('#f2f2f2')); colAgrega({ x: 0, z: z + Math.sign(z) * 1.3, r: .3 }); }
+      for (const [x, z] of [[-14, -20], [14, -20], [-14, 20], [14, 20], [-22, 0], [22, 0], [-30, -12], [30, 12]]) if (Math.abs(x) < largo / 2 - 6) ARBOLES.push([x, z, entre(6, 8), entre(2.6, 3.2), '#4f8a3a', 0]);
+    });
+    // milpa al sur: surcos de maíz
+    const m = at(tm, -40); conMarco(m[0], m[1], angU, () => {   // local +z = a lo largo de Pirules
+      reserva(-28, -largo / 2 + 4, 28, largo / 2 - 4);
+      DEC.vc2.quad([-30, .04, largo / 2 - 4], [30, .04, largo / 2 - 4], [30, .04, -largo / 2 + 4], [-30, .04, -largo / 2 + 4], undefined, col3('#7a5f3e'));
+      for (let x = -28; x <= 28; x += 2.2) g.caja(x, 0, 0, .7, 1.9 + (Math.abs(x * 7) % 3) * .2, largo - 10, 0, col3(Math.round(x / 2.2) % 2 ? '#6f8f2f' : '#7f9c35'));
     }); }
   // Esquina de Héroes de Izúcar con Camino a Pirules (mapa de Jorge): en la mera esquina la Bodega Aurrerá Express Izúcar y, enseguida
   // sobre Izúcar (hacia Valtierra), la Farmacia Guadalajara; las dos del lado oriente de Izúcar y al sur de Pirules
