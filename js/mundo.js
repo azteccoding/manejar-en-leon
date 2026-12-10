@@ -92,6 +92,9 @@ function defineMapa() {
     for (let k = 0; k <= 6; k++) { const u = k / 6, a = (1 - u) * (1 - u), b = 2 * u * (1 - u), c = u * u; pa.push([a * A[0] + b * I[0] + c * B[0], a * A[1] + b * I[1] + c * B[1], Y]); }
     for (const t of [T + 15, T + 40, T + 70, T + 110, T + 150, T + 190, T + 230, T + 260]) pa.push([...en(dN, t), sube(t)]);
     new Camino('Paso elevado de Altacia', 'rampa', pa, { paso: 3 });
+    // Jorge (10-dic): desde Mulza / Boulevard Delta (~1 km pasando Altacia) la carretera 45 ya no se llama López Mateos sino BOULEVARD AEROPUERTO, hasta Silao
+    const sDelta = q.s + 980; LM.sDelta = sDelta;
+    LM.nombreEn = (x, z, s) => (s !== undefined ? s : frenteA(LM, [x, z], 0).s) > sDelta ? 'Boulevard Aeropuerto' : 'Boulevard Adolfo López Mateos';
     ALT.oeste = en(dW, T + 260); ALT.norte = en(dN, T + 260);
     new Camino('Boulevard Juan José Torres Landa', 'blvd', [en(dW, 1500), en(dW, 900), ALT.oeste]);
     new Camino('Carretera Silao–León', 'blvd', [ALT.norte, en(dN, 900), en(dN, 1500)]); }
