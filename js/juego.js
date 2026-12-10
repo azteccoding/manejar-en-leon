@@ -96,6 +96,8 @@ function leeEntrada() {
   if (p) {
     acel = bv(7); freno = bv(6);   // RT acelera, LT frena (presión variable)
     if (p.mapping !== 'standard' && p.axes.length >= 6 && !p.buttons[7]) { acel = (p.axes[5] + 1) / 2; freno = (p.axes[2] + 1) / 2; }
+    // gatillo del acelerador progresivo (Jorge 10-dic: llegaba muy rápido al 100 %): hay que apretarlo hasta el fondo para el 100 %
+    acel = Math.pow(clamp((acel - .04) / .96, 0, 1), 2.2);
     giro = zm(p.axes[0] || 0); mx = zm(p.axes[2] || 0); my = zm(p.axes[3] || 0);
     if (p.mapping !== 'standard' && p.axes.length >= 6) { mx = zm(p.axes[3] || 0); my = zm(p.axes[4] || 0); }
   }
@@ -278,7 +280,8 @@ function fisica(dt) {
   } else if (T.sel === 'R' && vF > -12) fuerza = -6.5 * a;   // en reversa, RT acelera hacia atrás
   if (T.sel !== 'R' && vF < -1 && fuerza > 0) fuerza = 0;
   vF += fuerza * (agarre < .7 ? .6 : 1) * dt;
-  if (fr > 0) vF -= Math.sign(vF) * Math.min(Math.abs(vF), 15 * fr * dt);
+  // frenos (Jorge 10-dic: el Bugatti tardaba en frenar): responden desde poquito gatillo y con más fuerza; el Bugatti además frena con su alerón a alta velocidad
+  if (fr > 0) { const f = Math.pow(fr, .7), dec = AUTO_ID === 'bugatti' ? 24 + Math.min(14, Math.abs(vF) * .12) : 17; vF -= Math.sign(vF) * Math.min(Math.abs(vF), dec * f * dt); }
   if (ENT.mano) vF -= Math.sign(vF) * Math.min(Math.abs(vF), 5 * dt);
   const sgn = Math.sign(vF);
   vF -= sgn * Math.min(Math.abs(vF), (.3 + arrastre + .00035 * vF * vF + (a === 0 && fr === 0 ? .7 : 0)) * dt);
