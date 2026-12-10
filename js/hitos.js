@@ -48,6 +48,26 @@ function kiosco(x, z) {
   LUCES_HITO.push([x, 5, z]);
 }
 
+// agua de la Fuente de los Leones: chorro alto al centro, cortina que escurre del tazón y cuatro chorros de las fauces de los leones
+function chorrosLeones(x, z, Y0) {
+  const N = LIG ? 260 : 700, pos = new Float32Array(N * 3), pt = [];
+  for (let i = 0; i < N; i++) pt.push({ k: i % 10, t: Math.random() * 1.6, a: Math.random() * Math.PI * 2 });
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const pts = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xe4f6ff, size: .2, transparent: true, opacity: .8, depthWrite: false })); pts.frustumCulled = false; scene.add(pts);
+  ANIMA.push((dt) => {
+    for (let i = 0; i < N; i++) {
+      const v = pt[i]; v.t += dt; let x0, y0, z0;
+      if (v.k < 3) { const T = 1.5; if (v.t > T) { v.t -= T; v.a = Math.random() * Math.PI * 2; } const t = v.t, d = t * .5;   // chorro central
+        x0 = x + Math.sin(v.a) * d; z0 = z + Math.cos(v.a) * d; y0 = Y0 + 5.4 + t * 6.2 - t * t * 4.9; if (y0 < Y0 + 4.98) { y0 = Y0 + 4.98; } }
+      else if (v.k < 7) { const T = .85; if (v.t > T) { v.t -= T; v.a = Math.random() * Math.PI * 2; } const t = v.t;            // cortina del borde
+        x0 = x + Math.sin(v.a) * (4.6 + t * .6); z0 = z + Math.cos(v.a) * (4.6 + t * .6); y0 = Y0 + 4.95 - t * t * 4.9 * 1.2; if (y0 < Y0 + .62) y0 = Y0 + .62; }
+      else { const T = .7; if (v.t > T) v.t -= T; const t = v.t, a = (i % 4) * Math.PI / 2 + (Math.random() - .5) * .06, d = 2.3 + t * 3.4;   // fauces
+        x0 = x + Math.sin(a) * d; z0 = z + Math.cos(a) * d; y0 = Y0 + 2.1 + t * 1.2 - t * t * 4.9; if (y0 < Y0 + .62) y0 = Y0 + .62; }
+      pos[i * 3] = x0; pos[i * 3 + 1] = y0; pos[i * 3 + 2] = z0;
+    }
+    geo.attributes.position.needsUpdate = true;
+  });
+}
 // ---------- Plaza Fundadores con la Fuente de los Leones ----------
 function plazaFundadores(x, z, m = 42) {   // m = medio lado de la plaza (la real mide unos 62 × 69 m)
   const g = DEC.vc, a = m - 12;
@@ -56,19 +76,55 @@ function plazaFundadores(x, z, m = 42) {   // m = medio lado de la plaza (la rea
   scene.add(piso.malla(new THREE.MeshLambertMaterial({ map: tex('piso-plaza-principal', () => TX.cantera().image) }), 'plaza-fundadores'));
   for (const [px, pz, w, d] of [[x, z + m, m * 2, .6], [x, z - m, m * 2, .6], [x + m, z, .6, m * 2], [x - m, z, .6, m * 2]]) { g.caja(px, 0, pz, w, .5, d, 0, col3(CANTERA2)); colAgrega({ x: px, z: pz, hx: w / 2, hz: d / 2, a: 0 }); }
   for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]]) ARBOLES.push([x + i * a, z + j * a, 6, 3, '#3f6e2c', 1]);
-  // Fuente de los Leones: taza de cantera con cuatro leones de bronce
-  colAgrega({ x, z, r: 7.4 });
+  // Fuente de los Leones (fotos reales): gran pileta circular de cantera rosada con borde en talud; al centro una plataforma de cantera
+  // clara y un núcleo de piedra oscura con CUATRO cabezas de león (melena, fauces abiertas que echan agua) y sus garras hacia afuera;
+  // encima un TAZÓN enorme y plano como sombrilla invertida, con el borde festoneado de mascarones; chorro al centro y agua que escurre.
+  colAgrega({ x, z, r: 8.3 });
   if (!impostor('fuente-leones', 8, x, .2, z, 0)) {
-    g.agregaGeom(new THREE.CylinderGeometry(7, 7.3, .9, 16), mat4(x, .67, z), col3(CANTERA));
-    g.agregaGeom(new THREE.CylinderGeometry(7.25, 7.25, .16, 16), mat4(x, 1.18, z), col3(CANTERA2));
-    g.agregaGeom(new THREE.CylinderGeometry(1.1, 1.4, 4.2, 10), mat4(x, 2.4, z), col3(CANTERA));
-    g.agregaGeom(new THREE.CylinderGeometry(3, 1.2, .7, 14), mat4(x, 3.4, z), col3(CANTERA2));
-    g.agregaGeom(new THREE.CylinderGeometry(.5, .7, 2, 8), mat4(x, 4.6, z), col3(CANTERA));
-    g.agregaGeom(new THREE.CylinderGeometry(1.6, .6, .45, 12), mat4(x, 5.7, z), col3(CANTERA2));
-    g.agregaGeom(new THREE.SphereGeometry(.45, 8, 6), mat4(x, 6.3, z), col3(CANTERA));
-    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; leon(g, x + Math.sin(a) * 4.2, .9, z + Math.cos(a) * 4.2, a, .9, BRONCE); g.agregaGeom(new THREE.BoxGeometry(1.6, .9, 2.6), mat4(x + Math.sin(a) * 4.2, .9 + .2, z + Math.cos(a) * 4.2, a), col3(CANTERA2)); }
-    const agua = new THREE.Mesh(new THREE.CylinderGeometry(6.6, 6.6, .1, 24), new THREE.MeshLambertMaterial({ map: TX.agua(), color: 0x9fd0e0 })); agua.position.set(x, 1.05, z); scene.add(agua);
-    chorros(x, z, 4.2);
+    const OS = col3('#4d5953'), OS2 = col3('#3c4642'), OS3 = col3('#7d8984'), CR = col3('#a98d84'), CR2 = col3('#bba096'), CL = col3('#dcd2c4'), CL2 = col3('#c9bfb1');
+    const V2 = (u, v) => new THREE.Vector2(u, v), Y0 = .2;
+    const torno = (pts, col, n = 48) => g.agregaGeom(new THREE.LatheGeometry(pts.map(q => V2(q[0], q[1])), n), mat4(x, Y0, z), col);
+    // pileta: muro con talud por fuera, corona ancha y piso
+    torno([[8.25, 0], [8.25, .12], [7.75, .82], [7.15, .86], [7.05, .3]], CR);
+    torno([[7.78, .8], [7.7, .9], [7.12, .9], [7.08, .84]], CR2);
+    g.agregaGeom(new THREE.CircleGeometry(7.08, 40), mat4(x, Y0 + .28, z, 0, 1, 1, 1, -Math.PI / 2), col3('#6f7f86'));
+    const agua = new THREE.Mesh(new THREE.CylinderGeometry(7.06, 7.06, .06, 40), new THREE.MeshLambertMaterial({ map: TX.agua(), color: 0x8fc4d6, transparent: true, opacity: .88 }));
+    agua.position.set(x, Y0 + .62, z); scene.add(agua);
+    // plataforma central de cantera clara (dos escalones) con canales de agua hacia las esquinas
+    g.agregaGeom(new THREE.BoxGeometry(6.4, .75, 6.4), mat4(x, Y0 + .375, z, Math.PI / 4), CL2);
+    g.agregaGeom(new THREE.BoxGeometry(5.4, .35, 5.4), mat4(x, Y0 + .92, z, Math.PI / 4), CL);
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2; g.agregaGeom(new THREE.BoxGeometry(.5, .06, 3.2), mat4(x + Math.sin(a) * 2.4, Y0 + 1.1, z + Math.cos(a) * 2.4, a), col3('#7aa7b8')); }
+    // núcleo de piedra oscura
+    g.agregaGeom(new THREE.CylinderGeometry(1.15, 1.35, 2.5, 16), mat4(x, Y0 + 2.35, z), OS2);
+    const L = (k, f, l, y) => { const a = k * Math.PI / 2; return [x + Math.sin(a) * f + Math.cos(a) * l, Y0 + y, z + Math.cos(a) * f - Math.sin(a) * l]; };
+    const pon = (geo, k, f, l, y, col, sx = 1, sy = 1, sz = 1, rx = 0) => { const p = L(k, f, l, y); g.agregaGeom(geo, mat4(p[0], p[1], p[2], k * Math.PI / 2, sx, sy, sz, rx), col); };
+    const E = (n = 10, m = 8) => new THREE.SphereGeometry(1, n, m);
+    for (let k = 0; k < 4; k++) {
+      // cabeza de león mirando hacia afuera
+      pon(E(14, 10), k, 1.15, 0, 2.45, OS, 1.15, 1.25, .62);                                   // melena (disco grande)
+      for (let i = 0; i < 14; i++) { const t = i / 14 * Math.PI * 2; pon(new THREE.ConeGeometry(.2, .75, 5), k, 1.3, Math.cos(t) * 1.05, 2.45 + Math.sin(t) * 1.15, OS2, 1, 1, .6, 0); }   // mechones
+      pon(E(), k, 1.62, 0, 2.5, OS3, .6, .66, .5);                                              // cara
+      pon(E(), k, 2.0, 0, 2.28, OS, .32, .26, .3);                                              // hocico
+      pon(E(6, 5), k, 2.3, 0, 2.36, OS2, .1, .08, .08);                                         // nariz
+      pon(new THREE.BoxGeometry(.36, .12, .2), k, 2.18, 0, 2.08, col3('#1d2321'));               // fauces abiertas
+      pon(E(6, 5), k, 2.12, 0, 1.92, OS, .2, .09, .16);                                         // quijada
+      for (const s2 of [-1, 1]) { pon(E(6, 5), k, 1.98, s2 * .24, 2.7, col3('#262d2a'), .07, .05, .05); pon(E(6, 5), k, 1.55, s2 * .45, 3.02, OS, .14, .16, .08); }   // ojos y orejas
+      for (const s2 of [-1, 1]) pon(E(6, 5), k, 1.9, s2 * .38, 2.82, OS3, .2, .07, .12);        // cejas
+      // garras sobre la plataforma y cuerpo echado que sale hacia el lado
+      for (const s2 of [-1, 1]) { pon(E(8, 6), k, 2.1, s2 * .55, 1.3, OS, .32, .22, .62); for (let d = -1; d <= 1; d++) pon(E(5, 4), k, 2.65, s2 * .55 + d * .13, 1.25, OS2, .08, .08, .1); }
+      pon(E(10, 8), k, 1.55, -1.3, 1.5, OS, .55, .45, 1.1);                                      // lomo
+      pon(new THREE.TorusGeometry(.38, .12, 6, 12, Math.PI * 1.4), k, 1.3, 1.65, 1.48, OS3, 1, 1, 1);   // voluta
+      pon(new THREE.BoxGeometry(1, .9, .25), k, 2.75, 0, 1.08, OS3); pon(new THREE.BoxGeometry(.7, .6, .1), k, 2.9, 0, 1.12, OS);   // cartela al frente
+    }
+    // TAZÓN superior: amplio y plano, festoneado de mascarones
+    g.agregaGeom(new THREE.CylinderGeometry(.75, 1.05, .6, 14), mat4(x, Y0 + 3.85, z), OS2);
+    torno([[.6, 3.95], [1.6, 4.05], [2.9, 4.3], [4.15, 4.68], [4.55, 4.9], [4.5, 5.1], [4.2, 5.02], [2.9, 4.72], [1.4, 4.55], [0, 4.5]], OS, 40);
+    for (let i = 0; i < 24; i++) { const t = i / 24 * Math.PI * 2, px = x + Math.sin(t) * 4.5, pz = z + Math.cos(t) * 4.5;
+      g.agregaGeom(new THREE.SphereGeometry(.24, 6, 5), mat4(px, Y0 + 4.96, pz, t, 1, 1.1, .55), OS3);
+      g.agregaGeom(new THREE.SphereGeometry(.09, 5, 4), mat4(x + Math.sin(t) * 4.62, Y0 + 4.92, z + Math.cos(t) * 4.62, t), OS2); }
+    g.agregaGeom(new THREE.CircleGeometry(4.25, 32), mat4(x, Y0 + 4.98, z, 0, 1, 1, 1, -Math.PI / 2), col3('#5f93a3'));   // agua del tazón
+    g.agregaGeom(new THREE.CylinderGeometry(.18, .26, .5, 8), mat4(x, Y0 + 5.2, z), OS3);                                // surtidor
+    chorrosLeones(x, z, Y0);
   }
   placaHito('FUENTE DE LOS LEONES · PLAZA FUNDADORES', x, z + m - 6, 0, 12);
   LUCES_HITO.push([x, 3.5, z], [x - a + 4, 4, z + a - 4], [x + a - 4, 4, z - a + 4]);

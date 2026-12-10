@@ -309,6 +309,65 @@ const PAL = {
 };
 function tinte(e) { const t = col3(elige(PAL[e] || PAL.comercial)); return hayArte('fachada-' + e) ? t.map(v => .75 + v * .25) : t; }
 // Un edificio orientado; base en (x,z), ancho w (frente), fondo d, alto h, ángulo
+// fachada colonial en 3D, alineada con la textura (vanos cada 4 m): cornisa alta y pretil, cornisa de entrepiso, zócalo, pilastras,
+// marcos de cantera, balcones con herrería en la planta alta (Jorge: que se vean preciosos). No usa números al azar.
+function decoColonial(x, z, w, d, h, ang, t, cercaFund, sinPuertas = false) {
+    // pilastras en las orillas, balcones con herrería en la planta alta y marcos de cantera en los vanos (Jorge: que se vean preciosos)
+    const c = Math.cos(ang), sn = Math.sin(ang), hw = w / 2, hd = d / 2, Q = (lx, lz) => [x + lx * c + lz * sn, z - lx * sn + lz * c];
+    const CAN = col3(cercaFund ? '#e6d3b8' : '#ddd0bc'), CAN2 = col3('#c4ad90'), HI = col3('#1c1c1c');
+    { const q = Q(0, hd + .2); TECHOS.caja(q[0], h - .45, q[1], w + .3, .45, .45, ang, CAN, null, false); TECHOS.caja(q[0], h, q[1], w + .1, .7, .3, ang, t, null, false); TECHOS.caja(q[0], h + .7, q[1], w + .2, .12, .4, ang, CAN2, null, false); }
+    if (h > 5.6) { const q = Q(0, hd + .12); TECHOS.caja(q[0], 4.9, q[1], w + .1, .25, .3, ang, CAN, null, false); }
+    if (!sinPuertas) { const q = Q(0, hd + .1); TECHOS.caja(q[0], 0, q[1], w + .12, .7, .22, ang, CAN2, null, false); }
+    for (const e of [-1, 1]) { const q = Q(e * (hw - .25), hd + .14); TECHOS.caja(q[0], sinPuertas ? 4.6 : 0, q[1], .55, h - .45 - (sinPuertas ? 4.6 : 0), .28, ang, CAN, null, false); }
+    for (let lx = -hw + 2; lx < hw - 1.2; lx += 4) {
+      const qv = Q(lx, hd + .05);
+      if (!sinPuertas) { TECHOS.caja(qv[0], 4.15, qv[1], 1.95, .18, .12, ang, CAN, null, false);                                  // dintel de la puerta
+      for (const e of [-1, 1]) { const qj = Q(lx + e * .9, hd + .05); TECHOS.caja(qj[0], 0, qj[1], .18, 4.15, .12, ang, CAN, null, false); } }
+      if (h >= 8.4) {
+        const qb = Q(lx, hd + .38), qr = Q(lx, hd + .72);
+        TECHOS.caja(qb[0], 5.95, qb[1], 1.9, .14, .8, ang, CAN, null, false);                                  // losa del balcón
+        TECHOS.caja(qr[0], 6.09, qr[1], 1.84, .07, .04, ang, HI, null, false); TECHOS.caja(qr[0], 7.0, qr[1], 1.84, .05, .05, ang, HI, null, false);
+        for (let k = -4; k <= 4; k++) { const qk = Q(lx + k * .22, hd + .72); TECHOS.caja(qk[0], 6.09, qk[1], .03, .92, .03, ang, HI, null, false); }
+        for (const e of [-1, 1]) { const qs = Q(lx + e * .92, hd + .38); TECHOS.caja(qs[0], 6.09, qs[1], .04, .92, .7, ang, HI, null, false); }
+        const qm = Q(lx, hd + .05); TECHOS.caja(qm[0], 9.05, qm[1], 1.5, .3, .14, ang, CAN, null, false);    // cornisa sobre la ventana
+        for (const e of [-1, 1]) { const qj = Q(lx + e * .66, hd + .05); TECHOS.caja(qj[0], 6.09, qj[1], .16, 2.96, .1, ang, CAN, null, false); }
+      }
+    }
+  }
+// Marco colonial de la Plaza Fundadores (Fuente de los Leones): casonas de dos pisos en rojo, rosa y ocre con PORTALES (arcos en la
+// planta baja) y balcones de herrería, de frente a la plaza, donde no haya calle ni otro edificio (fotos reales). Sin números al azar.
+function marcoFundadores(cx, cz, ang, m) {
+  const PALC = ['#b8453f', '#d6826f', '#c4554c', '#e3b98f', '#a8403c', '#cf7a6a', '#e8cfa6', '#b8453f'];
+  const CAN = col3('#e6d3b8'), PISO = col3('#d9c6ad'); let n = 0;
+  const arco = (() => { const sh = new THREE.Shape(); sh.moveTo(-1.75, 0); sh.lineTo(1.75, 0); sh.lineTo(1.75, 4.6); sh.lineTo(-1.75, 4.6); sh.closePath();
+    const ho = new THREE.Path(); ho.moveTo(-1.3, 0); ho.lineTo(1.3, 0); ho.lineTo(1.3, 2.75); ho.absarc(0, 2.75, 1.3, 0, Math.PI, false); ho.lineTo(-1.3, 0); sh.holes.push(ho);
+    return new THREE.ExtrudeGeometry(sh, { depth: .55, bevelEnabled: false, curveSegments: 8 }); })();
+  for (let k = 0; k < 4; k++) {
+    const a = ang + k * Math.PI / 2, fx = Math.sin(a), fz = Math.cos(a), rx = Math.cos(a), rz = -Math.sin(a);
+    for (let tt = -m + 6; tt <= m - 6; tt += 12.5) {
+      const w = 12, d = 13, h = n % 3 === 1 ? 9.6 : 8.9, dist = m + 3.5 + d / 2;
+      const X = cx + fx * dist + rx * tt, Z = cz + fz * dist + rz * tt, ba = Math.atan2(-fx, -fz);   // local +z = hacia la fuente
+      const c = Math.cos(ba), sn = Math.sin(ba), Q = (lx, lz) => [X + lx * c + lz * sn, Z - lx * sn + lz * c];
+      let ok = true, x0 = 1e9, z0 = 1e9, x1 = -1e9, z1 = -1e9;
+      for (const [lx, lz] of [[-w / 2, -d / 2], [w / 2, -d / 2], [w / 2, d / 2], [-w / 2, d / 2], [0, 0], [0, d / 2], [0, -d / 2]]) { const q = Q(lx, lz);
+        x0 = Math.min(x0, q[0]); z0 = Math.min(z0, q[1]); x1 = Math.max(x1, q[0]); z1 = Math.max(z1, q[1]); if (sobreCamino(q[0], q[1], .5)) { ok = false; break; } }
+      const celdas = [], fondo = []; for (let lx = -w / 2 + 1.5; lx <= w / 2 - 1.5; lx += 2) for (let lz = -d / 2 + 1.5; lz <= d / 2 - 1.5; lz += 2) { const q = Q(lx, lz); celdas.push(q); if (lz < d / 2 - 5) fondo.push(q); }   // muestreo del rectángulo girado (el frente pisa la orilla reservada de la plaza)
+      if (!ok || fondo.some(q => !ocupaLibre(q[0], q[1], q[0], q[1]))) continue;
+      for (const q of celdas) ocupaMarca(q[0] - 1, q[1] - 1, q[0] + 1, q[1] + 1);
+      const t = col3(PALC[n++ % PALC.length]).map(v => .2 + v * .8), P4 = 4.2;   // P4 = fondo del portal
+      { const q = Q(0, -P4 / 2); geoE('colonial').caja(q[0], 0, q[1], w, h, d - P4, ba, t, ESTILOS.colonial.uv, true); }
+      { const q = Q(0, d / 2 - P4 / 2); geoE('colonial').caja(q[0], 4.6, q[1], w, h - 4.6, P4, ba, t, ESTILOS.colonial.uv, true); }
+      { const A = Q(-w / 2, d / 2), B = Q(w / 2, d / 2), C = Q(w / 2, -d / 2), D = Q(-w / 2, -d / 2); TECHOS.quad([A[0], h, A[1]], [B[0], h, B[1]], [C[0], h, C[1]], [D[0], h, D[1]], undefined, col3('#8f877e')); }
+      for (let i = 0; i < 3; i++) { const q = Q(-w / 2 + 2 + i * 4, d / 2 - .55); TECHOS.agregaGeom(arco, mat4(q[0], 0, q[1], ba, 4 / 3.5, 1, 1), t); }   // portales
+      { const q = Q(0, d / 2 - P4 / 2); TECHOS.caja(q[0], .02, q[1], w, .06, P4, ba, PISO, null, false); TECHOS.caja(q[0], 4.45, q[1], w - .2, .1, P4 - .2, ba, col3('#efe6d8'), null, false); }   // piso y plafón del portal
+      for (let i = 0; i < 3; i++) { const q = Q(-w / 2 + 2 + i * 4, -P4 / 2 + (d - P4) / 2 + .05); TECHOS.caja(q[0], 0, q[1], 1.6, 3, .1, ba, col3('#4a3018'), null, false); }   // puertas al fondo del portal
+      { const q = Q(0, d / 2 - .25); TECHOS.caja(q[0], 4.55, q[1], w + .1, .22, .6, ba, CAN, null, false); }
+      { const q = Q(0, d / 2 + 1.9); TECHOS.caja(q[0], .02, q[1], w + .6, .2, 3.8, ba, PISO, null, false); }   // banqueta de cantera hasta la plaza
+      decoColonial(X, Z, w, d, h, ba, t, true, true);
+      colAgrega({ x: X, z: Z - 0, hx: w / 2, hz: d / 2, a: ba });
+    }
+  }
+}
 function edificio(x, z, w, d, h, ang, est) {
   if (est === 'duplex') {   // dúplex blanco de 3 pisos; enfrente (local +z = hacia la calle) sus cajones con raya y a veces un auto
     geoE('duplex').caja(x, 0, z, w, h, d, ang, [1, 1, 1], ESTILOS.duplex.uv, true);
@@ -321,12 +380,15 @@ function edificio(x, z, w, d, h, ang, est) {
     colAgrega({ x, z, hx: w / 2, hz: d / 2, a: ang });
     return;
   }
-  const t = tinte(est === 'piel' ? 'piel' : est === 'vidrio' ? 'comercial' : est);
+  const fu = TRAZO.lugares.fundadores.c, cercaFund = est === 'colonial' && Math.hypot(x - fu[0], z - fu[1]) < 95;
+  const t = cercaFund ? col3(elige(['#b8453f', '#c4554c', '#cf7a6a', '#d99a7c', '#e3b98f', '#b8453f', '#a8403c', '#e8cfa6'])).map(v => .3 + v * .7)
+    : tinte(est === 'piel' ? 'piel' : est === 'vidrio' ? 'comercial' : est);
   const banda = (est === 'comercial' || est === 'piel') && h > 6 ? 4.5 : 0;
   if (banda) { geoE(est === 'piel' ? 'piel' : 'local').caja(x, 0, z, w, banda, d, ang, [1, 1, 1], ESTILOS.local.uv, true); }
   const eArriba = est === 'piel' ? 'comercial' : est;
   geoE(eArriba).caja(x, banda, z, w, h - banda, d, ang, eArriba === 'vidrio' ? [1, 1, 1] : t, ESTILOS[eArriba].uv, true);
   const ct = col3(est === 'casa' ? elige(['#9a9188', '#b06a4f', '#8d8a84']) : elige(['#8b8782', '#9c958c', '#7b7772']));
+  if (est === 'colonial') decoColonial(x, z, w, d, h, ang, t, cercaFund);
   const c = Math.cos(ang), s = Math.sin(ang), hw = w / 2, hd = d / 2;
   const P = (lx, lz) => [x + lx * c + lz * s, h, z - lx * s + lz * c];
   TECHOS.quad(P(-hw, hd), P(hw, hd), P(hw, -hd), P(-hw, -hd), undefined, ct);
@@ -571,6 +633,7 @@ function centro() {
   conMarco(U.plaza.c[0], U.plaza.c[1], ang, plazaPrincipal);
   // Plaza Fundadores con la Fuente de los Leones: al norponiente de la Plaza Principal
   conMarco(U.fundadores.c[0], U.fundadores.c[1], ang, () => plazaFundadores(0, 0, 30));
+  marcoFundadores(U.fundadores.c[0], U.fundadores.c[1], ang, 30);
   // Catedral: sobre Álvaro Obregón, pasando la esquina de Hidalgo, del lado norte (fachada a Obregón)
   { const q = frenteA(calle('Calle Álvaro Obregón'), U.catedral.c, 24, 12); catedralBasilica(q.x, q.z, q.ang); }
   // Teatro Manuel Doblado: Pedro Moreno esquina Hermanos Aldama, del lado sur (fachada a Pedro Moreno)
