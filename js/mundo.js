@@ -579,10 +579,10 @@ function calzadaArco() {
   for (let z = zA + 30; z < zF - 10; z += 24) for (const sx of [-1, 1]) { // estatuas de héroes sobre pedestales
     if (!libre(z)) continue;
     const x = sx * 2.6; g.caja(x, .2, z, 1.6, 2.4, 1.6, 0, col3(CANTERA2)); g.caja(x, 2.6, z, 1.9, .2, 1.9, 0, col3(CANTERA));
-    g.agregaGeom(new THREE.CylinderGeometry(.32, .42, 1.7, 7), mat4(x, 3.65, z), col3(BRONCE)); g.agregaGeom(new THREE.SphereGeometry(.26, 8, 6), mat4(x, 4.75, z), col3(BRONCE));
+    g.agregaGeom(new THREE.CylinderGeometry(.32, .42, 1.7, 5), mat4(x, 3.65, z), col3(BRONCE)); g.agregaGeom(new THREE.SphereGeometry(.26, 6, 4), mat4(x, 4.75, z), col3(BRONCE));
     colAgrega({ x, z, r: 1.1 });
   }
-  for (const sx of [-1, 1]) for (let z = zA - 34; z < zF + 16; z += 6) { // bolardos de cantera: el paseo es peatonal
+  for (const sx of [-1, 1]) for (let z = zA - 34; z < zF + 16; z += 8) { // bolardos de cantera: el paseo es peatonal
     if (sobreAsf(sx * 10.6, z, 0, CZ) || sobreAsf(sx * 9, z, 0, CZ) || Math.abs(rioLat(sx * 10.6, z).d) < RIO.M + 1) continue;
     g.caja(sx * 10.25, .2, z, .34, .7, .34, 0, col3(CANTERA2)); colAgrega({ x: sx * 10.25, z, r: .42 });
   }
@@ -638,7 +638,7 @@ function lopezMateos() {
   edificio(2040, 1120, 34, 26, 26, 0, 'vidrio'); letrero('HOTEL PLAZA STADIUM', 18, 2, 2040, 23, 1106.6, Math.PI, { fondo: '#0c3b6e' }, false);
   planoArte('plaza-stadium-entrada', 24, 16, 1955, 8, 1049.4, Math.PI);
   // ---- Forum Cultural Guanajuato (MAHG y Teatro del Bicentenario), junto al estadio, y Parque Explora sobre Francisco Villa ----
-  forumCultural(1660, 905);
+  forumCultural(1660, 926);
   explora(2265, 690);
   // ---- Zona Piel: arco de entrada sobre Hilario Medina ----
   const HM = caminoPorNombre('Boulevard Hilario Medina');
@@ -697,8 +697,10 @@ function estacionamiento(x0, z0, x1, z1) {
   for (let x = x0 + 3; x < x1 - 3; x += 3) { if (R() < .45) continue; const z = R() < .5 ? z0 + 3 : z1 - 3; if (z1 - z0 < 10) continue; DEC.vc.caja(x, .1, z, 1.75, 1.35, 4.2, 0, col3(elige(['#c0392b', '#ecf0f1', '#2c3e50', '#7f8c8d', '#2980b9', '#bdc3c7', '#111']))); colAgrega({ x, z, hx: .9, hz: 2.1, a: 0 }); }
 }
 function estadio(x, z) {
-  reserva(x - 125, z - 100, x + 125, z + 100);
-  const g = DEC.vc2, N = 40, rx0 = 62, rz0 = 44, rx1 = 112, rz1 = 88, H = 26;
+  reserva(x - 125, z - 100, x + 125, z + 150);
+  estacionamiento(x - 118, z + 98, x + 118, z + 138);
+  const hayArteEst = !!impostor('estadio-leon', 46, x, 0, z, 0, { perfilNec: true });   // con arte (estadio-leon-frente/-perfil/-3-4) se cambia el modelo por las imágenes
+  const g = hayArteEst ? { quad() { } } : DEC.vc2, N = 40, rx0 = 62, rz0 = 44, rx1 = 112, rz1 = 88, H = 26;
   for (let i = 0; i < N; i++) {
     const a0 = i / N * Math.PI * 2, a1 = (i + 1) / N * Math.PI * 2;
     const P = (a, rx, rz, y) => [x + Math.cos(a) * rx, y, z + Math.sin(a) * rz];
@@ -718,7 +720,7 @@ function estadio(x, z) {
   }
   letrero('ESTADIO LEÓN · NOU CAMP', 46, 5, x, 16, z + rz1 + 1.2, 0, { fondo: '#1f5a33' }, false);
   letrero('ESTADIO LEÓN · NOU CAMP', 46, 5, x, 16, z - rz1 - 1.2, Math.PI, { fondo: '#1f5a33' }, false);
-  placaHito('ESTADIO LEÓN', x - 40, z + rz1 + 12, 0, 8);
+  placaHito('ESTADIO LEÓN', x - 40, z + 144, 0, 8);
   for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) LUCES_HITO.push([x + sx * 100, 50, z + sz * 70]);
 }
 function bota(x, z) {
@@ -741,6 +743,8 @@ function poliforum(x, z) {
   letrero('POLIFORUM LEÓN', 46, 6, x, 18, z + 78.2, 0, { fondo: '#1d3557', color: '#ffffff' }, false);
   estacionamiento(x - 140, z + 80, x + 140, z + 105);
   planoArte('poliforum-entrada', 45, 30, x, 15, z + 78.6, 0);
+  fachadaArte('poliforum-frente', 150, x, 0, z + 78.8, 0); fachadaArte('poliforum-perfil', 140, x + 140.3, 0, z, Math.PI / 2); fachadaArte('poliforum-perfil', 140, x - 140.3, 0, z, -Math.PI / 2, true);
+  placaHito('POLIFORUM LEÓN', x - 70, z + 92, 0, 8); LUCES_HITO.push([x - 30, 20, z + 80], [x + 30, 20, z + 80]);
 }
 function feria(x, z) {
   reserva(x - 300, z - 190, x + 300, z + 160);

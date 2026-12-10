@@ -177,7 +177,7 @@ function mercadoAldama(x, z) {
 // ---------- Museo de Arte e Historia de Guanajuato (MAHG) y Teatro del Bicentenario, en el Forum Cultural Guanajuato ----------
 function forumCultural(x, z) { // fachada al sur (hacia López Mateos)
   const F = marco(x, z, 0), P1 = col3('#e4dccd'), P2 = col3('#cfc4b0'), VID = col3('#3c5f78'), ROJ = col3('#9a3b2e'), O = col3('#2b2b2b');
-  F.reserva(-110, -78, 110, 34);
+  F.reserva(-110, -78, 110, 46);
   HITOS.push({ n: 'Museo MAHG · Forum Cultural', x, z, h: 46, ico: 'M', col: '#7a5ea8' });
   F.col(-28, -30, 52, 26); F.col(62, -34, 26, 26);
   for (const lx of [-66, -40, -14, 12]) F.luz(lx, 9, 4); F.luz(62, 30, -8); F.luz(62, 10, -6);
@@ -214,6 +214,8 @@ function explora(x, z) { // entrada al poniente (hacia el Boulevard Francisco Vi
   { const p = F.P(0, 44); placaHito('PARQUE EXPLORA · CENTRO DE CIENCIAS', p[0], p[1], -Math.PI / 2, 12); }
   if (impostor('explora', 34, x, 0, z, -Math.PI / 2, { perfilNec: true })) return;
   const cols = ['#f2b705', '#1f8fd0', '#d7263d', '#6a4c93', '#2a9d8f'];
+  { const q = [F.P(-58, 0), F.P(58, 0), F.P(58, 62), F.P(-58, 62)].map(v => [v[0], .05, v[1]]); DEC.vc2.quad(q[0], q[1], q[2], q[3], undefined, col3('#d9d4c8'));   // explanada hasta el Boulevard Francisco Villa
+    for (let k = -2; k <= 2; k++) for (const lz of [20, 48]) { if (k === 0) continue; const t = F.P(k * 20, lz); ARBOLES.push([t[0], t[1], 7, 3, k % 2 ? '#5b8a3a' : '#8e6bc7', 0]); } }
   F.caja(0, 0, -40, 92, 10, 44, B); F.caja(0, 10, -40, 93, .6, 45, G);
   [[-34, 14, 18], [-12, 18, 20], [12, 13, 18], [34, 16, 20]].forEach(([lx, h, w], k) => { F.caja(lx, 0, -20, w, h, 16, col3(cols[k])); F.caja(lx, h, -20, w + .6, .5, 16.6, G); F.caja(lx, 3, -11.9, w - 5, h - 7, .2, col3('#27465c')); });
   F.caja(0, 0, -9, 26, 7, 10, col3('#27465c')); F.caja(0, 7, -7, 32, .8, 16, col3(cols[4]));        // acceso de vidrio con marquesina
@@ -291,12 +293,14 @@ function actualizaGuias(cam) {
   GUIAS.orden.sort((a, b) => HITOS[a]._d - HITOS[b]._d);
   for (const i of GUIAS.orden) {
     const h = HITOS[i], d = h._d, o = i * 12;
-    if (d < 130 || d > 5200) { for (let k = 0; k < 12; k++) p[o + k] = 0; continue; }
-    const k = d > DM ? DM / d : 1, dd = d * k, w = clamp(dd * .085, 12, 400), al = w / 4;
-    const rumbo = Math.atan2(h.x - cx, h.z - cz);
-    let nivel = 0; for (const q of puestos) { let dr = Math.abs(rumbo - q.r); if (dr > Math.PI) dr = Math.PI * 2 - dr; if (dr < .1 && q.n >= nivel) nivel = q.n + 1; }   // si dos quedan en la misma dirección, se apilan
-    puestos.push({ r: rumbo, n: nivel });
-    const px = cx + (h.x - cx) * k, pz = cz + (h.z - cz) * k, py = cy + (h.h + 6 - cy) * k + al * .5 + nivel * al * 1.08;
+    if (d < 130 || d > 6000 || puestos.length >= (LIG ? 6 : 8)) { for (let k = 0; k < 12; k++) p[o + k] = 0; continue; }   // sólo las más cercanas, para no llenar la pantalla
+    const k = d > DM ? DM / d : 1, dd = d * k, w = clamp(dd * .15, 16, 700), al = w / 4;
+    const rumbo = Math.atan2(h.x - cx, h.z - cz), altA = al / dd;
+    // elevación (tangente) del centro de la etiqueta; si otra ya puesta queda en la misma dirección y altura, ésta se sube encima
+    let el = (h.h + 6 - cy) / d + altA * .5, movio = true;
+    while (movio) { movio = false; for (const q of puestos) { let dr = Math.abs(rumbo - q.r); if (dr > Math.PI) dr = Math.PI * 2 - dr; if (dr < .19 && Math.abs(el - q.e) < (altA + q.a) * .56) { el = q.e + (altA + q.a) * .58; movio = true; } } }
+    puestos.push({ r: rumbo, e: el, a: altA });
+    const px = cx + (h.x - cx) * k, pz = cz + (h.z - cz) * k, py = cy + el * dd;
     p[o] = px - rx * w / 2; p[o + 1] = py - al / 2; p[o + 2] = pz - rz * w / 2;
     p[o + 3] = px + rx * w / 2; p[o + 4] = py - al / 2; p[o + 5] = pz + rz * w / 2;
     p[o + 6] = px + rx * w / 2; p[o + 7] = py + al / 2; p[o + 8] = pz + rz * w / 2;

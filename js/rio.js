@@ -42,7 +42,7 @@ function rioDefineCaminos(CZ, LM) {
   for (const a of [Math.PI / 4, Math.PI / 2, 3 * Math.PI / 4]) pts.push([fin.x + (-fin.tz * Math.cos(a) + fin.tx * Math.sin(a)) * V, fin.z + (fin.tx * Math.cos(a) + fin.tz * Math.sin(a)) * V]);
   for (const i of [...idx].reverse()) pts.push(rioP(i, -V));
   for (const a of [Math.PI / 4, Math.PI / 2, 3 * Math.PI / 4]) pts.push([ini.x + (ini.tz * Math.cos(a) - ini.tx * Math.sin(a)) * V, ini.z + (-ini.tx * Math.cos(a) - ini.tz * Math.sin(a)) * V]);
-  const M = RIO.cam = new Camino('Malecón del Río de los Gómez', 'calle', pts, { cerrado: true, paso: 4, prio: 2 });
+  const M = RIO.cam = new Camino('Malecón del Río de los Gómez', 'calle', pts, { cerrado: true, paso: 5, prio: 2 });
   // orilla del lado del Arco = Vialidad Inferior (como en el mapa); la otra orilla = Malecón
   M.nombreEn = (x, z) => rioLat(x, z).lat < 0 ? 'Vialidad Inferior · Malecón del Río de los Gómez' : 'Malecón del Río de los Gómez';
   // semáforos donde el malecón cruza la Calzada y el Boulevard López Mateos, y donde la Calzada llega al Boulevard
@@ -61,7 +61,7 @@ function construyeRio() {
   const gl = renderer.getContext(), at = gl.getContextAttributes ? gl.getContextAttributes() : null;
   RIO.hondo = !!(at && at.stencil);
   const yB = RIO.hondo ? -.06 : .05, yM = RIO.hondo ? -1.7 : .05, yP = RIO.hondo ? -3.4 : .05, yA = RIO.hondo ? -3.25 : .07;
-  const PASTO = col3('#5f8a3e'), PASTO2 = col3('#6f9a48'), CONC = col3('#b4aea2'), CONC2 = col3('#9d978b'), PRETIL = col3('#c9b9a8'), TAPA = col3('#b59b86');
+  const PASTO = col3('#5f8a3e'), PASTO2 = col3('#648f42'), CONC = col3('#b4aea2'), CONC2 = col3('#9d978b'), PRETIL = col3('#c9b9a8'), TAPA = col3('#b59b86');
   const agua = new Geo(), masc = new Geo();
   for (let i = 0; i < n; i++) for (let lat = -15.5; lat <= 15.5; lat += 3.1) { const p = rioP(i, lat); ocupaMarca(p[0] - 2, p[1] - 2, p[0] + 2, p[1] + 2); }
   for (const [e, sg] of [[S[0], -1], [S[n - 1], 1]]) for (let a = 0; a <= 22; a += 4) for (let b = -18; b <= 18; b += 4) { const x = e.x + sg * e.tx * a - e.tz * b, z = e.z + sg * e.tz * a + e.tx * b; ocupaMarca(x - 2, z - 2, x + 2, z + 2); }
@@ -70,7 +70,7 @@ function construyeRio() {
     agua.quad(P(i, -W, yA), P(i, W, yA), P(j, W, yA), P(j, -W, yA), [0, v0, 1.6, v0, 1.6, v1, 0, v1]);
     masc.quad(P(i, -M, -.06), P(i, M, -.06), P(j, M, -.06), P(j, -M, -.06));
     for (const sg of [-1, 1]) {
-      g.quad(P(i, sg * M, yB), P(i, sg * 9.4, yM), P(j, sg * 9.4, yM), P(j, sg * M, yB), undefined, i % 2 ? PASTO : PASTO2);          // talud de pasto
+      g.quad(P(i, sg * M, yB), P(i, sg * 9.4, yM), P(j, sg * 9.4, yM), P(j, sg * M, yB), undefined, i % 4 < 2 ? PASTO : PASTO2);          // talud de pasto
       g.quad(P(i, sg * 9.4, yM), P(i, sg * (W - .2), yP), P(j, sg * (W - .2), yP), P(j, sg * 9.4, yM), undefined, i % 2 ? CONC : CONC2);  // zampeado de concreto
       g.quad(P(i, sg * M, .03), P(i, sg * 15.5, .03), P(j, sg * 15.5, .03), P(j, sg * M, .03), undefined, PASTO);                      // franja verde junto al malecón
       // pretil de cantera (y su colisión) donde no pasa una calle; en tramos cortos para rematar bien contra los puentes
@@ -83,12 +83,12 @@ function construyeRio() {
         if (!libre && k0 >= 0) {
           const u0 = k0 / 4, u1 = k / 4, um = (u0 + u1) / 2, len = Math.hypot(dx, dz) * (u1 - u0) + .12;
           const cx = a.x + dx * um - lerp(a.tz, b.tz, um) * lat, cz = a.z + dz * um + lerp(a.tx, b.tx, um) * lat;
-          deco.caja(cx, 0, cz, .42, .78, len, ang, PRETIL); deco.caja(cx, .78, cz, .6, .1, len, ang, TAPA);
+          deco.caja(cx, 0, cz, .42, .78, len, ang, PRETIL); if (!LIG) deco.caja(cx, .78, cz, .6, .1, len, ang, TAPA);
           colAgrega({ x: cx, z: cz, hx: .3, hz: len / 2, a: ang });
           k0 = -1;
         }
       }
-      if (i % 3 === (sg > 0 ? 0 : 1)) { const p = rioP(i, sg * 13.9); if (!sobreCamino(p[0], p[1], 1)) ARBOLES.push([p[0], p[1], entre(6, 9), entre(2.4, 3.4), elige(['#4f8a3a', '#5f9a45', '#467a30', '#8e6bc7']), 0]); }
+      if (i % 5 === (sg > 0 ? 0 : 2)) { const p = rioP(i, sg * 13.9); if (!sobreCamino(p[0], p[1], 1)) ARBOLES.push([p[0], p[1], entre(6, 9), entre(2.4, 3.4), elige(['#4f8a3a', '#5f9a45', '#467a30', '#8e6bc7']), 0]); }
     }
   }
   // puntas: el río entra y sale por una bóveda (muro de concreto con boca oscura) y el pretil cierra el canal
@@ -159,7 +159,7 @@ function rioPuente(c, s0, s1, dentro) {
           const b = c.en(ini + (fin - ini) * (k + 1) / n, lat, {}), mx = (a.x + b.x) / 2, mz = (a.z + b.z) / 2, len = Math.hypot(b.x - a.x, b.z - a.z), an = Math.atan2(b.x - a.x, b.z - a.z);
           g.caja(mx, 0, mz, .34, .26, len, an, COL2);            // guarnición
           g.caja(mx, 1.0, mz, .3, .14, len, an, COL2);           // pasamanos
-          if (fino) for (const u of [.2, .4, .6, .8]) g.caja(a.x + (b.x - a.x) * u, .26, a.z + (b.z - a.z) * u, .14, .74, .14, an, COL);   // balaustres
+          if (fino) g.caja(mx, .26, mz, .16, .74, len - .5, an, COL);   // antepecho de cantera (un solo tablero por tramo: barato de dibujar)
           else g.caja(mx, .55, mz, .08, .08, len, an, COL);
           colAgrega({ x: mx, z: mz, hx: .28, hz: len / 2 + .05, a: an });
         }
@@ -188,8 +188,8 @@ function puenteDelAmor() {
     for (const s of [-1, 1]) {
       g2.quad([s * A, y0 - .45, z0], [s * A, y1 - .45, z1], [s * A, y1, z1], [s * A, y0, z0], undefined, BL);       // viga de orilla
       g2.quad([s * A, y0 + 1.05, z0], [s * A, y1 + 1.05, z1], [s * A, y1 + 1.15, z1], [s * A, y0 + 1.15, z0], undefined, BL); // pasamanos
-      g.caja(s * A, y0, z0, .1, 1.1, .1, 0, GR);                                                                     // postes del barandal
-      if (i % 2 === 0 && Math.abs(d0) < H1) for (let k = 0; k < 3; k++) g.caja(s * (A + .06), y0 + .35 + k * .22, z0 + 1 + k * .7, .09, .14, .12, 0, col3(elige(['#e63946', '#ffb703', '#ff006e', '#8338ec', '#3a86ff', '#c9c9c9']))); // candados
+      if (i % 2 === 0) g.caja(s * A, y0, z0, .1, 1.1, .1, 0, GR);                                                    // postes del barandal
+      if (i % 2 === 0 && Math.abs(d0) < H1) for (let k = 0; k < 2; k++) g.caja(s * (A + .06), y0 + .35 + k * .3, z0 + 1 + k * .9, .09, .14, .12, 0, col3(elige(['#e63946', '#ffb703', '#ff006e', '#8338ec', '#3a86ff', '#c9c9c9']))); // candados
     }
   }
   // apoyos: en las franjas de pasto entre cada malecón y el canal, y donde arrancan las rampas
@@ -212,7 +212,7 @@ function puenteDelAmor() {
   const geoCor = new THREE.ExtrudeGeometry(cor, { depth: .24, bevelEnabled: false, curveSegments: 6 });
   for (const s of [-1, 1]) {
     g.agregaGeom(geoCor, mat4(s * (A + .3) - .12, Y1 + 4.3, zc, Math.PI / 2, 1.25, 1.25, 1), ROJO);
-    letrero('PUENTE DEL AMOR', 9, 1.15, s * (A + .32), Y1 + .58, zc, s * Math.PI / 2, { fondo: '#ffffff', color: '#d62839', borde: false, fuente: 'Georgia, serif' }, false);
+    letrero('PUENTE DEL AMOR', 9, 1.15, s * (A + .32), Y1 + .58, zc, s * Math.PI / 2, { fondo: '#ffffff', color: '#d62839', borde: false, fuente: 'Georgia, serif' }, false).material.side = THREE.FrontSide;   // una cara: por detrás no se ve al revés
   }
   LUCES_HITO.push([0, Y1 + 5, zc], [-A, Y1 + 1.5, zc - 14], [A, Y1 + 1.5, zc + 14]);
   HITOS.push({ n: 'Puente del Amor', x: 0, z: zc, h: 17, ico: '♥', col: '#d62839' });
