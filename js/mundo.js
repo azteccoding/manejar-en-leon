@@ -376,7 +376,7 @@ function edificio(x, z, w, d, h, ang, est) {
     if (R() < .7) { const q = P(entre(-hw + 1, hw - 1), entre(-hd + 1, -1)); TECHOS.agregaGeom(GEO_TINACO, mat4(q[0], h + .55, q[2]), col3('#1d1d1d')); }
     const m = P(0, hd + 2.7, 0); TECHOS.caja(m[0], 0, m[2], w, .06, 5.4, ang, col3('#9a9a96'), null, false);   // cochera de concreto
     for (let lx = -hw + .1; lx <= hw; lx += w / 2 - .1) { const r = P(lx, hd + 2.7, 0); TECHOS.caja(r[0], .06, r[2], .15, .02, 5.2, ang, col3('#f2f2f2'), null, false); }
-    for (const lx of [-w / 4, w / 4]) if (R() < .5) { const q = P(lx, hd + 2.7, 0); autoEstacionado(TECHOS, q[0], q[2], ang, elige(['#c0392b', '#ecf0f1', '#2c3e50', '#7f8c8d', '#2980b9', '#bdc3c7', '#111'])); colAgrega({ x: q[0], z: q[2], hx: .9, hz: 2.1, a: ang }); }
+    for (const lx of [-w / 4, w / 4]) if (R() < .5) { const q = P(lx, hd + 2.7, 0); autoEstacionado(TECHOS, q[0], q[2], ang, elige(['#c0392b', '#ecf0f1', '#2c3e50', '#7f8c8d', '#2980b9', '#bdc3c7', '#111']), true); }
     colAgrega({ x, z, hx: w / 2, hz: d / 2, a: ang });
     return;
   }
@@ -1076,7 +1076,9 @@ function plazaQuijote(q) {
     HITOS.push({ n: 'Don Quijote · placita del Teatro Doblado', x: 0, z: 0, h: 8, ico: 'Q', col: '#5b4a32' });
   });
 }
-function autoEstacionado(g, x, z, a, col) {
+function autoEstacionado(g, x, z, a, col, suelto = false) {
+  // suelto: es un auto de verdad (js/estacionamiento.js): se dibuja y se mueve desde allá, y a lo mucho en 10 minutos se va (Jorge 10-dic)
+  if (suelto) { if (FANTASMA) return; const w = MARCO.on ? mwSiempre(x, z) : [x, z]; SUELTOS.push({ x: w[0], z: w[1], a: a + (MARCO.on ? MARCO.ang : 0), col }); return; }
   const C = col3(col), V = col3('#1d2730'), N = col3('#151515'), c = Math.cos(a), s = Math.sin(a), P = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c];
   g.caja(x, .32, z, 1.76, .7, 4.25, a, C);
   const q = P(0, -.2); g.caja(q[0], 1.02, q[1], 1.56, .55, 2.2, a, V); g.caja(q[0], 1.57, q[1], 1.6, .08, 2.0, a, C);
@@ -1088,7 +1090,7 @@ function estacionamiento(x0, z0, x1, z1, lote = null) {   // lote (Altacia): los
   if (lote) lote.filas.push({ x0, x1, z0, z1 });
   for (let x = x0 + 3; x < x1 - 3; x += 3) { if (R() < .45) continue; const z = R() < .5 ? z0 + 3 : z1 - 3; if (z1 - z0 < 10) continue; const col = elige(['#c0392b', '#ecf0f1', '#2c3e50', '#7f8c8d', '#2980b9', '#bdc3c7', '#111']);
     if (lote) { lote.autos.push({ x, z, col }); continue; }
-    autoEstacionado(DEC.vc, x, z, 0, col); colAgrega({ x, z, hx: .9, hz: 2.1, a: 0 }); }
+    autoEstacionado(DEC.vc, x, z, 0, col, true); }
 }
 function estadio(x, z, f = 1, o = {}) {   // f = -1: el frente (estacionamiento y placa) mira al norte; o.alBoulevard: sin estacionamiento, y el letrero y la placa en la cabecera +x (la que da al boulevard)
   if (o.alBoulevard) reserva(x - 122, z - 96, x + 152, z + 96);

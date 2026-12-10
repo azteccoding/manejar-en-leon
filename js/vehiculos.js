@@ -198,7 +198,7 @@ function creaTrafico() {
   SOMBRAS.mesh.frustumCulled = false; scene.add(SOMBRAS.mesh);
   aplicaTraficoVisible();
 }
-function aplicaTraficoVisible() { for (const v of TRAF) v.g.visible = traficoOn && v.activo !== false; for (const k in EST.inst) EST.inst[k].visible = traficoOn; }
+function aplicaTraficoVisible() { for (const v of TRAF) v.g.visible = traficoOn && v.activo !== false; for (const k in EST.inst) EST.inst[k].visible = traficoOn; if (EST.cajaIM) EST.cajaIM.visible = traficoOn; }
 // ---- hora pico: cuántos autos extra según la hora del reloj del juego ----
 const PICO = { extras: [], t: 0 };
 function trapecio(h, a, b, c, d) { return h <= a || h >= d ? 0 : h < b ? (h - a) / (b - a) : h <= c ? 1 : (d - h) / (d - c); }

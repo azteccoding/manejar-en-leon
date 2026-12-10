@@ -257,6 +257,7 @@ function mat4(x, y, z, ry = 0, sx = 1, sy = 1, sz = 1, rx = 0, rz = 0) {
 const COL = { cel: 32, mapa: new Map() };
 function colKey(ix, iz) { return ix * 73856 + iz; }
 let FANTASMA = false;   // edificio que se calcula pero no se pone (ver QUITA en mundo.js)
+const SUELTOS = [];   // autos estacionados del resto de la ciudad (cocheras, estacionamientos): se vuelven autos del tráfico
 const LOTE = { m: null, filas: [], autos: [] };   // estacionamiento de Altacia: marco local y autos anotados por mundo.js
 function colAgrega(o) { // o: {x,z,r} círculo  |  {x,z,hx,hz,a} caja
   if (FANTASMA) return;
