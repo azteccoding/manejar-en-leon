@@ -135,7 +135,7 @@ function defineMapa() {
     zn('Calzada de los Héroes', 'Paseo de cantera con jacarandas', pCZ(330), 110),
     zn('Malecón del Río de los Gómez', 'Río de los Gómez', [rm.x, rm.z], 110),
     zn('Zona Piel', 'Calzado, chamarras y bolsas · Boulevard Hilario Medina', [1440, 720], 210),
-    zn('Central de Autobuses', 'Terminal de autobuses foráneos · Boulevard Hilario Medina', [1430, 470], 90),
+    zn('Central de Autobuses', 'Estación Central de Autobuses · Boulevard Hilario Medina', [1560, 450], 110),
     zn('Forum Cultural Guanajuato', 'Museo de Arte e Historia (MAHG) · Teatro del Bicentenario', [1640, 1210], 190),
     zn('Calzada de los Héroes', 'Tramo oriente, hacia Vasco de Quiroga y el Estadio', pCZ(CZ.L * .7), 80),
     zn('Boulevard Vasco de Quiroga', 'Entre el Forum Cultural y el Estadio León', [1772, 1060], 45),
@@ -715,22 +715,42 @@ function lopezMateos() {
   { const q = frenteA(LM, U.plazaZapato.c, 40, 12);   // Plaza del Zapato: al oriente de Hilario Medina, fachada a López Mateos
     conMarco(q.x, q.z, q.ang, () => { reserva(-33, -17, 33, 19); edificio(0, 0, 60, 30, 9, 0, 'piel');
       letrero('PLAZA DEL ZAPATO', 30, 3, 0, 11, 15.4, 0, { fondo: '#5a3416', color: '#f3d9a0', fuente: 'Georgia, serif' }, false); }); }
-  // ---- Central de Autobuses de León (Jorge: la Zona Piel queda cerca de la central), sobre Hilario Medina al norte de la Zona Piel ----
-  { const q = frenteA(HM, [1430, 470], 48);
-    conMarco(q.x, q.z, q.ang, () => {
-      reserva(-70, -75, 70, 26);
-      edificio(0, 0, 120, 26, 9, 0, 'comercial');                                    // terminal
-      g.caja(0, 9, 13.6, 124, .6, 9, 0, col3('#d9d9d4'));                             // marquesina al frente
-      for (const lx of [-55, -30, 0, 30, 55]) g.caja(lx, 0, 17.4, .5, 9, .5, 0, col3('#9a9a96'));
-      g.caja(0, 9.6, 13.2, 70, 3.4, .5, 0, col3('#1d4e89'));
-      letrero('CENTRAL DE AUTOBUSES LEÓN', 60, 2.6, 0, 11.3, 13.6, 0, { fondo: '#1d4e89', color: '#ffffff', borde: false }, false);
-      // andenes techados atrás con autobuses foráneos
-      for (const lz of [-34, -58]) { g.caja(0, 6, lz, 128, .5, 14, 0, col3('#c9ccce')); for (let k = -6; k <= 6; k += 2) g.caja(k * 9.6, 0, lz, .4, 6, .4, 0, col3('#8d9093')); }
+  // ---- Central de Autobuses de León: edificio en MEDIA LUNA CÓNCAVA abierto hacia Hilario Medina (foto y mapa de Jorge, 10-dic),
+  //      al oriente del boulevard, entre Blvd. La Luz y C. Españita; adentro de la curva, la vuelta de los taxis con su estacionamiento ----
+  { const q = frenteA(HM, [1560, 470], 12);
+    conMarco(q.x, q.z, q.ang, () => {   // local: +z = hacia Hilario Medina; el centro de la curva queda junto al boulevard
+      const C = [0, -8], R = 78, A = 1.42, N = 26, H = 12, D = 20;
+      const BL = col3('#f1f1ee'), BL2 = col3('#dcdcd8'), ROJO = col3('#b3262e'), VID = col3('#3d5566'), GRIS = col3('#9a9da0'), ASF = col3('#55585b');
+      reserva(-90, -100, 90, -2);
+      const P = (t, r) => [C[0] + Math.sin(t) * r, C[1] - Math.cos(t) * r];
+      for (let k = 0; k < N; k++) {
+        const t0 = -A + 2 * A * k / N, t1 = -A + 2 * A * (k + 1) / N, tm = (t0 + t1) / 2, L = 2 * (R + D / 2) * Math.sin(A / N) + .4;
+        const ang = tm, m = P(tm, R + D / 2);
+        g.caja(m[0], 0, m[1], L, H, D, ang, BL2);                                       // cuerpo (3 pisos)
+        const f = P(tm, R + .3);
+        for (const y of [0, 4.1, 8.2]) { g.caja(f[0], y + .9, f[1], L - .3, 2.4, .3, ang, VID); g.caja(f[0], y + 3.3, f[1], L, .8, .5, ang, BL); }   // ventanales y losas blancas
+        if (k % 2 === 0) g.caja(f[0], 4.9, f[1], L, .35, .7, ang, ROJO);               // barandal rojo
+        g.caja(f[0], H, f[1], L + .2, 1.4, .9, ang, BL);                                // pretil donde va el letrero
+        const c = P(tm, R - 9);                                                          // marquesina curva sobre el andén de taxis
+        g.caja(c[0], 5, c[1], L * (R - 9) / R + .3, .35, 9, ang, BL);
+        if (k % 3 === 0) { const pc = P(tm, R - 13); g.caja(pc[0], 0, pc[1], .45, 5, .45, 0, GRIS); }
+        colAgrega({ x: m[0], z: m[1], hx: L / 2, hz: D / 2, a: ang });
+      }
+      // letrero ESTACIÓN CENTRAL DE AUTOBUSES en letras sobre la curva, de cara al boulevard
+      const pal = ['ESTACIÓN', 'CENTRAL', 'DE', 'AUTOBUSES'];
+      pal.forEach((w, k) => { const t = -.62 + k * .41, f = P(t, R - .4); letrero(w, w.length * 1.7, 2, f[0], H + 1.1, f[1], t + Math.PI, { fondo: '#f1f1ee', color: '#1d4e89', borde: false }, false); });
+      // patio de la vuelta: piso, isletas naranjas y estacionamiento
+      DEC.vc2.quad([-70, .04, -10], [70, .04, -10], [70, .04, -80], [-70, .04, -80], undefined, ASF);
+      for (const lx of [-40, -14, 14, 40]) { g.caja(lx, 0, -38, 1.4, .3, 26, 0, col3('#e39b2d')); }
+      for (let k = 0; k < 18; k++) { const lx = -54 + (k % 9) * 13.5, lz = k < 9 ? -24 : -52; if ((k * 7) % 5 === 0) continue;
+        g.caja(lx, .1, lz, 1.8, 1.4, 4.3, 0, col3(['#f4f4f2', '#d62828', '#2c3e50', '#bdc3c7', '#2a9d8f'][k % 5])); }   // autos y taxis
+      // estacionamiento de varios pisos en la punta norte, con barandales rojos (como en la foto)
+      { const e = P(A + .12, R - 4); g.caja(e[0], 0, e[1], 30, 13, 40, A, BL); for (const y of [3.2, 6.6, 10]) g.caja(e[0], y, e[1], 30.4, .9, 40.4, A, ROJO); colAgrega({ x: e[0], z: e[1], hx: 15, hz: 20, a: A }); }
+      // andenes de autobuses foráneos detrás de la media luna
       const COLS = ['#f4f4f2', '#d62828', '#1d4e89', '#2a9d8f', '#e9c46a', '#6c757d'];
-      for (let k = -6; k <= 6; k++) for (const lz of [-34, -58]) { if ((k + lz) % 3 === 0) continue;
-        const c = col3(COLS[(k + 13 + lz) % COLS.length]); g.caja(k * 9.6, .5, lz - 1, 2.6, 3.4, 12.5, 0, c); g.caja(k * 9.6, 2.1, lz + 5.3, 2.5, 1.2, .1, 0, col3('#1e2a33')); }
-      colAgrega({ x: 0, z: 0, hx: 60, hz: 13, a: 0 }); colAgrega({ x: 0, z: -46, hx: 64, hz: 22, a: 0 });
-      placaHito('CENTRAL DE AUTOBUSES', -40, 22, 0, 10);
+      for (let k = 0; k < 14; k++) { const t = -1.2 + k * .185, b = P(t, R + D + 9); g.caja(b[0], .5, b[1], 2.6, 3.4, 12.5, t, col3(COLS[k % COLS.length])); }
+      placaHito('CENTRAL DE AUTOBUSES', -30, 4, 0, 10);
+      LUCES_HITO.push(...[-.8, 0, .8].map(t => { const f = P(t, R - 3); return [f[0], 14, f[1]]; }));
     });
     HITOS.push({ n: 'Central de Autobuses', x: q.x, z: q.z, h: 22, ico: '🚌', col: '#1d4e89' }); }
   // ---- Altacia (sur del boulevard) y Vía Alta (norte): mapa de Jorge, en sus coordenadas originales ----
