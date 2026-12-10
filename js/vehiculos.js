@@ -173,7 +173,7 @@ function creaTrafico() {
   // Central de Autobuses: siempre con taxis y camiones dando la vuelta adentro de la media luna (Jorge 10-dic)
   for (const l of CARRILES.filter(l => l.c.central)) { const n = LIG ? 3 : 5; for (let k = 0; k < n; k++) nuevo(k % 3 === 2 ? 'camion' : 'taxi', l, l.c.L * (k + R() * .3) / n, { vmax: 7 }); }
   // camiones de pasajeros (carril derecho de boulevares grandes)
-  const derechos = CARRILES.filter(l => !l.bus && ['lm', 'calzada', 'blvd', 'canaveral'].includes(l.c.tipo) && Math.abs(l.off) === Math.max(...l.c.pf.carriles.filter(q => !q[2]).map(q => Math.abs(q[0]))));
+  const derechos = CARRILES.filter(l => !l.bus && ['lm', 'calzada', 'blvd', 'canaveral', 'canaveralSur'].includes(l.c.tipo) && Math.abs(l.off) === Math.max(...l.c.pf.carriles.filter(q => !q[2]).map(q => Math.abs(q[0]))));
   for (let k = 0; k < (LIG ? 4 : 8); k++) { const l = elige(derechos); nuevo('camion', l, entre(20, l.c.L - 20), { paradaCada: 420 }); }
   // Optibús en el carril confinado
   for (const l of CARRILES.filter(l => l.bus)) for (let k = 0; k < (LIG ? 2 : 3); k++) nuevo('optibus', l, l.c.L * (k + .3) / (LIG ? 2 : 3), { vmax: 15 });

@@ -24,6 +24,12 @@ const PERFILES = {
     marcas: [[5.5, 'dis'], [-5.5, 'dis'], [9, 'dis'], [-9, 'dis'], [2.3, 'con'], [-2.3, 'con'], [12.2, 'con'], [-12.2, 'con'], [-14.5, 'cic']],
     carriles: [[3.75, 1], [7.25, 1], [10.75, 1], [-3.75, -1], [-7.25, -1], [-10.75, -1]], vmax: 17, prio: 4
   },
+  // Cañaveral tramo sur (de la glorieta del ovni hacia el Milenio): camellón ancho con andador de concreto al centro para correr (foto de Jorge)
+  canaveralSur: {
+    tiras: [['camellon', -7, -1.6], ['banq', -1.6, 1.6], ['camellon', 1.6, 7], ...sym('conc', 7, 17.5), ['bordo', -18, -17.5], ['cicl', -21, -18], ['banq', -24.5, -21], ['banq', 17.5, 21.5]],
+    marcas: [[10.5, 'dis'], [-10.5, 'dis'], [14, 'dis'], [-14, 'dis'], [7.3, 'con'], [-7.3, 'con'], [17.2, 'con'], [-17.2, 'con'], [-19.5, 'cic']],
+    carriles: [[8.75, 1], [12.25, 1], [15.75, 1], [-8.75, -1], [-12.25, -1], [-15.75, -1]], vmax: 17, prio: 4
+  },
   rampa: { tiras: [['asf', -4.2, 4.2], ['parapeto', -4.8, -4.2], ['parapeto', 4.2, 4.8]], marcas: [[0, 'dis'], [3.9, 'con'], [-3.9, 'con']], carriles: [[-2, 1], [2, 1]], vmax: 16, prio: 2 },
 };
 const CAMINOS = [];

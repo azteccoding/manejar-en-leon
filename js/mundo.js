@@ -110,7 +110,7 @@ function defineMapa() {
   new Camino('Calle San Nicolás', 'calle', [[GLO.x + d45, GLO.z + d45], ...oP([[5380, -580], [5500, -460]])]);
   // ---- Boulevard Cañaveral (inaugurado 18-ago-2026): 1.5 km, 3 carriles por sentido, concreto hidráulico, ciclovía bidireccional ----
   const CAN = new Camino('Boulevard Cañaveral', 'canaveral', [[GLO.x + d45, GLO.z - d45], ...oP([[5400, -840], [5520, -950], [5640, -1015], [6000, -1035], [6760, -1000]])]);
-  new Camino('Boulevard Cañaveral', 'canaveral', [...oP([[5380, 420], [5360, 0], [5300, -420]]), [GLO.x, GLO.z + GLO.r]]); // tramo sur: del Milenio a la glorieta
+  new Camino('Boulevard Cañaveral', 'canaveralSur', [...oP([[5380, 420], [5360, 0], [5300, -420]]), [GLO.x, GLO.z + GLO.r]]).sur = true; // tramo sur: del Milenio a la glorieta, con andador para correr en el camellón
   // ---- Boulevard Vicente Valtierra: NO llega a la glorieta; entronca con el Cañaveral más adelante (yendo desde el ovni), en la esquina de la
   //      Escuela Primaria Miguel Hidalgo, que queda a la IZQUIERDA del Cañaveral antes del cruce (mapa de Jorge, 10-dic) ----
   { const xV = oX(5560), pV = [xV, zEnCamino(CAN, xV).z]; VAL.x = pV[0]; VAL.z = pV[1]; VAL.s = zEnCamino(CAN, xV).s;
@@ -386,7 +386,7 @@ function sembrar() {
       const ancho = med[2] - med[1];
       const paso = c.tipo === 'calzada' ? 11 : c.tipo === 'lm' ? 24 : 16;
       for (let s = 8; s < c.L - 8; s += paso * ralo * (LIG ? 1.5 : 1) * (c.tipo === 'calzada' && s > RIO.sCalz + 190 ? 2 : 1)) {   // pasando el Puente del Amor el camellón lleva menos árboles
-        const lats = c.tipo === 'calzada' ? [-6.5, 6.5] : [0];
+        const lats = c.tipo === 'calzada' ? [-6.5, 6.5] : c.tipo === 'canaveralSur' ? [] : [0];   // Cañaveral sur: el centro es el andador (lleva sus propios postes verdes)
         for (const lat of lats) {
           c.en(s, lat, tmp); if (sobreAsf(tmp.x, tmp.z, 0, c)) continue;
           if (vedado(tmp.x, tmp.z)) continue;   // ni sobre el canal del río ni dentro de un monumento
@@ -398,7 +398,7 @@ function sembrar() {
       }
     }
     // banquetas (algunos árboles) y postes de luz
-    const banq = c.pf.tiras.filter(t => t[0] === 'banq');
+    const banq = c.pf.tiras.filter(t => t[0] === 'banq' && !(t[1] < 0 && t[2] > 0));   // el andador del camellón no lleva postes ni árboles de banqueta
     for (const b of banq) {
       const lat = (b[1] + b[2]) / 2;
       for (let s = 12 + R() * 10; s < c.L - 8; s += (c.tipo === 'colonia' ? 45 : 38) * ralo) {
@@ -1029,6 +1029,25 @@ function canaveral() {
   planoArte('heroes-de-leon-entrada', 18, 12, x, 6, zz + .9, 0);
   ovniAgua(GLO.x, GLO.z); calleDelHambre();
   primariaHidalgo(caminoPorNombre('Boulevard Cañaveral'), VAL.s - 48, -1);
+  // Cañaveral sur: postes altos verdes en el pasto del camellón, a los dos lados del andador (como en la foto de Jorge)
+  { const C = CAMINOS.find(c => c.sur), VERDE = col3('#2f5d3a');
+    for (let s = 40, k = 0; s < C.L - 40; s += 42, k++) { const lat = k % 2 ? 4.3 : -4.3, p = C.en(s, lat, {}), a = Math.atan2(p.tx, p.tz);
+      g.caja(p.x, 0, p.z, .35, 11, .35, a, VERDE); g.caja(p.x - p.tz * Math.sign(lat) * 1.2, 10.8, p.z + p.tx * Math.sign(lat) * 1.2, .2, .2, 2.6, a + Math.PI / 2, VERDE);
+      colAgrega({ x: p.x, z: p.z, r: .3 }); } }
+  // Banco BBVA: Cañaveral sur, a la izquierda yendo hacia el sur con el ovni a la espalda (~370 m de la glorieta; mapa de Jorge)
+  { const C = CAMINOS.find(c => c.sur), q = C.en(C.L - 370, 38, {});
+    conMarco(q.x, q.z, Math.atan2(-q.tz, q.tx) + Math.PI, () => {   // local +z = hacia el Cañaveral
+      const AZ = col3('#072146'), AZ2 = col3('#1464a5'), VID = col3('#9cc3d5'), BL = col3('#f3f3f1');
+      reserva(-16, -14, 16, 12);
+      g.caja(0, 0, -5, 22, 5.2, 14, 0, BL); g.caja(0, 5.2, -5, 22.4, .5, 14.4, 0, col3('#c9c9c6'));
+      g.caja(0, 3.6, 2.1, 22.4, 1.9, .3, 0, AZ);                                   // franja azul marino con el logotipo
+      g.caja(-3, .1, 2.05, 15, 3.3, .15, 0, VID); g.caja(7.2, 0, 2.1, 3.2, 3.6, .2, 0, AZ2);   // vidrio y cajero
+      letrero('BBVA', 7, 1.6, -3, 4.55, 2.35, 0, { fondo: '#072146', color: '#ffffff', borde: false, fuente: 'Arial Black, Arial, sans-serif' }, false);
+      g.caja(-12, 0, 9, 1.4, 7, .5, 0, AZ); letrero('BBVA', 1.3, .7, -12, 6.2, 9.3, 0, { fondo: '#072146', color: '#ffffff', borde: false }, false);   // tótem
+      estacionamiento(-10, 3.5, 10, 10.5);
+      colAgrega({ x: 0, z: -5, hx: 11, hz: 7, a: 0 }); colAgrega({ x: -12, z: 9, r: .8 });
+      HITOS.push({ n: 'BBVA', x: 0, z: -5, h: 10, ico: 'B', col: '#072146' });
+    }); }
   // Taquería Arandas Jalisco: en la esquina izquierda del entronque con Héroes Bélicos, junto al retorno (Jorge, 10-dic)
   { const C = caminoPorNombre('Boulevard Cañaveral'), sR = zEnCamino(C, RET.x).s, q = C.en(sR - 14, -25, {});
     conMarco(q.x, q.z, Math.atan2(-q.tz, q.tx), () => {   // local +z = hacia el Cañaveral
@@ -1063,7 +1082,7 @@ function dibujaMapaBase() {
   for (const r of RESERVA) { const [a, b] = P(r[0], r[1]); x.fillStyle = 'rgba(230,210,170,.35)'; x.fillRect(a, b, (r[2] - r[0]) * MAPA.esc, (r[3] - r[1]) * MAPA.esc); }
   const orden = [...CAMINOS].sort((a, b) => a.prio - b.prio);
   for (const pase of [0, 1]) for (const cm of orden) {
-    x.strokeStyle = pase ? ({ lm: '#ffd166', canaveral: '#f4f4f4', blvd: '#ffe8a3', calzada: '#ffe8a3', rampa: '#ffb347' }[cm.tipo] || '#ffffff') : '#1d1d1d';
+    x.strokeStyle = pase ? ({ lm: '#ffd166', canaveral: '#f4f4f4', canaveralSur: '#f4f4f4', blvd: '#ffe8a3', calzada: '#ffe8a3', rampa: '#ffb347' }[cm.tipo] || '#ffffff') : '#1d1d1d';
     x.lineWidth = Math.max(2, cm.medioAsf * 2 * MAPA.esc) + (pase ? 0 : 2.5); x.lineCap = 'round'; x.lineJoin = 'round';
     x.beginPath(); for (let i = 0; i < cm.n; i++) { const [a, b] = P(cm.X[i], cm.Z[i]); i ? x.lineTo(a, b) : x.moveTo(a, b); } x.stroke();
   }
