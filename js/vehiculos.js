@@ -194,6 +194,8 @@ function creaTrafico() {
   creaLote();
   // patrullas de la Policía de León (js/policia.js)
   creaPolicia();
+  // una vez cada 10 juegos: manifestación por Palestina cerca del Centro (js/manifestacion.js)
+  creaManifestacion();
   // sombras redondas (una sola malla instanciada)
   const tx = new THREE.CanvasTexture(lienzo(64, 64, (x) => { const g = x.createRadialGradient(32, 32, 4, 32, 32, 32); g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }));
   SOMBRAS.mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false }), TRAF.length + 1);
@@ -281,6 +283,9 @@ function actualizaTrafico(dt, t) {
         }
         break;
       }
+      // calle cerrada (manifestación): se paran antes de las vallas y, si nadie los ve, se van por otro lado
+      if (l.cierre) { const zc = l.cierre, sStop = dir > 0 ? zc.s0 - 3 : zc.s1 + 3, d = (sStop - v.s) * dir;
+        if (d > -2 && d < 70) { objetivo = Math.min(objetivo, Math.sqrt(Math.max(0, d - 1) * 4)); if (v.v < .3) { v.tCierre = (v.tCierre || 0) + dt; if (v.tCierre > 10 && Math.hypot(v.x - camera.position.x, v.z - camera.position.z) > 180) { v.tCierre = 0; respawn(v); continue; } } } }
       // Optibús: estaciones; camión: paradas
       if (v.tipo === 'optibus') {
         for (const e of ESTACIONES) { const d = (e.s - v.s) * dir; if (d > 0 && d < 40 && v.ultima !== e) { objetivo = Math.min(objetivo, Math.sqrt(Math.max(0, d - .5) * 3)); if (d < 1.2) { v.espera = 7; v.ultima = e; } } }
