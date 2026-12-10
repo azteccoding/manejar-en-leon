@@ -324,15 +324,9 @@ function talleres(dt) {
   if (POLI.gPint !== JUG.g && JUG.pintura) pintaAuto(JUG.pintura);   // cambiaste de auto: conserva el color
   // ovni: con subirte a la isla se arregla la carrocería
   // (Jorge 10-dic) los arreglos se pagan con guacamayas/cebadinas: carrocería 1, transmisión 2, pintura 1 (×2 de noche, ×3 si te buscan)
-  // también estacionándote frente al Puente del Amor (plaza del paseo de la Calzada; Jorge 10-dic)
-  const pam = HITOS.find(h => h.n === 'Puente del Amor');
-  const dAmor = pam ? Math.hypot(JUG.x - pam.x, JUG.z - pam.z) : 1e9;
-  let enAmor = false;
-  if (dAmor < 140 && JUG.kmh < 3) {   // la plaza del paseo (camellón de la Calzada) a los pies de las rampas del puente, o junto al puente
-    const r = superficie(JUG.x, JUG.z, JUG.y), t = r && _tira(r.c, r.lat);
-    enAmor = dAmor < 55 || !!(r && /Calzada de los H/.test(r.c.nombre) && t && !RODABLE[t]);
-  }
-  const enOvni = Math.hypot(JUG.x - GLO.x, JUG.z - GLO.z) < GLO.r - 6, quien = enOvni ? '🛸 El ovni' : '♥ En el Puente del Amor te';
+  // también estacionándote en la Media Luna Roja de cada lado del Puente del Amor (Jorge 10-dic)
+  const enAmor = JUG.kmh < 3 && enMediaLuna();   // círculo de la Media Luna Roja al pie de cada rampa (Jorge 10-dic)
+  const enOvni = Math.hypot(JUG.x - GLO.x, JUG.z - GLO.z) < GLO.r - 6, quien = enOvni ? '🛸 El ovni' : '☪ En la Media Luna Roja del Puente del Amor te';
   if (!enOvni && !enAmor && JUG.kmh > 8) DIN.avisoOvni = false;   // al irte (o moverte) se puede volver a intentar
   if ((enOvni || enAmor) && JUG.salud < 100 && !DIN.avisoOvni) { DIN.avisoOvni = true; const c = precio(PRECIO.carroceria);
     if (paga(c)) { JUG.salud = 100; JUG.choques = 0; aviso(quien + (enOvni ? ' arregló' : ' arreglaron') + ' tu carrocería por ' + txtDinero(c) + ': como nueva'); }

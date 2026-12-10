@@ -226,6 +226,7 @@ function puenteDelAmorLocal() {
     letrero('PUENTE DEL AMOR', 9, 1.15, s * (A + .32), Y1 + .58, zc, s * Math.PI / 2, { fondo: '#ffffff', color: '#d62839', borde: false, fuente: 'Georgia, serif' }, false).material.side = THREE.FrontSide;   // una cara: por detrás no se ve al revés
   }
   LUCES_HITO.push([0, Y1 + 5, zc], [-A, Y1 + 1.5, zc - 14], [A, Y1 + 1.5, zc + 14]);
+  RIO.amor = { H1, RAMPA, A };   // para los cajones de la Media Luna Roja al pie de cada rampa (dinero.js)
   HITOS.push({ n: 'Puente del Amor', x: 0, z: zc, h: 17, ico: '♥', col: '#d62839' });   // (el marco lo pasa a coordenadas del mundo)
   planoArte('puente-amor-lado', 60, 18, -A - .4, Y1 + 3, zc, -Math.PI / 2, true);
 }

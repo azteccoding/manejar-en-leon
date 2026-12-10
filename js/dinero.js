@@ -132,7 +132,7 @@ function _llego(p, r = 9) { return Math.hypot(p.x - JUG.x, p.z - JUG.z) < r && J
 
 function actualizaDinero(dt, t) {
   if (!enJuego) return;
-  if (!document.getElementById('cartera')) pintaCartera();
+  if (!document.getElementById('cartera')) { pintaCartera(); puntosAmor(); }
   // pulso de las luces
   const pul = .75 + .25 * Math.sin(t * 3);
   const hazes = DIN.trabajo ? [DIN.trabajo.g] : DIN.ofertas.map(o => o.g);
@@ -215,4 +215,37 @@ function marcasGrande(x, ox, oy, k) {
     if (DIN.trabajo) { flechaAmarilla(x, px, py - 9, 0, 1.3); x.font = 'bold 14px Arial'; x.textAlign = 'center'; x.lineWidth = 3; x.strokeStyle = '#000'; x.fillStyle = '#ffd21f'; x.strokeText('DESTINO: ' + DIN.trabajo.B.calle, px, py - 46); x.fillText('DESTINO: ' + DIN.trabajo.B.calle, px, py - 46); x.textAlign = 'left'; }
   }
 }
+// ---------- MEDIA LUNA ROJA al pie de cada rampa del Puente del Amor (Jorge 10-dic): te estacionas en el círculo y te reparan ----------
+const AMOR = { spots: null, r: 3.4 };
+function _texMediaLuna(conFondo) {
+  return new THREE.CanvasTexture(lienzo(256, 256, c => {
+    c.clearRect(0, 0, 256, 256);
+    if (conFondo) { c.fillStyle = '#ffffff'; c.beginPath(); c.arc(128, 128, 124, 0, 7); c.fill(); }
+    c.strokeStyle = '#d0101e'; c.lineWidth = 14; c.beginPath(); c.arc(128, 128, 116, 0, 7); c.stroke();
+    c.fillStyle = '#d0101e'; c.beginPath(); c.arc(118, 128, 74, 0, 7); c.fill();                      // media luna roja (abierta a la derecha)
+    c.fillStyle = conFondo ? '#ffffff' : 'rgba(0,0,0,1)'; c.globalCompositeOperation = conFondo ? 'source-over' : 'destination-out';
+    c.beginPath(); c.arc(146, 128, 62, 0, 7); c.fill(); c.globalCompositeOperation = 'source-over';
+  }));
+}
+function puntosAmor() {
+  if (AMOR.spots) return AMOR.spots;
+  AMOR.spots = [];
+  const h = HITOS.find(q => q.n === 'Puente del Amor'), C = CAMINOS.find(c => c.tipo === 'calzada' && /Calzada de los H/.test(c.nombre));
+  if (!h || !C || !RIO.amor) return AMOR.spots;
+  let b = null; for (let i = 0; i < C.n - 1; i++) { const q = proySeg(C, i, h.x, h.z, {}); if (!b || q.d < b.d) b = q; }
+  const piso = new THREE.MeshBasicMaterial({ map: _texMediaLuna(true), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 });
+  const letr = new THREE.MeshLambertMaterial({ map: _texMediaLuna(true), transparent: true, side: THREE.DoubleSide });
+  for (const sg of [-1, 1]) {
+    const p = C.en(b.s + sg * (RIO.amor.H1 + RIO.amor.RAMPA * .55), 6.3, {}), su = superficie(p.x, p.z, 1), y = su ? su.y : p.y;
+    const m = new THREE.Mesh(new THREE.CircleGeometry(AMOR.r, 40), piso); m.rotation.x = -Math.PI / 2; m.position.set(p.x, y + .24, p.z); m.renderOrder = 3; scene.add(m);
+    // letrero en poste: Media Luna Roja · Taller
+    const lx = p.x - p.tz * 4.3, lz = p.z + p.tx * 4.3;
+    const poste = new THREE.Mesh(new THREE.CylinderGeometry(.07, .07, 3, 6), new THREE.MeshLambertMaterial({ color: 0x6b6f73 })); poste.position.set(lx, y + 1.5, lz); scene.add(poste);
+    const t = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), letr); t.position.set(lx, y + 3.4, lz); t.rotation.y = Math.atan2(p.tx, p.tz); scene.add(t);
+    AMOR.spots.push({ x: p.x, z: p.z });
+  }
+  return AMOR.spots;
+}
+function enMediaLuna() { return puntosAmor().some(q => Math.hypot(JUG.x - q.x, JUG.z - q.z) < AMOR.r); }
+
 ANIMA.push(actualizaDinero);
