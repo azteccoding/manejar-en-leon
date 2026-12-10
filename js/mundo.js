@@ -56,6 +56,15 @@ function defineMapa() {
   new Camino('Boulevard Vasco de Quiroga', 'blvd', [[1905, 790], [1855, 902], [1818, 962], ...E.vasco]);
   // ---- Boulevard Hilario Medina: sale de López Mateos hacia el NORTE; ahí está la Zona Piel (enfrente de la Calzada y del Forum) ----
   new Camino('Boulevard Hilario Medina', 'blvd', E.hilario);
+  // ---- Central de Autobuses: vuelta CIRCULABLE adentro de la media luna (lazo cerrado con dos accesos desde Hilario Medina; Jorge 10-dic).
+  //      Mismo marco local que el edificio (ver construyeEdificios): +z local = hacia el boulevard, cuyo eje queda en z = +12 ----
+  { const q = frenteA(caminoPorNombre('Boulevard Hilario Medina'), [1560, 470], 12), c = Math.cos(q.ang), sn = Math.sin(q.ang);
+    const W = ([lx, lz]) => [q.x + lx * c + lz * sn, q.z - lx * sn + lz * c];
+    const lazo = [[-52, -14], [-26, -14], [0, -14], [26, -14], [52, -14], [57, -21]];
+    for (const t of [1.2, .8, .4, 0, -.4, -.8, -1.2]) lazo.push([50 * Math.sin(t), -8 - 50 * Math.cos(t)]);
+    lazo.push([-57, -21]);
+    new Camino('Central de Autobuses', 'calle', lazo.map(W), { cerrado: true, paso: 4 }).central = true;
+    for (const lx of [-40, 40]) new Camino('Acceso Central de Autobuses', 'calle', [W([lx, 12]), W([lx, -14])]); }
   // ---- Calles reales al oriente de Vasco de Quiroga: Boulevard Francisco Villa (cruza López Mateos entre la Feria y el Poliforum, y baja hacia Explora),
   //      Paseo de los Niños (continuación de Vasco de Quiroga: rodea la Feria y Explora hasta Francisco Villa), Barrio de Guadalupe / Pradera,
   //      San Pedro y Paseo de Jerez ----
@@ -745,7 +754,7 @@ function lopezMateos() {
     conMarco(q.x, q.z, q.ang, () => {   // local: +z = hacia Hilario Medina; el centro de la curva queda junto al boulevard
       const C = [0, -8], R = 78, A = 1.42, N = 26, H = 12, D = 20;
       const BL = col3('#f1f1ee'), BL2 = col3('#dcdcd8'), ROJO = col3('#b3262e'), VID = col3('#3d5566'), GRIS = col3('#9a9da0'), ASF = col3('#55585b');
-      reserva(-90, -100, 90, -2);
+      reserva(-100, -100, 140, -2);
       const P = (t, r) => [C[0] + Math.sin(t) * r, C[1] - Math.cos(t) * r];
       for (let k = 0; k < N; k++) {
         const t0 = -A + 2 * A * k / N, t1 = -A + 2 * A * (k + 1) / N, tm = (t0 + t1) / 2, L = 2 * (R + D / 2) * Math.sin(A / N) + .4;
@@ -765,11 +774,10 @@ function lopezMateos() {
       pal.forEach((w, k) => { const t = -.62 + k * .41, f = P(t, R - .4); letrero(w, w.length * 1.7, 2, f[0], H + 1.1, f[1], t + Math.PI, { fondo: '#f1f1ee', color: '#1d4e89', borde: false }, false); });
       // patio de la vuelta: piso, isletas naranjas y estacionamiento
       DEC.vc2.quad([-70, .04, -10], [70, .04, -10], [70, .04, -80], [-70, .04, -80], undefined, ASF);
-      for (const lx of [-40, -14, 14, 40]) { g.caja(lx, 0, -38, 1.4, .3, 26, 0, col3('#e39b2d')); }
-      for (let k = 0; k < 18; k++) { const lx = -54 + (k % 9) * 13.5, lz = k < 9 ? -24 : -52; if ((k * 7) % 5 === 0) continue;
-        g.caja(lx, .1, lz, 1.8, 1.4, 4.3, 0, col3(['#f4f4f2', '#d62828', '#2c3e50', '#bdc3c7', '#2a9d8f'][k % 5])); }   // autos y taxis
+      for (const lx of [-14, 14]) { g.caja(lx, 0, -32, 1.4, .3, 16, 0, col3('#e39b2d')); }   // isletas naranjas adentro de la vuelta
+      for (let k = 0; k < 5; k++) { const lx = -27 + k * 13.5; g.caja(lx, .1, -32, 1.8, 1.4, 4.3, 0, col3(['#13883f', '#f4f4f2', '#13883f', '#2c3e50', '#13883f'][k])); }   // taxis esperando adentro de la vuelta
       // estacionamiento de varios pisos en la punta norte, con barandales rojos (como en la foto)
-      { const e = P(A + .12, R - 4); g.caja(e[0], 0, e[1], 30, 13, 40, A, BL); for (const y of [3.2, 6.6, 10]) g.caja(e[0], y, e[1], 30.4, .9, 40.4, A, ROJO); colAgrega({ x: e[0], z: e[1], hx: 15, hz: 20, a: A }); }
+      { const e = [120, -34]; g.caja(e[0], 0, e[1], 30, 13, 40, 0, BL); for (const y of [3.2, 6.6, 10]) g.caja(e[0], y, e[1], 30.4, .9, 40.4, 0, ROJO); colAgrega({ x: e[0], z: e[1], hx: 15, hz: 20, a: 0 }); }   // detrás de la banqueta, sin invadir Hilario Medina
       // andenes de autobuses foráneos detrás de la media luna
       const COLS = ['#f4f4f2', '#d62828', '#1d4e89', '#2a9d8f', '#e9c46a', '#6c757d'];
       for (let k = 0; k < 14; k++) { const t = -1.2 + k * .185, b = P(t, R + D + 9); g.caja(b[0], .5, b[1], 2.6, 3.4, 12.5, t, col3(COLS[k % COLS.length])); }

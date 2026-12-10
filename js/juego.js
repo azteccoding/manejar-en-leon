@@ -209,7 +209,7 @@ function navMenu(p, nuevo) {
 function abreMenu(el) { document.querySelectorAll('.panel').forEach(p => p.classList.add('hide')); el.classList.remove('hide'); menuActivo = el; ponFoco(0); pausa = true; }
 function abrePausa() { actualizaTextosPausa(); abreMenu($('#pausa')); }
 function cierraPausa() { $('#pausa').classList.add('hide'); menuActivo = null; pausa = false; }
-function actualizaTextosPausa() { $('#calTxt').textContent = CAL === 'ligera' ? 'Ligera (Raspberry Pi / laptop)' : 'Normal'; $('#sonTxt').textContent = sonidoOn ? 'Sí' : 'No'; $('#trafTxt').textContent = traficoOn ? 'Sí' : 'No'; $('#transTxt').textContent = TRANS.modo === 'auto' ? 'Automática (RB: N ↔ D)' : 'Manual (RB sube, mantener RB baja)'; $('#volTxt').textContent = volanteSuave ? 'Suave' : 'Rápido'; $('#danTxt').textContent = TRANS.danios; document.querySelectorAll('.autoTxt').forEach(e => e.textContent = AUTO.nombre); }
+function actualizaTextosPausa() { $('#calTxt').textContent = CAL === 'ligera' ? 'Ligera (Raspberry Pi / laptop)' : 'Normal'; $('#sonTxt').textContent = sonidoOn ? 'Sí' : 'No'; $('#trafTxt').textContent = traficoOn ? 'Sí' : 'No'; $('#transTxt').textContent = TRANS.modo === 'auto' ? 'Automática (RB: N ↔ D)' : 'Manual (RB sube, mantener RB baja)'; $('#volTxt').textContent = volanteSuave ? 'Suave' : 'Rápido'; $('#danTxt').textContent = `carrocería ${Math.round(JUG.salud)} % · transmisión: ${TRANS.danios ? TRANS.danios + ' daños' : 'bien'}`; document.querySelectorAll('.autoTxt').forEach(e => e.textContent = AUTO.nombre); }
 document.addEventListener('click', e => {
   const b = e.target.closest('.btn'); if (!b) return;
   if (b.dataset.ir) { irA(b.dataset.ir); enJuego = true; $('#hud').classList.remove('hide'); cierraPausa(); $('#inicio').classList.add('hide'); }
@@ -220,7 +220,7 @@ document.addEventListener('click', e => {
   if (a === 'trans') { TRANS.modo = TRANS.modo === 'auto' ? 'manual' : 'auto'; localStorage.setItem('leon-trans', TRANS.modo); TRANS.sel = 'N'; actualizaTextosPausa(); }
   if (a === 'auto') { AUTO_ID = AUTO_ID === 'bugatti' ? 'attitude' : 'bugatti'; AUTO = AUTOS[AUTO_ID]; localStorage.setItem('leon-auto', AUTO_ID); creaJugador(); TRANS.sel = 'N'; actualizaTextosPausa(); }
   if (a === 'volante') { alternaVolante(); actualizaTextosPausa(); }
-  if (a === 'reparar') { TRANS.danios = 0; JUG.choques = 0; JUG.salud = 100; aviso('Auto reparado'); actualizaTextosPausa(); }
+  if (a === 'reparar') { TRANS.danios = 0; JUG.choques = 0; JUG.salud = 100; aviso('Auto reparado: sin golpes y transmisión como nueva'); actualizaTextosPausa(); }
   if (a === 'trafico') { traficoOn = !traficoOn; localStorage.setItem('leon-trafico', traficoOn ? '1' : '0'); aplicaTraficoVisible(); actualizaTextosPausa(); }
 });
 
