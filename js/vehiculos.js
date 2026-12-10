@@ -172,6 +172,8 @@ function creaTrafico() {
   for (const l of CARRILES.filter(l => l.c.cerrado && !l.c.central)) for (let k = 0; k < (LIG ? 2 : 4); k++) nuevo(tipoAlAzar(), l, l.c.L * (k + R() * .3) / (LIG ? 2 : 4));
   // Central de Autobuses: siempre con taxis y camiones dando la vuelta adentro de la media luna (Jorge 10-dic)
   for (const l of CARRILES.filter(l => l.c.central)) { const n = LIG ? 3 : 5; for (let k = 0; k < n; k++) nuevo(k % 3 === 2 ? 'camion' : 'taxi', l, l.c.L * (k + R() * .3) / n, { vmax: 7 }); }
+  // calles que SIEMPRE tienen tráfico (Calle del Hambre, Jorge 10-dic): sus autos vuelven a salir al principio de la misma calle
+  for (const l of CARRILES.filter(l => l.c.siempre)) { const n = LIG ? 2 : 3; for (let k = 0; k < n; k++) nuevo(tipoAlAzar(), l, l.c.L * (k + .2 + R() * .3) / n, { fijo: true, vmax: 6 }); }
   // camiones de pasajeros (carril derecho de boulevares grandes)
   const derechos = CARRILES.filter(l => !l.bus && ['lm', 'calzada', 'blvd', 'canaveral', 'canaveralSur'].includes(l.c.tipo) && Math.abs(l.off) === Math.max(...l.c.pf.carriles.filter(q => !q[2]).map(q => Math.abs(q[0]))));
   for (let k = 0; k < (LIG ? 4 : 8); k++) { const l = elige(derechos); nuevo('camion', l, entre(20, l.c.L - 20), { paradaCada: 420 }); }
@@ -223,7 +225,7 @@ function progreso(v) { return v.s * v.carril.dir; }
 function respawn(v) {
   if (v.pico) { const i = v.carril.coches.indexOf(v); if (i >= 0) v.carril.coches.splice(i, 1); v.activo = false; v.g.visible = false; if (!activaPico(v)) desactivaPico(v); return; }
   for (let k = 0; k < 6; k++) {
-    const l = v.tipo === 'optibus' ? v.carril : (v.tipo === 'camion' ? v.carril : elige(CARRILES.filter(q => !q.bus)));
+    const l = v.tipo === 'optibus' || v.fijo ? v.carril : (v.tipo === 'camion' ? v.carril : elige(CARRILES.filter(q => !q.bus)));
     const s = l.dir > 0 ? 3 : l.c.L - 3;
     const p = l.c.en(s, l.off, {});
     const lejos = Math.hypot(p.x - JUG.x, p.z - JUG.z) > 180;

@@ -143,7 +143,7 @@ function defineMapa() {
   new Camino('Calle Héroes de Chihuahua', 'colonia', oP([[5260, -1250], [5260, -2250]]));
   // Calle del Hambre (= Héroes de la Alhóndiga, tramo con puestos): sale del Cañaveral del MISMO lado que el GYM 360 y la 3B
   // (a la derecha yendo desde el ovni); del otro lado del Cañaveral la calle sigue, pero son puras casas. Es cortita.
-  new Camino('Calle del Hambre', 'calle', oP([[5400, -840], [5490, -800], [5580, -762]]));
+  new Camino('Calle del Hambre', 'calle', oP([[5400, -840], [5490, -800], [5580, -762]])).siempre = true;
   new Camino('Calle Héroes de la Alhóndiga', 'colonia', oP([[5400, -840], [5310, -880], [5220, -915]]));
   ['Calle Mártires del 2 de Enero', 'Calle Batallón de San Patricio', 'Calle Defensores de León', 'Calle Insurgentes'].forEach((n, k) => {
     const x = oX(5560 + k * 300); new Camino(n, 'colonia', [[x, zEnCamino(CAN, x).z], [x, oZ(-2250)]]);
@@ -268,6 +268,12 @@ const ESTILOS = {
     x.fillStyle = '#6b4a2b'; x.fillRect(300, 320, 80, 192); ventana(x, 400, 330, 80, 80, '#34414c', '#ddd');
     x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(0, h / 2 - 6, w, 8);
   }) },
+  duplex: { uv: [11, 8.7], gen: () => lienzo(512, 512, (x, w, h) => { // dúplex blanco de 3 pisos de Héroes de León
+    x.fillStyle = '#fbfbf8'; x.fillRect(0, 0, w, h); ruido(x, w, h, 1500, ['rgba(0,0,0,.035)'], 2, 5);
+    for (let p = 0; p < 3; p++) { const y = p * 171; x.fillStyle = 'rgba(0,0,0,.10)'; x.fillRect(0, y + 165, w, 6);
+      if (p < 2) { ventana(x, 40, y + 40, 150, 90, '#34414c', '#e8e8e8'); ventana(x, 300, y + 40, 170, 90, '#34414c', '#e8e8e8'); }
+      else { x.fillStyle = '#5a3d28'; x.fillRect(60, y + 40, 70, 125); x.fillStyle = '#5a3d28'; x.fillRect(380, y + 40, 70, 125); ventana(x, 200, y + 50, 120, 70, '#34414c', '#e8e8e8'); } }
+  }) },
   local: { uv: [12, 4.5], gen: () => lienzo(512, 192, (x, w, h) => { // locales de planta baja
     x.fillStyle = '#d8d2c6'; x.fillRect(0, 0, w, h); const r = rng(13);
     const cols = ['#c0392b', '#1f6fb2', '#e2a400', '#2e8b57', '#8e44ad', '#d35400'];
@@ -304,6 +310,17 @@ const PAL = {
 function tinte(e) { const t = col3(elige(PAL[e] || PAL.comercial)); return hayArte('fachada-' + e) ? t.map(v => .75 + v * .25) : t; }
 // Un edificio orientado; base en (x,z), ancho w (frente), fondo d, alto h, ángulo
 function edificio(x, z, w, d, h, ang, est) {
+  if (est === 'duplex') {   // dúplex blanco de 3 pisos; enfrente (local +z = hacia la calle) sus cajones con raya y a veces un auto
+    geoE('duplex').caja(x, 0, z, w, h, d, ang, [1, 1, 1], ESTILOS.duplex.uv, true);
+    const c = Math.cos(ang), s = Math.sin(ang), hw = w / 2, hd = d / 2, P = (lx, lz, y = h) => [x + lx * c + lz * s, y, z - lx * s + lz * c];
+    TECHOS.quad(P(-hw, hd), P(hw, hd), P(hw, -hd), P(-hw, -hd), undefined, col3('#c9c6c0'));
+    if (R() < .7) { const q = P(entre(-hw + 1, hw - 1), entre(-hd + 1, -1)); TECHOS.agregaGeom(GEO_TINACO, mat4(q[0], h + .55, q[2]), col3('#1d1d1d')); }
+    const m = P(0, hd + 2.7, 0); TECHOS.caja(m[0], 0, m[2], w, .06, 5.4, ang, col3('#9a9a96'), null, false);   // cochera de concreto
+    for (let lx = -hw + .1; lx <= hw; lx += w / 2 - .1) { const r = P(lx, hd + 2.7, 0); TECHOS.caja(r[0], .06, r[2], .15, .02, 5.2, ang, col3('#f2f2f2'), null, false); }
+    for (const lx of [-w / 4, w / 4]) if (R() < .5) { const q = P(lx, hd + 2.7, 0); autoEstacionado(TECHOS, q[0], q[2], ang, elige(['#c0392b', '#ecf0f1', '#2c3e50', '#7f8c8d', '#2980b9', '#bdc3c7', '#111'])); colAgrega({ x: q[0], z: q[2], hx: .9, hz: 2.1, a: ang }); }
+    colAgrega({ x, z, hx: w / 2, hz: d / 2, a: ang });
+    return;
+  }
   const t = tinte(est === 'piel' ? 'piel' : est === 'vidrio' ? 'comercial' : est);
   const banda = (est === 'comercial' || est === 'piel') && h > 6 ? 4.5 : 0;
   if (banda) { geoE(est === 'piel' ? 'piel' : 'local').caja(x, 0, z, w, banda, d, ang, [1, 1, 1], ESTILOS.local.uv, true); }
@@ -332,7 +349,11 @@ function estiloEn(x, z) {
     return cerca && R() < .22 ? 'vidrio' : R() < .25 ? 'casa' : 'comercial';
   }
   x -= ORI.dx; z -= ORI.dz;                               // mapa de Jorge: sus reglas van en sus coordenadas originales
-  if (x > 4850 && z < 380) return 'casa';   // Héroes de León y alrededores del ovni: puras casas de 1-2 pisos (solo el hospital y la universidad son altos)
+  if (x > 4850 && z < 380) {   // Héroes de León: casi todo dúplex de 3 pisos, blancos, con cajones de estacionamiento enfrente (Jorge);
+    const hx = x - 5400, hz = z + 840, t = Math.max(0, Math.min(1, (hx * 180 + hz * 78) / (180 * 180 + 78 * 78)));   // en la Calle del Hambre no
+    if (Math.hypot(hx - 180 * t, hz - 78 * t) < 30) return 'casa';
+    return R() < .85 ? 'duplex' : 'casa';
+  }   // Héroes de León y alrededores del ovni: puras casas de 1-2 pisos (solo el hospital y la universidad son altos)
   if (x > 4200 && x < 4700 && z < 1000 && z > 700) return 'vidrio';
   return R() < .18 ? 'casa' : R() < .08 ? 'vidrio' : 'comercial';
 }
@@ -340,6 +361,7 @@ function alturaPara(est, x, z) {
   switch (est) {
     case 'colonial': return entre(6.5, 10);
     case 'casa': return R() < .55 ? 6 : 3.2;
+    case 'duplex': return 8.7;
     case 'piel': return elige([4.5, 9, 9, 13]);
     case 'vidrio': return entre(25, 60);
     default: return R() < .1 ? entre(20, 38) : entre(5, 16);
@@ -355,11 +377,11 @@ function construyeEdificios() {
       let s = 6;
       while (s < c.L - 6) {
         const est0 = (c.en(s, 0, tmp), estiloEn(tmp.x, tmp.z));
-        const w = est0 === 'casa' ? entre(7, 11) : est0 === 'colonial' ? entre(8, 16) : entre(12, 30);
-        const hueco = est0 === 'colonial' ? .03 : est0 === 'casa' ? .08 : (LIG ? .45 : .3);
+        const w = est0 === 'duplex' ? entre(10, 13) : est0 === 'casa' ? entre(7, 11) : est0 === 'colonial' ? entre(8, 16) : entre(12, 30);
+        const hueco = est0 === 'colonial' ? .03 : est0 === 'casa' || est0 === 'duplex' ? .08 : (LIG ? .45 : .3);
         if (R() < hueco) { s += w * .8; continue; }
-        const d = est0 === 'casa' ? entre(9, 14) : est0 === 'colonial' ? entre(14, 22) : entre(14, 34);
-        const ret = c.medioTot + (est0 === 'colonial' || est0 === 'casa' ? .3 : entre(1, 7));
+        const d = est0 === 'duplex' ? entre(10, 13) : est0 === 'casa' ? entre(9, 14) : est0 === 'colonial' ? entre(14, 22) : entre(14, 34);
+        const ret = c.medioTot + (est0 === 'duplex' ? 5.7 : est0 === 'colonial' || est0 === 'casa' ? .3 : entre(1, 7));
         const p = c.en(s + w / 2, lado * (ret + d / 2), {});
         const ang = Math.atan2(p.tx, p.tz) + (lado > 0 ? 0 : Math.PI) + Math.PI / 2;
         // revisar esquinas
@@ -370,7 +392,7 @@ function construyeEdificios() {
           if (sobreCamino(X, Z, .2)) { ok = false; break; }
         }
         if (ok && ocupaLibre(bx0 + 1, bz0 + 1, bx1 - 1, bz1 - 1)) {
-          const est = estiloEn(p.x, p.z);
+          let est = estiloEn(p.x, p.z); if (est === 'duplex' && est0 !== 'duplex') est = 'casa';
           edificio(p.x, p.z, w, d, alturaPara(est, p.x, p.z), ang, est);
           ocupaMarca(bx0 + 1, bz0 + 1, bx1 - 1, bz1 - 1);
         }
