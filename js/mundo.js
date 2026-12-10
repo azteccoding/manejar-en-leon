@@ -1114,10 +1114,20 @@ function canaveral() {
       for (const [x, z] of [[-14, -20], [14, -20], [-14, 20], [14, 20], [-22, 0], [22, 0], [-30, -12], [30, 12]]) if (Math.abs(x) < largo / 2 - 6) ARBOLES.push([x, z, entre(6, 8), entre(2.6, 3.2), '#4f8a3a', 0]);
     });
     // milpa al sur: surcos de maíz
-    const m = at(tm, -40); conMarco(m[0], m[1], angU, () => {   // local +z = a lo largo de Pirules
-      reserva(-28, -largo / 2 + 4, 28, largo / 2 - 4);
-      DEC.vc2.quad([-30, .04, largo / 2 - 4], [30, .04, largo / 2 - 4], [30, .04, -largo / 2 + 4], [-30, .04, -largo / 2 + 4], undefined, col3('#7a5f3e'));
-      for (let x = -28; x <= 28; x += 2.2) g.caja(x, 0, 0, .7, 1.9 + (Math.abs(x * 7) % 3) * .2, largo - 10, 0, col3(Math.round(x / 2.2) % 2 ? '#6f8f2f' : '#7f9c35'));
+    // banquetas de los dos lados (la milpa llega casi hasta la calle; Jorge)
+    for (const d of [5.6, -5.6]) { const q = at(tm, d); g.caja(q[0], 0, q[1], 2.2, .18, largo + 20, angU, col3('#cfc8b8')); }
+    const m = at(tm, -39); conMarco(m[0], m[1], angU, () => {   // local +z = a lo largo de Pirules; de 7 a 71 m de la calle
+      reserva(-32, -largo / 2 + 4, 32, largo / 2 - 4);
+      DEC.vc2.quad([-32, .04, largo / 2 - 4], [32, .04, largo / 2 - 4], [32, .04, -largo / 2 + 4], [-32, .04, -largo / 2 + 4], undefined, col3('#7a5f3e'));
+      for (let x = -30.5; x <= 30.5; x += 2.2) g.caja(x, 0, 0, .7, 1.9 + (Math.abs(x * 7) % 3) * .2, largo - 10, 0, col3(Math.round(x / 2.2) % 2 ? '#6f8f2f' : '#7f9c35'));
+    });
+    // la casa de la milpa: al fondo, del lado del Cañaveral (marca de Jorge en la foto)
+    const k = at(tm - 17, -66); conMarco(k[0], k[1], Math.atan2(nN[0], nN[1]), () => {   // de frente a la calle
+      g.caja(0, 0, 0, 9, .2, 8, 0, col3('#8a6f4c'));
+      g.caja(0, 0, 0, 8, 3, 6.5, 0, col3('#d8b98f')); g.caja(0, 3, 0, 8.4, .25, 6.9, 0, col3('#b9b2a5'));
+      g.caja(-1.2, 0, 3.27, 1, 2.1, .08, 0, col3('#5a3d28')); g.caja(1.8, 1.1, 3.27, 1.4, 1, .08, 0, col3('#3a4650'));
+      g.caja(2.6, 3.25, -1.6, 1.1, 1.3, 1.1, 0, col3('#222'));   // tinaco
+      colAgrega({ x: 0, z: 0, hx: 4, hz: 3.3, a: 0 });
     }); }
   // Esquina de Héroes de Izúcar con Camino a Pirules (mapa de Jorge): en la mera esquina la Bodega Aurrerá Express Izúcar y, enseguida
   // sobre Izúcar (hacia Valtierra), la Farmacia Guadalajara; las dos del lado oriente de Izúcar y al sur de Pirules
