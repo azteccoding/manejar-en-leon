@@ -57,7 +57,8 @@ function defineMapa() {
   // ---- Calles reales al oriente de Vasco de Quiroga: Boulevard Francisco Villa (cruza López Mateos entre la Feria y el Poliforum, y baja hacia Explora),
   //      Paseo de los Niños (continuación de Vasco de Quiroga: rodea la Feria y Explora hasta Francisco Villa), Barrio de Guadalupe / Pradera,
   //      San Pedro y Paseo de Jerez ----
-  for (const k in T.ejesEste) new Camino(T.ejesEste[k][0], T.ejesEste[k][1], E[k]);
+  for (const k of ['guadalupe', 'pradera', 'sanPedro']) { const q = frenteA(LM, E[k][0], 0); E[k][0] = [q.x, q.z]; }   // los entronques en T arrancan justo sobre el eje del boulevard del juego
+  for (const k in T.ejesEste) new Camino(T.ejesEste[k][0], T.ejesEste[k][1], E[k], { paso: LIG ? (k === 'ninos' ? 6 : 9) : 5 }).este = true;   // en calidad ligera van con menos tramos, árboles y postes (ver sembrar)
   // Templo Expiatorio: su marco local va sobre Madero, frente al contorno real del templo; Zaragoza y 13 de Septiembre cierran la manzana
   { const q = frenteA(MADERO, T.lugares.expiatorio.c, 0), esquina = n => T.calles[n].reduce((b, p) => { const r = frenteA(MADERO, p, 0); return !b || r.d < b.d ? r : b; }, null).s;
     const sZ = esquina('Calle Gral. I. Zaragoza'), s13 = esquina('Calle 13 de Septiembre'); EXP.s = q.s;
@@ -345,12 +346,13 @@ function sembrar() {
   const tmp = {};
   for (const c of CAMINOS) {
     if (c.tipo === 'rampa') continue;
+    const ralo = LIG && c.este ? 2 : 1;
     // camellones
     const med = c.pf.tiras.find(t => t[0] === 'camellon' || t[0] === 'cantera');
     if (med) {
       const ancho = med[2] - med[1];
       const paso = c.tipo === 'calzada' ? 11 : c.tipo === 'lm' ? 24 : 16;
-      for (let s = 8; s < c.L - 8; s += paso * (LIG ? 1.5 : 1) * (c.tipo === 'calzada' && s > RIO.sCalz + 190 ? 2 : 1)) {   // pasando el Puente del Amor el camellón lleva menos árboles
+      for (let s = 8; s < c.L - 8; s += paso * ralo * (LIG ? 1.5 : 1) * (c.tipo === 'calzada' && s > RIO.sCalz + 190 ? 2 : 1)) {   // pasando el Puente del Amor el camellón lleva menos árboles
         const lats = c.tipo === 'calzada' ? [-6.5, 6.5] : [0];
         for (const lat of lats) {
           c.en(s, lat, tmp); if (sobreAsf(tmp.x, tmp.z, 0, c)) continue;
@@ -366,9 +368,9 @@ function sembrar() {
     const banq = c.pf.tiras.filter(t => t[0] === 'banq');
     for (const b of banq) {
       const lat = (b[1] + b[2]) / 2;
-      for (let s = 12 + R() * 10; s < c.L - 8; s += c.tipo === 'colonia' ? 45 : 38) {
+      for (let s = 12 + R() * 10; s < c.L - 8; s += (c.tipo === 'colonia' ? 45 : 38) * ralo) {
         c.en(s, lat, tmp); if (sobreAsf(tmp.x, tmp.z, 0, c) || tmp.y > .5) continue;
-        if (c.tipo !== 'calle' && R() < .35 && !vedado(tmp.x, tmp.z)) ARBOLES.push([tmp.x, tmp.z, entre(5, 8), entre(2, 3), elige(['#5b8a3a', '#6e9a45', '#4c7a30']), 0]);
+        if (c.tipo !== 'calle' && R() < .35 && ralo === 1 && !vedado(tmp.x, tmp.z)) ARBOLES.push([tmp.x, tmp.z, entre(5, 8), entre(2, 3), elige(['#5b8a3a', '#6e9a45', '#4c7a30']), 0]);
         if (c.tipo !== 'colonia' || R() < .5) POSTES.push([tmp.x, tmp.z, Math.atan2(tmp.tx, tmp.tz) + (lat > 0 ? Math.PI : 0)]);
       }
     }
