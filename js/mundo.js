@@ -1104,17 +1104,27 @@ function canaveral() {
       fachadaArte('foto-bodega-aurrera-izucar', 26, 0, 0, 5.6, 0);
       HITOS.push({ n: 'Bodega Aurrerá Express Izúcar', x: 0, z: -3, h: 9, ico: 'A', col: '#1e7a3c' });
     });
-    // Farmacia Guadalajara (enseguida, sobre Izúcar)
-    tienda(FAR.x + v[0] * 58 + pe[0] / lp * 18, FAR.z + v[1] * 58 + pe[1] / lp * 18, -pe[0] / lp, -pe[1] / lp, () => {
-      const AZ = col3('#1c3f94'), RO = col3('#d71920');
-      reserva(-11, -10, 11, 8);
-      g.caja(0, 0, -3, 18, 5, 12, 0, col3('#f7f7f5')); g.caja(0, 5, -3, 18.4, .4, 12.4, 0, col3('#cfcfcc'));
-      g.caja(0, 3.4, 3.1, 18.4, 1.6, .3, 0, AZ); g.caja(0, .1, 3.05, 12, 3, .15, 0, col3('#9cc3d5'));
-      letrero('Farmacias Guadalajara', 12, 1.3, 0, 4.2, 3.3, 0, { fondo: '#1c3f94', color: '#ffffff', borde: false }, false);
-      g.caja(-7.8, 3.2, 3.3, 2, 2, .3, 0, RO); letrero('+', 1.6, 1.6, -7.8, 4.2, 3.48, 0, { fondo: '#d71920', color: '#ffffff', borde: false }, false);
-      colAgrega({ x: 0, z: -3, hx: 9, hz: 6, a: 0 });
-      fachadaArte('foto-farmacia-guadalajara-izucar', 18, 0, 0, 3.6, 0);
-      HITOS.push({ n: 'Farmacia Guadalajara', x: 0, z: -3, h: 8, ico: '+', col: '#1c3f94' });
+    // Farmacia Guadalajara (enseguida, sobre Izúcar): alta, con estacionamiento al frente y puertas de vidrio transparente (Jorge)
+    tienda(FAR.x + v[0] * 62 + pe[0] / lp * 36, FAR.z + v[1] * 62 + pe[1] / lp * 36, -pe[0] / lp, -pe[1] / lp, () => {
+      const AZ = col3('#1c3f94'), RO = col3('#d71920'), BL = col3('#f7f7f5'), MAR = col3('#3b3f44'), H = 8.5;
+      reserva(-13, -14, 13, 21);
+      // caja hueca: muros de atrás y de los lados, techo y piso; adentro anaqueles que se ven por el vidrio
+      g.caja(0, 0, -12.6, 20, H, .4, 0, BL); for (const x of [-9.8, 9.8]) g.caja(x, 0, -5, .4, H, 15.6, 0, BL);
+      g.caja(0, H, -5, 20.4, .5, 16, 0, col3('#cfcfcc')); g.caja(0, .02, -5, 19.4, .08, 15.4, 0, col3('#d8d4cc'));
+      for (const x of [-6.5, -2.2, 2.2, 6.5]) g.caja(x, 0, -6, 1.2, 2.2, 9, 0, col3('#e9eef4'));
+      g.caja(0, 0, -12.1, 18, 2.4, .6, 0, col3('#1c3f94'));                               // mostrador del fondo
+      // fachada: marco oscuro, franja azul alta, cruz roja; vidrio transparente aparte
+      g.caja(0, 4.2, 2.6, 20.4, H - 4.2, .4, 0, BL); g.caja(0, 5.4, 2.85, 20.4, 2, .3, 0, AZ);
+      for (const x of [-9.8, -5, 0, 5, 9.8]) g.caja(x, 0, 2.6, .25, 4.2, .3, 0, MAR); g.caja(0, 4, 2.6, 20, .25, .3, 0, MAR);
+      letrero('Farmacias Guadalajara', 13, 1.5, 0, 6.4, 3.05, 0, { fondo: '#1c3f94', color: '#ffffff', borde: false }, false);
+      g.caja(-8.4, 5.3, 3.05, 2.2, 2.2, .3, 0, RO); letrero('+', 1.8, 1.8, -8.4, 6.4, 3.24, 0, { fondo: '#d71920', color: '#ffffff', borde: false }, false);
+      const vid = new THREE.Mesh(new THREE.PlaneGeometry(19.4, 4), new THREE.MeshLambertMaterial({ color: 0xbfe3f0, transparent: true, opacity: .28, depthWrite: false, side: THREE.DoubleSide }));
+      vid.position.set(0, 2, 2.62); scene.add(vid);
+      // estacionamiento al frente (entre la farmacia y Héroes de Izúcar)
+      estacionamiento(-12, 5, 12, 19); g.caja(0, 0, 4.2, 20, .15, 2.4, 0, col3('#e2ded6'));
+      colAgrega({ x: 0, z: -12.6, hx: 10, hz: .4, a: 0 }); for (const x of [-9.8, 9.8]) colAgrega({ x, z: -5, hx: .3, hz: 7.8, a: 0 }); colAgrega({ x: 0, z: 2.6, hx: 10, hz: .3, a: 0 });
+      fachadaArte('foto-farmacia-guadalajara-izucar', 20, 0, 0, 3.4, 0);
+      HITOS.push({ n: 'Farmacia Guadalajara', x: 0, z: -3, h: 11, ico: '+', col: '#1c3f94' });
     }); }
   // Andador de concreto al centro del camellón del Cañaveral (tramo nororiente, desde la taquería)
   { const C = caminoPorNombre('Boulevard Cañaveral'), [s0, s1] = C.andador, CON = col3('#cbc4b4'), VERDE = col3('#2f5d3a'), a = {}, b = {}, a2 = {}, b2 = {};
