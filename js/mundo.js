@@ -21,7 +21,8 @@ function caminoPorNombre(n) { return CAMINOS.find(c => c.nombre === n); }
 const ORI = TRAZO.oriente;
 const oX = x => x + ORI.dx, oZ = z => z + ORI.dz, oP = pts => pts.map(p => [p[0] + ORI.dx, p[1] + ORI.dz, ...p.slice(2)]);
 const enOriente = fn => conMarco(ORI.dx, ORI.dz, 0, fn);   // corre fn con las coordenadas originales del mapa de Jorge (sólo para bloques sin consultas a caminos)
-const ALT = { x: 0, z: 0, tx: 1, tz: 0 };   // cruce de López Mateos con Torres Landa / Silao–León (junto a Altacia), lo llena defineMapa
+const ALT = { x: 0, z: 0, tx: 1, tz: 0 };
+const VAL = { x: 0, z: 0, s: 0 }, RET = { x: 0, z: 0 };   // entronque del Boulevard Vicente Valtierra con el Cañaveral (esquina de la primaria)   // cruce de López Mateos con Torres Landa / Silao–León (junto a Altacia), lo llena defineMapa
 const GLO = { x: oX(5260), z: oZ(-700), r: 38 }; // glorieta del ovni
 const VQ = { x: 1797 };                  // Boulevard Vasco de Quiroga (entre el Forum Cultural y el Estadio León); se ajusta al trazo real en defineMapa
 // Coloca una fachada frente a una calle: busca el punto del camino más cercano a 'lugar' ([x, z] o {x, z}) y devuelve el punto a 'dist' metros
@@ -85,7 +86,7 @@ function defineMapa() {
     ALT.oeste = en(dW, T + 260); ALT.norte = en(dN, T + 260);
     new Camino('Boulevard Juan José Torres Landa', 'blvd', [en(dW, 1500), en(dW, 900), ALT.oeste]);
     new Camino('Carretera Silao–León', 'blvd', [ALT.norte, en(dN, 900), en(dN, 1500)]); }
-  // ---- Glorieta del Ovni de agua (Cañaveral / Milenio / Valtierra): centro GLO, radio 38 m, sentido antihorario ----
+  // ---- Glorieta del Ovni de agua (Cañaveral / Calle San Nicolás): centro GLO, radio 38 m, sentido antihorario ----
   const pts = []; for (let k = 0; k < 24; k++) { const a = k / 24 * Math.PI * 2; pts.push([GLO.x + Math.cos(a) * GLO.r, GLO.z - Math.sin(a) * GLO.r]); }
   new Camino('Glorieta del Ovni', 'glorieta', pts, { cerrado: true, paso: 4 });
   // Boulevard Aeropuerto: sale de la carretera 45 (López Mateos) junto a la Puerta del Milenio y llega al Boulevard Milenio;
@@ -98,11 +99,22 @@ function defineMapa() {
   const d45 = GLO.r * Math.SQRT1_2;
   new Camino('Calle San Nicolás', 'calle', [[GLO.x - d45, GLO.z - d45], ...oP([[5150, -810], [5040, -920]])]);
   new Camino('Calle San Nicolás', 'calle', [[GLO.x + d45, GLO.z + d45], ...oP([[5380, -580], [5500, -460]])]);
-  new Camino('Boulevard Vicente Valtierra', 'blvd', [...oP([[3900, -640], [4600, -660]]), [GLO.x - GLO.r, GLO.z + 2]]);
   // ---- Boulevard Cañaveral (inaugurado 18-ago-2026): 1.5 km, 3 carriles por sentido, concreto hidráulico, ciclovía bidireccional ----
   const CAN = new Camino('Boulevard Cañaveral', 'canaveral', [[GLO.x + d45, GLO.z - d45], ...oP([[5400, -840], [5520, -950], [5640, -1015], [6000, -1035], [6760, -1000]])]);
   new Camino('Boulevard Cañaveral', 'canaveral', [...oP([[5380, 420], [5360, 0], [5300, -420]]), [GLO.x, GLO.z + GLO.r]]); // tramo sur: del Milenio a la glorieta
-  new Camino('Calle del Hospital', 'calle', [[oX(6000), zEnCamino(CAN, oX(6000)).z], [oX(6000), oZ(-470)]]);
+  // ---- Boulevard Vicente Valtierra: NO llega a la glorieta; entronca con el Cañaveral más adelante (yendo desde el ovni), en la esquina de la
+  //      Escuela Primaria Miguel Hidalgo, que queda a la IZQUIERDA del Cañaveral antes del cruce (mapa de Jorge, 10-dic) ----
+  { const xV = oX(5560), pV = [xV, zEnCamino(CAN, xV).z]; VAL.x = pV[0]; VAL.z = pV[1]; VAL.s = zEnCamino(CAN, xV).s;
+    new Camino('Boulevard Vicente Valtierra', 'blvd', [...oP([[3900, -640], [4600, -660], [4880, -990], [5200, -1170], [5430, -1190]]), pV]); }
+  // ---- Entronque y RETORNO del Cañaveral (mapa de Jorge, 10-dic): unos 440 m después de Valtierra (yendo desde el ovni), a la derecha
+  //      sale la Calle Héroes de Izúcar (lleva al hospital) y a la izquierda la Calle Héroes Bélicos (junto a la Taquería Arandas Jalisco);
+  //      ahí mismo el camellón está abierto para dar la vuelta en U ----
+  { const sJ = zEnCamino(CAN, oX(6000)).s, J = CAN.en(sJ, 0, {});
+    new Camino('Calle Héroes de Izúcar', 'calle', [[J.x, J.z], [oX(6000), oZ(-470)]]);
+    const nx = J.tz, nz = -J.tx;   // normal hacia la izquierda (norte)
+    new Camino('Calle Héroes Bélicos', 'calle', [[J.x, J.z], [J.x + nx * 60 - J.tx * 50, J.z + nz * 60 - J.tz * 50], [J.x + nx * 140 - J.tx * 170, J.z + nz * 140 - J.tz * 170]]);
+    const R0 = CAN.en(sJ - 32, -9, {}), R1 = CAN.en(sJ - 32, 9, {});
+    new Camino('Retorno del Cañaveral', 'calle', [[R0.x, R0.z], [R1.x, R1.z]]); RET.x = (R0.x + R1.x) / 2; RET.z = (R0.z + R1.z) / 2; }
   // ---- Colonia Héroes de León (al norte del Cañaveral) ----
   const calles = ['Calle Héroes de Chapultepec', 'Calle Héroes de Nacozari', 'Calle Héroes del 47', 'Calle Héroes de la Reforma', 'Calle Héroes de Puebla'];
   [-1250, -1500, -1750, -2000, -2250].forEach((z, k) => new Camino(calles[k], 'colonia', oP([[5260, z], [6760, z]])));
@@ -1008,7 +1020,7 @@ function canaveral() {
   letrero('HÉROES DE LEÓN', 14, 1.4, x, 7.8, zz - .75, Math.PI, { fondo: '#f1e3d3', color: '#7a1f2b', borde: false, fuente: 'Georgia, serif' }, false);
   planoArte('heroes-de-leon-entrada', 18, 12, x, 6, zz + .9, 0);
   ovniAgua(GLO.x, GLO.z); calleDelHambre();
-  primariaHidalgo(caminoPorNombre('Boulevard Cañaveral'), 330);
+  primariaHidalgo(caminoPorNombre('Boulevard Cañaveral'), VAL.s - 48, -1);   // Jorge: yendo desde el ovni queda a la IZQUIERDA
   enOriente(() => {
   // parque de la colonia
   reserva(5900, -1480, 6120, -1270);
@@ -1129,13 +1141,13 @@ function gym360() {
 //  PRIMARIA MIGUEL HIDALGO sobre el Cañaveral (Camino a los Pirules), unos 300 m al noreste del ovni.
 //  Aquí paran los camiones (antes se paraban a media glorieta y estorbaban).
 // ============================================================
-function primariaHidalgo(c, s) {
-  const g = DEC.vc, q = c.en(s, 32, {}), a = Math.atan2(q.tx, q.tz) + Math.PI / 2;
-  reserva(q.x - 30, q.z - 16, q.x + 30, q.z + 20);
-  edificio(q.x, q.z + 4, 44, 16, 7, a, 'casa');
-  const f = c.en(s, 16.6, {});
+function primariaHidalgo(c, s, L = 1) {
+  const g = DEC.vc, q = c.en(s, L * 34, {}), a = Math.atan2(q.tx, q.tz) + Math.PI / 2;
+  reserva(q.x - 30, q.z - 20, q.x + 30, q.z + 20);
+  edificio(q.x, q.z, 44, 16, 7, a, 'casa');
+  const f = c.en(s, L * 16.6, {});
   g.caja(f.x, 0, f.z, 50, 2.2, .3, a - Math.PI / 2 + Math.PI / 2, col3('#f2efe6'));            // barda
-  letrero('ESCUELA PRIMARIA\nMIGUEL HIDALGO', 10, 2.4, f.x, 3.6, f.z - .3, a - Math.PI / 2 + Math.PI, { fondo: '#f2efe6', color: '#7a1f2b', borde: false }, false);
+  letrero('ESCUELA PRIMARIA\nMIGUEL HIDALGO', 10, 2.4, f.x + f.tz * L * .3, 3.6, f.z - f.tx * L * .3, Math.atan2(f.tz * L, -f.tx * L), { fondo: '#f2efe6', color: '#7a1f2b', borde: false }, false);
   for (const lado of [1, -1]) { // parada techada a cada lado del boulevard
     const pp = c.en(s, lado * 15, {}), aa = Math.atan2(pp.tx, pp.tz) + Math.PI / 2;
     g.caja(pp.x, 2.6, pp.z, 5, .15, 2, aa, col3('#1f8a4c'));
