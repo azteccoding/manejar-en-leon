@@ -238,7 +238,7 @@ function expiatorio() {
 
 // ---------- Plaza Expiatorio (explanada al costado poniente del templo), Criptas del Santuario y vecinos de la Calle Madero ----------
 function plazaExpiatorio() {
-  const g = DEC.vc, x0 = 8.2, x1 = 80, z0 = EXP.zZar + 8, z1 = EXP.z - 22, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+  const g = DEC.vc, x0 = 8.2, x1 = 80, z0 = EXP.zZar + 13, z1 = EXP.z - 22, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
   const CAN = col3('#bdb7ab'), CAN2 = col3('#8f887b'), OSC = col3('#6f695e'), HIE = col3('#23262a'), MADE = col3('#6b4a2b'), VER = col3('#4f7f3a');
   reserva(x0 - .5, z0 - .5, x1 + .5, z1 + 1.5);
   // piso: adoquín de cantera gris (textura que se repite) y, encima, cenefas en retícula
@@ -298,5 +298,5 @@ function plazaExpiatorio() {
   const local = (lx, lz, w, d, h, ang) => { reserva(lx - (ang ? d : w) / 2 - .5, lz - (ang ? w : d) / 2 - .5, lx + (ang ? d : w) / 2 + .5, lz + (ang ? w : d) / 2 + .5); edificio(lx, lz, w, d, h, ang, 'colonial'); };
   local(-19.6, 497, 18, 22, 8.5, Math.PI / 2); letrero('CASA DE LOS NACIMIENTOS', 11, 1.1, -8.45, 6.4, 497, Math.PI / 2, { fondo: '#5a2d6b', color: '#f6e7c8', fuente: 'Georgia, serif' }, false);
   local(-18.6, 462, 18, 20, 7.5, Math.PI / 2); letrero('RESTAURANT BAR JAIBOL · PARRILLA', 12, 1.1, -8.45, 5.6, 462, Math.PI / 2, { fondo: '#7a2318', color: '#ffe9c2' }, false);
-  local(32, EXP.zZar - 16.6, 22, 16, 8, 0); letrero('STARLIGHT CAFÉ · CENTRO EXPIATORIO', 12, 1.1, 32, 5.8, EXP.zZar - 8.45, 0, { fondo: '#2a2018', color: '#f2c14e' }, false);
+  local(32, EXP.zZar - 19.6, 22, 16, 8, 0); letrero('STARLIGHT CAFÉ · CENTRO EXPIATORIO', 12, 1.1, 32, 5.8, EXP.zZar - 11.45, 0, { fondo: '#2a2018', color: '#f2c14e' }, false);
 }

@@ -86,6 +86,7 @@ function proySeg(c, i, x, z, out = _pr) {
 }
 // Mejor proyección por camino cerca de (x,z). Devuelve lista [{c,s,lat,d,y}]
 function caminosCerca(x, z) {
+  if (MARCO.on) [x, z] = mwSiempre(x, z);   // dentro de un marco local las consultas llegan en coordenadas locales
   const l = RG.mapa.get(Math.floor(x / RG.cel) * 92821 + Math.floor(z / RG.cel)); if (!l) return [];
   const mejor = new Map(); const tmp = {};
   for (let k = 0; k < l.length; k += 2) {
@@ -197,7 +198,7 @@ function construyeCaminos() {
 //  Cruces, semáforos y carriles
 // ============================================================
 const CRUCES = [], CARRILES = [];
-const LUCES_EN = [[150, 998], [-260, 1003], [1250, 992], [2180, 998], [3900, 1015], [5260, 1000], [6760, 990], [5380, 420], [6760, 395], [6000, -1035], [6760, -1000], [4400, -660], [50, 350], [-50, -50], [50, 50]];
+const LUCES_EN = [[3900, 1015], [5260, 1000], [6760, 990], [5380, 420], [6760, 395], [6000, -1035], [6760, -1000], [4400, -660]];   // (los del Centro, la Calzada y el Malecón se agregan en defineMapa desde el trazo real)
 function detectaCruces() {
   for (const c of CAMINOS) {
     for (let i = 0; i < c.n; i++) {
@@ -252,9 +253,12 @@ function construyeSemaforos() {
       const c = e.c, grupo = Math.min(k, 1);
       for (const dir of [1, -1]) {
         const otros = Math.max(4, ...cr.cam.filter(q => q.c !== c).map(q => q.c.medioTot));
-        const s = e.s - dir * (otros + 1); if (!c.cerrado && (s < 1 || s > c.L - 1)) continue;
-        const sm = c.cerrado ? (s % c.L + c.L) % c.L : s;
-        const lat = dir * (c.medioAsf + .8), p = c.en(sm, lat, {});
+        let s = e.s - dir * (otros + 1); if (!c.cerrado && (s < 1 || s > c.L - 1)) continue;
+        const lat = dir * (c.medioAsf + .8); let sm, p;
+        for (let k = 0; k < 10; k++) {   // en cruces en diagonal el poste caería sobre el arroyo de la otra calle: se recorre hacia atrás hasta la banqueta
+          sm = c.cerrado ? (s % c.L + c.L) % c.L : clamp(s, 1, c.L - 1); p = c.en(sm, lat, {});
+          if (!sobreAsf(p.x, p.z, p.y, c)) break; s -= dir * 4;
+        }
         const ang = Math.atan2(p.tx * dir, p.tz * dir) + Math.PI;
         g.caja(p.x, p.y, p.z, .22, 6.2, .22, ang, poste);
         // brazo sobre el arroyo

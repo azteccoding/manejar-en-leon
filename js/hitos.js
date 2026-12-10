@@ -25,8 +25,7 @@ function marco(x, z, ang) {
 function placaHito(txt, x, z, ang, w = 9) {
   const g = DEC.vc, c = Math.cos(ang), s = Math.sin(ang);
   g.caja(x, 0, z, w + .8, .5, 1.1, ang, col3(CANTERA2)); g.caja(x, .5, z, w + .4, 1.9, .5, ang, col3('#e8d9c8'));
-  letrero(txt, w, 1.5, x + s * .27, 1.45, z + c * .27, ang, { fondo: '#e8d9c8', color: '#4a3026', borde: false, fuente: 'Georgia, serif' }, false);
-  letrero(txt, w, 1.5, x - s * .27, 1.45, z - c * .27, ang + Math.PI, { fondo: '#e8d9c8', color: '#4a3026', borde: false, fuente: 'Georgia, serif' }, false);
+  letrero(txt, w, 1.5, x, 1.45, z, ang, { fondo: '#e8d9c8', color: '#4a3026', borde: false, fuente: 'Georgia, serif', dosCaras: .27 }, false);   // una sola malla con las dos caras
   colAgrega({ x, z, hx: w / 2 + .4, hz: .55, a: ang });
 }
 function arcoShape(w, h) { const sh = new THREE.Shape(), r = w / 2; sh.moveTo(-r, 0); sh.lineTo(r, 0); sh.lineTo(r, h - r); sh.absarc(0, h - r, r, 0, Math.PI, false); sh.closePath(); return sh; }
@@ -50,13 +49,13 @@ function kiosco(x, z) {
 }
 
 // ---------- Plaza Fundadores con la Fuente de los Leones ----------
-function plazaFundadores(x, z) {
-  const g = DEC.vc;
-  reserva(x - 45, z - 45, x + 45, z + 45);
-  const piso = new Geo(); piso.quad([x - 42, .2, z + 42], [x + 42, .2, z + 42], [x + 42, .2, z - 42], [x - 42, .2, z - 42], [0, 0, 21, 0, 21, 21, 0, 21]);
+function plazaFundadores(x, z, m = 42) {   // m = medio lado de la plaza (la real mide unos 62 × 69 m)
+  const g = DEC.vc, a = m - 12;
+  reserva(x - m - 3, z - m - 3, x + m + 3, z + m + 3);
+  const piso = new Geo(); piso.quad([x - m, .2, z + m], [x + m, .2, z + m], [x + m, .2, z - m], [x - m, .2, z - m], [0, 0, m / 2, 0, m / 2, m / 2, 0, m / 2]);
   scene.add(piso.malla(new THREE.MeshLambertMaterial({ map: tex('piso-plaza-principal', () => TX.cantera().image) }), 'plaza-fundadores'));
-  for (const [px, pz, w, d] of [[x, z + 42, 84, .6], [x, z - 42, 84, .6], [x + 42, z, .6, 84], [x - 42, z, .6, 84]]) { g.caja(px, 0, pz, w, .5, d, 0, col3(CANTERA2)); colAgrega({ x: px, z: pz, hx: w / 2, hz: d / 2, a: 0 }); }
-  for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]]) ARBOLES.push([x + i * 30, z + j * 30, 6, 3, '#3f6e2c', 1]);
+  for (const [px, pz, w, d] of [[x, z + m, m * 2, .6], [x, z - m, m * 2, .6], [x + m, z, .6, m * 2], [x - m, z, .6, m * 2]]) { g.caja(px, 0, pz, w, .5, d, 0, col3(CANTERA2)); colAgrega({ x: px, z: pz, hx: w / 2, hz: d / 2, a: 0 }); }
+  for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]]) ARBOLES.push([x + i * a, z + j * a, 6, 3, '#3f6e2c', 1]);
   // Fuente de los Leones: taza de cantera con cuatro leones de bronce
   colAgrega({ x, z, r: 7.4 });
   if (!impostor('fuente-leones', 8, x, .2, z, 0)) {
@@ -71,8 +70,8 @@ function plazaFundadores(x, z) {
     const agua = new THREE.Mesh(new THREE.CylinderGeometry(6.6, 6.6, .1, 24), new THREE.MeshLambertMaterial({ map: TX.agua(), color: 0x9fd0e0 })); agua.position.set(x, 1.05, z); scene.add(agua);
     chorros(x, z, 4.2);
   }
-  placaHito('FUENTE DE LOS LEONES · PLAZA FUNDADORES', x, z + 36, 0, 12);
-  LUCES_HITO.push([x, 3.5, z], [x - 20, 4, z + 20], [x + 20, 4, z - 20]);
+  placaHito('FUENTE DE LOS LEONES · PLAZA FUNDADORES', x, z + m - 6, 0, 12);
+  LUCES_HITO.push([x, 3.5, z], [x - a + 4, 4, z + a - 4], [x + a - 4, 4, z - a + 4]);
   HITOS.push({ n: 'Fuente de los Leones', x, z, h: 16, ico: '≈', col: '#3a86c8' });
 }
 
@@ -174,24 +173,34 @@ function mercadoAldama(x, z) {
   HITOS.push({ n: 'Mercado Aldama', x, z, h: 30, ico: 'M', col: '#3c6a4b' });
 }
 
-// ---------- Forum Cultural Guanajuato: manzana verde entre la Calzada de los Héroes (tramo oriente), Calle San Francisco, Calle San Cristóbal y
-//            el Boulevard Vasco de Quiroga (mapa de Jorge y OpenStreetMap). El MAHG da a la Calzada; al fondo, el Teatro del Bicentenario con su
-//            espejo de agua largo; al poniente la Biblioteca Central; en medio, jardines y la Calzada de las Artes. ----------
+// ---------- Forum Cultural Guanajuato (huellas reales de OpenStreetMap, js/trazo.js): manzana verde al SUR de la Calzada de los Héroes y al
+//            PONIENTE del Boulevard Vasco de Quiroga (del otro lado de Vasco de Quiroga queda el Estadio León). Al centro, la Calzada de las Artes
+//            (andador norte-sur); al oriente el MAHG, de frente al andador; al poniente la Biblioteca Central, de frente a la Calzada de los Héroes;
+//            al fondo (sur) el Teatro del Bicentenario con su espejo de agua largo del lado de Vasco de Quiroga. ----------
 function forumCultural() {
-  const X0 = 1535, X1 = 1777, Z0 = 655, Z1 = 906, P1 = col3('#e4dccd'), P2 = col3('#cfc4b0'), VID = col3('#3c5f78'), ROJ = col3('#9a3b2e'), O = col3('#2b2b2b'), PASTO = col3('#5f8f3e');
-  reserva(X0 - 3, Z0 - 3, X1 + 1, Z1 + 2);
-  DEC.vc2.quad([X0, .06, Z1], [X1, .06, Z1], [X1, .06, Z0], [X0, .06, Z0], undefined, PASTO);
+  const U = TRAZO.lugares, VQc = caminoPorNombre('Boulevard Vasco de Quiroga'), CZ = caminoPorNombre('Calzada de los Héroes');
+  const P1 = col3('#e4dccd'), P2 = col3('#cfc4b0'), VID = col3('#3c5f78'), ROJ = col3('#9a3b2e'), O = col3('#2b2b2b'), PASTO = col3('#5f8f3e');
+  const M = U.mahg.caja, B = U.biblioteca.caja, TB = U.teatroBicentenario.caja, ES = U.estanque.caja;   // [x0, z0, x1, z1]
+  const X0 = B[0] - 6, Z0 = frenteA(CZ, [(B[2] + M[0]) / 2, B[1]], 24).z, Z1 = TB[3] + 8;
+  const xe = z => frenteA(VQc, [M[2] - 40, z], 19).x;                            // orilla de la banqueta de Vasco de Quiroga a esa altura (va en diagonal)
+  for (let za = Z0; za < Z1; za += 60) { const zb = Math.min(Z1, za + 60), xa = xe(za), xb = xe(zb);
+    reserva(X0 - 2, za, Math.min(xa, xb), zb); DEC.vc2.quad([X0, .06, zb], [xb, .06, zb], [xa, .06, za], [X0, .06, za], undefined, PASTO); }
   const piso = (a, b, c, d, col = P1, y = .1) => DEC.vc2.quad([a, y, d], [c, y, d], [c, y, b], [a, y, b], undefined, col);
-  piso(1640, 872, 1764, Z1, col3('#ddd5c6'));                                   // explanada del museo, hasta la Calzada
-  piso(1606, 700, 1618, Z1, col3('#d6cebf')); piso(1618, 792, 1700, 800, col3('#d6cebf')); piso(1642, 700, 1686, 742, col3('#ddd5c6'));   // Calzada de las Artes y andadores
-  for (let zz = 690; zz < 900; zz += 15) for (const xx of [1601, 1623]) if (zz < 860 || xx < 1640) ARBOLES.push([xx, zz, entre(7, 9), entre(2.6, 3.2), zz % 2 ? '#4f8a3a' : '#8e6bc7', 0]);
-  for (const [tx, tz] of [[1552, 690], [1560, 760], [1550, 800], [1568, 890], [1725, 668], [1760, 700], [1745, 790], [1765, 840], [1730, 810], [1660, 668], [1700, 668], [1590, 668], [1650, 770], [1672, 815]]) ARBOLES.push([tx, tz, entre(7, 10), entre(2.8, 3.6), tx % 2 ? '#4f8a3a' : '#5f9a45', 0]);
-  // ---- Museo de Arte e Historia de Guanajuato (MAHG): fachada a la Calzada ----
-  { const F = marco(1730, 874, 0);
-    HITOS.push({ n: 'Museo MAHG · Forum Cultural', x: 1702, z: 846, h: 40, ico: 'M', col: '#7a5ea8' });
+  const fx = M[0] + 12, mz = (M[1] + M[3]) / 2, xa0 = B[2] + 8, xa1 = xa0 + 12;       // fachada del museo; andador entre la Biblioteca y el museo
+  piso(xa0, Z0, xa1, TB[1] - 8, col3('#d6cebf'));                                   // Calzada de las Artes
+  piso(xa1, mz - 50, fx - 12, mz + 50, col3('#ddd5c6'));                            // explanada del museo
+  piso(xa1, ES[1] - 16, ES[2], ES[1] - 8, col3('#d6cebf'));                         // andador hacia el espejo de agua
+  for (let zz = Z0 + 12; zz < TB[1] - 14; zz += 15) for (const xx of [xa0 - 5, xa1 + 5]) if (xx < xa0 || Math.abs(zz - mz) > 56) ARBOLES.push([xx, zz, entre(7, 9), entre(2.6, 3.2), Math.round(zz / 15) % 2 ? '#4f8a3a' : '#8e6bc7', 0]);
+  for (const [u, v] of [[.12, .34], [.3, .42], [.18, .55], [.42, .6], [.1, .68], [.34, .7], [.22, .8], [.44, .47], [.08, .9], [.3, .93], [.5, .52], [.5, .72], [.1, .08], [.4, .07]]) {
+    const tx = X0 + (xa0 - X0) * u * 2, tz = Z0 + (Z1 - Z0) * v; if (tz > B[1] - 6 && tz < B[3] + 6) continue; if (tz > TB[1] - 6 && tx > TB[0] - 6) continue;
+    ARBOLES.push([tx, tz, entre(7, 10), entre(2.8, 3.6), Math.round(tx) % 2 ? '#4f8a3a' : '#5f9a45', 0]); }
+  for (const zz of [M[3] + 14, M[3] + 34, M[3] + 54, M[3] + 74]) { const tx = xe(zz) - 14; if (tx > xa1 + 20 && zz < ES[1] - 20) ARBOLES.push([tx, zz, entre(7, 10), 3.2, '#5f9a45', 0], [tx - 26, zz + 6, entre(7, 9), 3, '#4f8a3a', 0]); }
+  // ---- Museo de Arte e Historia de Guanajuato (MAHG): cuerpo largo de norte a sur, fachada y pórtico hacia la Calzada de las Artes (poniente) ----
+  { const F = marco(fx, mz + 28, -Math.PI / 2);
+    HITOS.push({ n: 'Museo MAHG · Forum Cultural', x: fx + 26, z: mz, h: 40, ico: 'M', col: '#7a5ea8' });
     F.col(-28, -30, 52, 26); for (const lx of [-66, -40, -14, 12]) F.luz(lx, 9, 4);
-    { const p = F.P(-28, 26); placaHito('MUSEO DE ARTE E HISTORIA DE GUANAJUATO', p[0], p[1], 0, 13); }
-    if (!impostor('mahg', 34, 1702, 0, 848, 0, { perfilNec: true })) {
+    { const p = F.P(-28, 26); placaHito('MUSEO DE ARTE E HISTORIA DE GUANAJUATO', p[0], p[1], -Math.PI / 2, 13); }
+    if (!impostor('mahg', 34, fx + 26, 0, mz, -Math.PI / 2, { perfilNec: true })) {
       F.caja(-28, 0, -30, 104, 16, 52, P1); F.caja(-28, 16, -30, 105, .8, 53, P2);
       F.caja(-52, 16.8, -34, 40, 6, 36, P2); F.caja(-4, 16.8, -40, 30, 9, 24, P1);
       F.caja(-28, 0, -3.6, 70, 13, .8, VID);                                                            // vestíbulo acristalado
@@ -202,50 +211,51 @@ function forumCultural() {
       F.placa('MUSEO DE ARTE E HISTORIA DE GUANAJUATO', 40, 2, -28, 15.65, 13.05, { fondo: '#e4dccd', color: '#5a4a3a', borde: false });
       for (const lx of [-96, -90, -84]) F.geo(new THREE.CylinderGeometry(.08, .1, 11, 5), lx, 5.5, 22, col3('#cfcfcf'));
     } }
-  // ---- Biblioteca Central Estatal (al poniente del museo) ----
-  { const F = marco(1574, 880, 0); F.col(0, -14, 26, 14);
+  // ---- Biblioteca Central Estatal (al poniente del andador), de frente a la Calzada de los Héroes ----
+  { const F = marco((B[0] + B[2]) / 2, B[1] + 6, Math.PI); F.col(0, -14, 26, 14);
     F.caja(0, 0, -14, 52, 12, 28, P1); F.caja(0, 12, -14, 53, .7, 29, P2); F.caja(0, 0, .2, 40, 9, .5, VID); for (let k = -4; k <= 4; k++) F.caja(k * 4.8, 0, .5, .3, 12, .4, P2);
     F.placa('BIBLIOTECA CENTRAL ESTATAL', 26, 1.6, 0, 10.4, .8, { fondo: '#e4dccd', color: '#5a4a3a', borde: false }); F.luz(0, 8, 3); }
-  // ---- Teatro del Bicentenario (al fondo): caja escénica alta en rojo óxido, vestíbulo de vidrio hacia el espejo de agua ----
-  { const F = marco(1642, 721, Math.PI / 2);
-    HITOS.push({ n: 'Teatro del Bicentenario', x: 1616, z: 721, h: 40, ico: '♪', col: '#9a3b2e' });
+  // ---- Teatro del Bicentenario (al fondo): caja escénica alta en rojo óxido, vestíbulo de vidrio hacia el espejo de agua (oriente) ----
+  { const tx = ES[0] - 8, tz = (ES[1] + ES[3]) / 2 + 8, F = marco(tx, tz, Math.PI / 2);
+    HITOS.push({ n: 'Teatro del Bicentenario', x: tx - 26, z: tz, h: 40, ico: '♪', col: '#9a3b2e' });
     F.col(0, -34, 26, 26); F.luz(0, 30, -8); F.luz(0, 10, 2); F.luz(-14, 8, 2); F.luz(14, 8, 2);
     F.caja(0, 0, -34, 52, 20, 52, P1); F.caja(0, 20, -40, 30, 14, 30, ROJ); F.caja(0, 34, -40, 31, .6, 31, O); F.caja(0, 20, -34, 53, .7, 53, P2);
     F.caja(0, 0, -7.4, 40, 14, .8, VID); for (let k = -4; k <= 4; k++) F.caja(k * 4.6, 0, -6.9, .25, 14, .3, P2);
     F.caja(0, 14, -4, 46, 1, 9, P1); for (const lx of [-20, 20]) { F.caja(lx, 0, -1, 1, 14, 1, P2); F.col(lx, -1, .6, .6); }
     F.placa('TEATRO DEL BICENTENARIO', 26, 1.8, 0, 16.4, .55, { fondo: '#9a3b2e', color: '#ffffff', borde: false });
-    { const p = F.P(-30, 6); placaHito('TEATRO DEL BICENTENARIO', p[0], p[1], Math.PI / 2, 9); } }
-  // ---- espejo de agua largo (al oriente del teatro) ----
-  { const ax = 1708, az = 728, w = 24, l = 96, g = DEC.vc;
+    { const p = F.P(-37, 4); placaHito('TEATRO DEL BICENTENARIO', p[0], p[1], Math.PI / 2, 9); } }
+  // ---- espejo de agua largo (entre el teatro y Vasco de Quiroga) ----
+  { const ax = (ES[0] + ES[2]) / 2, az = (ES[1] + ES[3]) / 2, w = 24, l = 80, g = DEC.vc;
     g.caja(ax, 0, az, w + 2, .4, l + 2, 0, P2); g.caja(ax, 0, az, w, .46, l, 0, col3('#4f93b0'));
-    colAgrega({ x: ax, z: az, hx: w / 2 + 1, hz: l / 2 + 1, a: 0 }); for (const dz of [-30, 0, 30]) LUCES_HITO.push([ax, 1.2, az + dz]); }
+    colAgrega({ x: ax, z: az, hx: w / 2 + 1, hz: l / 2 + 1, a: 0 }); for (const dz of [-26, 0, 26]) LUCES_HITO.push([ax, 1.2, az + dz]); }
 }
 // ---------- Restaurantes argentinos de la Calzada (mapa de Jorge): El Gaucho Tradicional Calzada, pasando el Malecón, y La Estancia Argentina,
 //            entre la Calzada y López Mateos, frente a la Zona Piel ----------
 function restaurantesCalzada() {
-  const parrilla = (x, z, w, d, nombre, fondo, color, libre = 2) => {
-    const F = marco(x, z, Math.PI), MUR = col3('#f1e9da'), TEJ = col3('#9c4630'), MAD = col3('#4a2c1a'), CAN = col3(CANTERA2);
+  const parrilla = (x, z, ang, w, d, nombre, fondo, color, libre = 2) => {
+    const F = marco(x, z, ang), MUR = col3('#f1e9da'), TEJ = col3('#9c4630'), MAD = col3('#4a2c1a'), CAN = col3(CANTERA2);
     F.reserva(-w / 2 - 2, -d - libre, w / 2 + 2, 4); F.col(0, -d / 2, w / 2, d / 2);
     F.caja(0, 0, -d / 2, w, 6.4, d, MUR); F.caja(0, 0, .1, w + .4, .7, .3, CAN); F.caja(0, 6.4, -d / 2, w + 1.2, .5, d + 1.2, TEJ); F.caja(0, 6.9, -d / 2, w - 4, 1.6, d - 4, MUR); F.caja(0, 8.5, -d / 2, w - 3, .4, d - 3, TEJ);
     F.caja(0, 3.4, 2.2, w * .7, .25, 4.2, TEJ); for (const s of [-1, 1]) for (const q of [.34, .12]) F.caja(s * w * q, 0, 4, .25, 3.4, .25, MAD);   // terraza con pérgola
     F.geo(geoArco(2.6, 4.4, .2), 0, 0, .05, MAD); for (const s of [-1, 1]) { F.caja(s * w * .3, 1.4, .05, 3.2, 3, .15, col3('#2f3f4a')); F.luz(s * 3, 3.6, 1); }
-    for (const a of [0, Math.PI]) { const p = F.P(0, a ? -d - .15 : .35); letrero(nombre, Math.min(w - 2, 16), 1.6, p[0], a ? 5 : 7.75, p[1], Math.PI + a, { fondo, color, fuente: 'Georgia, serif' }, false); }
+    for (const a of [0, Math.PI]) { const p = F.P(0, a ? -d - .15 : .35); letrero(nombre, Math.min(w - 2, 16), 1.6, p[0], a ? 5 : 7.75, p[1], ang + a, { fondo, color, fuente: 'Georgia, serif' }, false); }
   };
-  const CZE = CAMINOS.find(c => c.tipo === 'avenida'), z1 = zEnCamino(CZE, 205).z, z2 = zEnCamino(CZE, 1335).z;
-  parrilla(205, z1 + 17, 26, 16, 'EL GAUCHO TRADICIONAL · CALZADA', '#16130f', '#f2c14e');           // lado de López Mateos, a un paso del Malecón
-  parrilla(1335, z2 + 17, 28, 18, 'LA ESTANCIA ARGENTINA', '#6b1d14', '#fff1d0', 34);   // sin nada atrás: su otro letrero se lee desde López Mateos                     // entre la Calzada y López Mateos
-  HITOS.push({ n: 'El Gaucho Tradicional', x: 205, z: z1 + 25, h: 12, ico: '♨', col: '#8a5a1e' }, { n: 'La Estancia Argentina', x: 1335, z: z2 + 26, h: 12, ico: '♨', col: '#8b2e1e' });
+  // los dos están del lado norte de la Calzada (hacia López Mateos), donde los marca OpenStreetMap
+  const CZ = caminoPorNombre('Calzada de los Héroes'), U = TRAZO.lugares, g = frenteA(CZ, U.gaucho.c, 27), e = frenteA(CZ, U.estancia.c, 27);
+  parrilla(g.x, g.z, g.ang, 26, 16, 'EL GAUCHO TRADICIONAL · CALZADA', '#16130f', '#f2c14e');   // pasando el Malecón, a un paso del Puente del Amor
+  parrilla(e.x, e.z, e.ang, 28, 18, 'LA ESTANCIA ARGENTINA', '#6b1d14', '#fff1d0', 16);          // entre la Calzada y López Mateos; sin nada atrás: su otro letrero se lee desde el boulevard
+  HITOS.push({ n: 'El Gaucho Tradicional', x: g.x, z: g.z, h: 12, ico: '♨', col: '#8a5a1e' }, { n: 'La Estancia Argentina', x: e.x, z: e.z, h: 12, ico: '♨', col: '#8b2e1e' });
 }
 
 // ---------- Parque Explora (Centro de Ciencias): domo blanco IMAX, pabellones de colores y torre ----------
-function explora(x, z) { // entrada al poniente (hacia el Boulevard Francisco Villa)
-  const F = marco(x, z, -Math.PI / 2), B = col3('#f1f0ea'), G = col3('#c9cdd0');
+function explora(x, z, ang = -Math.PI / 2) { // ang = hacia dónde mira la entrada (hacia el Boulevard Francisco Villa)
+  const F = marco(x, z, ang), B = col3('#f1f0ea'), G = col3('#c9cdd0');
   F.reserva(-70, -120, 70, 60);
   HITOS.push({ n: 'Parque Explora', x, z, h: 44, ico: 'E', col: '#1f8fd0' });
   F.col(0, -40, 46, 22); { const p = F.P(-44, -70); colAgrega({ x: p[0], z: p[1], r: 17 }); }
   F.luz(0, 12, 2); F.luz(-44, 20, -70); F.luz(40, 36, -8); F.luz(-20, 9, 2); F.luz(20, 9, 2);
-  { const p = F.P(0, 44); placaHito('PARQUE EXPLORA · CENTRO DE CIENCIAS', p[0], p[1], -Math.PI / 2, 12); }
-  if (impostor('explora', 34, x, 0, z, -Math.PI / 2, { perfilNec: true })) return;
+  { const p = F.P(0, 44); placaHito('PARQUE EXPLORA · CENTRO DE CIENCIAS', p[0], p[1], ang, 12); }
+  if (impostor('explora', 34, x, 0, z, ang, { perfilNec: true })) return;
   const cols = ['#f2b705', '#1f8fd0', '#d7263d', '#6a4c93', '#2a9d8f'];
   { const q = [F.P(-58, 0), F.P(58, 0), F.P(58, 62), F.P(-58, 62)].map(v => [v[0], .05, v[1]]); DEC.vc2.quad(q[0], q[1], q[2], q[3], undefined, col3('#d9d4c8'));   // explanada hasta el Boulevard Francisco Villa
     for (let k = -2; k <= 2; k++) for (const lz of [20, 48]) { if (k === 0) continue; const t = F.P(k * 20, lz); ARBOLES.push([t[0], t[1], 7, 3, k % 2 ? '#5b8a3a' : '#8e6bc7', 0]); } }
@@ -265,8 +275,7 @@ function explora(x, z) { // entrada al poniente (hacia el Boulevard Francisco Vi
 }
 
 // ---------- extras de monumentos que ya existían: arcada del Palacio, estadio, letreros y luces ----------
-function hitosExtras() {
-  const g = DEC.vc;
+function palacioExtras() {   // (dentro del marco local de la Plaza Principal)
   // Palacio Municipal: portal de arcos de cantera en las dos alas de la planta baja y balaustrada en la azotea
   { const F = marco(0, -58, 0), C = col3(CANTERA), C2 = col3(CANTERA2), C3 = col3('#e3c3ae');
     for (const s of [-1, 1]) {
@@ -277,15 +286,17 @@ function hitosExtras() {
     }
     F.luz(0, 27, 1); placaHito('PALACIO MUNICIPAL DE LEÓN', -30, -40.5, 0, 9);
     HITOS.push({ n: 'Palacio Municipal', x: 0, z: -96, h: 40, ico: '⌂', col: '#a8553a' }); }
-  HITOS.push({ n: 'Zona Piel', x: 1250, z: 1110, h: 34, ico: 'Z', col: '#6b3a1a' });
-  HITOS.push({ n: 'Estadio León', x: 1950, z: 1170, h: 62, ico: '●', col: '#1f7a3f' });
-  HITOS.push({ n: 'Poliforum León', x: 2440, z: 1135, h: 40, ico: 'P', col: '#1d3557' });
-  HITOS.push({ n: 'Feria de León', x: 3100, z: 1275, h: 76, ico: 'F', col: '#e63946' });
+}
+function hitosExtras() {
+  HITOS.push({ n: 'Zona Piel', x: 1425, z: 790, h: 34, ico: 'Z', col: '#6b3a1a' });
+  HITOS.push({ n: 'Estadio León', x: 1995, z: 1180, h: 62, ico: '●', col: '#1f7a3f' });
+  HITOS.push({ n: 'Feria de León', x: 2570, z: 1275, h: 76, ico: 'F', col: '#e63946' });
+  HITOS.push({ n: 'Poliforum León', x: 2900, z: 1135, h: 40, ico: 'P', col: '#1d3557' });
   HITOS.push({ n: 'Altacia', x: 3690, z: 1150, h: 40, ico: 'A', col: '#1f3b57' });
   HITOS.push({ n: 'Vía Alta', x: 4470, z: 850, h: 74, ico: 'V', col: '#2d2f33' });
   HITOS.push({ n: 'Puerta del Milenio', x: 5190, z: 945, h: 58, ico: '▲', col: '#8a8f94' });
   HITOS.push({ n: 'Ovni de agua', x: GLO.x, z: GLO.z, h: 46, ico: 'O', col: '#2f6b3a' });
-  LUCES_HITO.push([5190, 36, 945], [5190, 14, 962], [GLO.x, 34, GLO.z], [2440, 22, 1055], [3040, 16, 1068], [1250, 12, 1110]);
+  LUCES_HITO.push([5190, 36, 945], [5190, 14, 962], [GLO.x, 34, GLO.z], [2900, 22, 1055], [2510, 16, 1068], [1425, 12, 790]);
 }
 
 // ============================================================
@@ -424,6 +435,7 @@ function panteonTaurino() {
 //  quijada, patas articuladas (paso de marcha con la mano derecha al frente), cola curva con borla. Frente local = +z.
 // ============================================================
 function leonArco(x, y, z, ang, esc) {
+  const enMarco = MARCO.on; MARCO.on = false;   // la malla del león se arma en sus propias coordenadas; el marco local sólo la coloca
   const G = new Geo(), B = col3('#9a7238'), B2 = col3('#7a5626'), B3 = col3('#b88a46'), OS = col3('#4a3418');
   const esf = (n = 12, m = 9) => new THREE.SphereGeometry(1, n, m), cil = (r0, r1, n = 8) => new THREE.CylinderGeometry(r0, r1, 1, n);
   const add = (geo, lx, ly, lz, sx, sy, sz, col = B, rx = 0, ry = 0, rz = 0) => G.agregaGeom(geo, mat4(lx, ly, lz, ry, sx, sy, sz, rx, rz), col);
@@ -469,6 +481,7 @@ function leonArco(x, y, z, ang, esc) {
   for (let k = 0; k < 9; k++) { const L = .17, q = [0, pt[1] + Math.sin(a) * L, pt[2] - Math.cos(a) * L]; seg(pt, q, .05 - k * .003, .047 - k * .003); pt = q; a += .25; }
   add(esf(8, 6), pt[0], pt[1], pt[2], .1, .15, .1, B2);
   const m = G.malla(new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 55, specular: 0x7a5a2a }), 'leon-arco');
-  m.position.set(x, y, z); m.rotation.y = ang; m.scale.setScalar(esc); scene.add(m);
+  m.position.set(x, y, z); m.rotation.y = ang; m.scale.setScalar(esc); m.userData.mundo = false; scene.add(m);
+  MARCO.on = enMarco;
   return m;
 }

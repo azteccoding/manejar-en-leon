@@ -2,27 +2,29 @@
 // ============================================================
 //  RÍO DE LOS GÓMEZ Y SU MALECÓN
 //  Canal hundido (agua, taludes de pasto y concreto, pretil) con una calle en cada orilla.
-//  Lo cruzan en puente: Calle Juan Valle, la Calzada de los Héroes (Puente del Amor), Calle Prado y el Boulevard López Mateos.
+//  Trazo real (js/trazo.js): baja del norte, cruza el Boulevard López Mateos, corre entre el boulevard y la Calzada y cruza la
+//  Calzada de los Héroes (Puente del Amor) rumbo al sureste. Lo cruzan en puente López Mateos y la Calzada.
 //  El hueco del canal se abre con una máscara de esténcil sobre el suelo (no se recorta la malla del terreno).
-//  Para voltear o mover el río basta cambiar RIO.ctrl (puntos [x, z] del eje, de noroeste a sureste).
+//  El eje (RIO.ctrl, puntos [x, z] de noroeste a sureste) es el punto medio entre los dos cuerpos del Malecón en OpenStreetMap.
 // ============================================================
 const RIO = {
-  ctrl: [[275, 665], [140, 745], [0, 832], [-130, 900], [-240, 998], [-320, 1100], [-350, 1150]],   // mapa de Jorge 10-dic: yendo del Arco hacia López Mateos el río va de arriba-izquierda a abajo-derecha
+  ctrl: TRAZO.ejes.rio,
   M: 12,        // medio ancho del canal arriba (m)
   AGUA: 7.2,    // medio ancho del espejo de agua
   VIA: 23,      // distancia del eje del río al eje de cada malecón
-  S: [], zCalz: 832, cam: null, hondo: true,
+  S: [], cam: null, hondo: true,
+  sCalz: 0, pc: null, crucesCalz: [],   // cruce con la Calzada: s sobre la Calzada, punto {x, z, tx, tz (rumbo de la Calzada), sen} y s de los dos malecones
 };
 function rioTraza() {
   const curva = new THREE.CatmullRomCurve3(RIO.ctrl.map(p => new THREE.Vector3(p[0], 0, p[1])), false, 'centripetal');
   const N = Math.ceil(curva.getLength() / 6), sp = curva.getSpacedPoints(N);
   RIO.S = sp.map((p, i) => { const a = sp[Math.max(0, i - 1)], b = sp[Math.min(N, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z) || 1; return { x: p.x, z: p.z, tx: (b.x - a.x) / l, tz: (b.z - a.z) / l }; });
-  for (let i = 0; i < N; i++) { const a = RIO.S[i], b = RIO.S[i + 1]; if ((a.x <= 0) !== (b.x <= 0)) RIO.zCalz = a.z + (b.z - a.z) * (-a.x / (b.x - a.x)); }
   RIO.caja = [Math.min(...RIO.S.map(s => s.x)) - 60, Math.min(...RIO.S.map(s => s.z)) - 60, Math.max(...RIO.S.map(s => s.x)) + 60, Math.max(...RIO.S.map(s => s.z)) + 60];
 }
 function rioP(i, lat, y) { const s = RIO.S[i]; return y === undefined ? [s.x - s.tz * lat, s.z + s.tx * lat] : [s.x - s.tz * lat, y, s.z + s.tx * lat]; }
 // distancia de un punto al eje del río: {d, lat (con signo), i, fuera (más allá de las puntas)}
 function rioLat(x, z) {
+  if (MARCO.on) [x, z] = mwSiempre(x, z);
   const S = RIO.S; let b = null;
   if (x < RIO.caja[0] || x > RIO.caja[2] || z < RIO.caja[1] || z > RIO.caja[3]) return { d: 1e9, lat: 1e9, i: 0, fuera: true };
   for (let i = 0; i < S.length - 1; i++) {
@@ -44,17 +46,21 @@ function rioDefineCaminos(CZ, LM) {
   for (const a of [Math.PI / 4, Math.PI / 2, 3 * Math.PI / 4]) pts.push([ini.x + (ini.tz * Math.cos(a) - ini.tx * Math.sin(a)) * V, ini.z + (-ini.tx * Math.cos(a) - ini.tz * Math.sin(a)) * V]);
   const M = RIO.cam = new Camino('Malecón del Río de los Gómez', 'calle', pts, { cerrado: true, paso: 5, prio: 2 });
   // orilla del lado del Arco = Vialidad Inferior (como en el mapa); la otra orilla = Malecón
-  const ladoArco = Math.sign(rioLat(0, 660).lat) || -1;
+  const pA = CZ.en(44, 0, {}), ladoArco = Math.sign(rioLat(pA.x, pA.z).lat) || -1;
   M.nombreEn = (x, z) => Math.sign(rioLat(x, z).lat) === ladoArco ? 'Vialidad Inferior · Malecón del Río de los Gómez' : 'Malecón del Río de los Gómez';
-  // semáforos donde el malecón cruza la Calzada y el Boulevard López Mateos, y donde la Calzada llega al Boulevard
+  // cruce del río con la Calzada (ahí va el Puente del Amor) y semáforos donde los malecones cruzan la Calzada y López Mateos
+  let ant = null;
+  for (let s = 0; s <= CZ.L; s += 1) { const p = CZ.en(s, 0, {}), r = rioLat(p.x, p.z);
+    if (ant && !r.fuera && !ant.r.fuera && (r.lat <= 0) !== (ant.r.lat <= 0) && r.d < 3) { const e = RIO.S[r.i]; RIO.sCalz = s; RIO.pc = { x: p.x, z: p.z, tx: p.tx, tz: p.tz, sen: Math.max(.3, Math.abs(e.tx * p.tz - e.tz * p.tx)) }; }
+    ant = { r }; }
   RIO.crucesCalz = [];
-  for (let i = 0; i < M.n - 1; i++) {
-    if ((M.X[i] <= 0) !== (M.X[i + 1] <= 0) && M.Z[i] > 700 && M.Z[i] < 960) { LUCES_EN.push([0, M.Z[i]]); RIO.crucesCalz.push(M.Z[i]); }
-    const d0 = M.Z[i] - zEnCamino(LM, M.X[i]).z, d1 = M.Z[i + 1] - zEnCamino(LM, M.X[i + 1]).z;
-    if ((d0 <= 0) !== (d1 <= 0)) LUCES_EN.push([M.X[i], M.Z[i]]);
+  for (const [C, lista] of [[CZ, RIO.crucesCalz], [LM, null]]) {
+    let da = null;
+    for (let i = 0; i < M.n; i++) { const r = frenteA(C, [M.X[i], M.Z[i]], 0), lat = r.lado * r.d, dentro = r.s > 1 && r.s < C.L - 1;
+      if (da !== null && dentro && (lat <= 0) !== (da <= 0) && Math.abs(lat) < 12) { LUCES_EN.push([M.X[i], M.Z[i]]); if (lista) lista.push(r.s); }
+      da = dentro ? lat : null; }
   }
   RIO.crucesCalz.sort((a, b) => a - b);
-  LUCES_EN.push([0, zEnCamino(LM, 0).z]);
 }
 
 function construyeRio() {
@@ -176,8 +182,12 @@ const LUCES_HITO = [];   // [x, y, z] puntos de luz cálida que se prenden de no
 //  PUENTE DEL AMOR: el paseo peatonal del centro de la Calzada sube en arco y pasa sobre los dos malecones
 //  (el arroyo vehicular) y sobre el río. Barandal blanco con candados, arco rojo con corazón.
 // ============================================================
-function puenteDelAmor() {
-  const g = DEC.vc, g2 = DEC.vc2, zc = RIO.zCalz, zs = RIO.crucesCalz.length >= 2 ? RIO.crucesCalz : [zc - 27, zc + 27];
+function puenteDelAmor() {   // se dibuja en un marco local: origen en el cruce del río con la Calzada, +z a lo largo de la Calzada (hacia el oriente)
+  if (!RIO.pc) return;
+  conMarco(RIO.pc.x, RIO.pc.z, Math.atan2(RIO.pc.tx, RIO.pc.tz), puenteDelAmorLocal);
+}
+function puenteDelAmorLocal() {
+  const g = DEC.vc, g2 = DEC.vc2, zc = 0, zs = RIO.crucesCalz.length >= 2 ? RIO.crucesCalz.map(s => s - RIO.sCalz) : [zc - 27, zc + 27];
   const H1 = Math.max(zc - zs[0], zs[zs.length - 1] - zc) + 11, RAMPA = 22, A = 2.4, Y0 = 5.4, Y1 = 6.5;
   const yDe = dz => { const a = Math.abs(dz); return a <= H1 ? Y0 + (Y1 - Y0) * Math.cos(a / H1 * Math.PI / 2) : lerp(Y0, .2, clamp((a - H1) / RAMPA, 0, 1)); };
   const BL = col3('#f4f4f1'), GR = col3('#cfd2d4'), ROJO = col3('#d62839'), PISO = col3('#d8cfc2'), CONC = col3('#bdb8ae');
@@ -194,7 +204,7 @@ function puenteDelAmor() {
     }
   }
   // apoyos: en las franjas de pasto entre cada malecón y el canal, y donde arrancan las rampas
-  const lib = RIO.M / Math.max(.3, Math.abs(RIO.S.reduce((b, s) => Math.abs(s.x) < Math.abs(b.x) ? s : b).tx)) + 1.6;
+  const lib = RIO.M / RIO.pc.sen + 1.6;
   for (const dz of [-lib, lib, -H1, H1]) { const y = yDe(dz) - .45; g.caja(0, 0, zc + dz, 3.6, y, .9, 0, CONC); g.caja(0, y - .5, zc + dz, 5.2, .5, 1.2, 0, CONC); colAgrega({ x: 0, z: zc + dz, hx: 1.9, hz: .6, a: 0 }); }
   for (const s of [-1, 1]) { // base de cada rampa (maciza) para que no se le meta un auto por debajo
     const zm = zc + s * (H1 + RAMPA * .62); g.caja(0, 0, zm, A * 2 - .2, 1.6, RAMPA * .7, 0, CONC); colAgrega({ x: 0, z: zm, hx: A + .2, hz: RAMPA * .38, a: 0 });
@@ -216,7 +226,7 @@ function puenteDelAmor() {
     letrero('PUENTE DEL AMOR', 9, 1.15, s * (A + .32), Y1 + .58, zc, s * Math.PI / 2, { fondo: '#ffffff', color: '#d62839', borde: false, fuente: 'Georgia, serif' }, false).material.side = THREE.FrontSide;   // una cara: por detrás no se ve al revés
   }
   LUCES_HITO.push([0, Y1 + 5, zc], [-A, Y1 + 1.5, zc - 14], [A, Y1 + 1.5, zc + 14]);
-  HITOS.push({ n: 'Puente del Amor', x: 0, z: zc, h: 17, ico: '♥', col: '#d62839' });
+  HITOS.push({ n: 'Puente del Amor', x: 0, z: zc, h: 17, ico: '♥', col: '#d62839' });   // (el marco lo pasa a coordenadas del mundo)
   planoArte('puente-amor-lado', 60, 18, -A - .4, Y1 + 3, zc, -Math.PI / 2, true);
 }
 

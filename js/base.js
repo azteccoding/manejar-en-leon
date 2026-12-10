@@ -152,11 +152,38 @@ const TX = {
 // ============================================================
 //  Constructor de geometría (junta muchas piezas en una sola malla)
 // ============================================================
+// ============================================================
+//  MARCO LOCAL: un bloque del mapa (una plaza, un templo con su atrio…) se dibuja en sus propias coordenadas y
+//  conMarco(x, z, ang, fn) lo coloca girado en el mundo. Así cada monumento se orienta según el mapa real sin reescribirlo.
+//  Local → mundo: el origen local (ox, oz) cae en (x, z); el eje +z local apunta hacia el ángulo 'ang'
+//  (0 = sur/+z, PI/2 = oriente/+x) y el +x local queda a su izquierda visto desde arriba (igual que marco() en hitos.js).
+//  Dentro de fn todo lo que se emite (geometría, colisiones, reservas, árboles, letreros, luces, hitos) pasa por el marco.
+// ============================================================
+const MARCO = { on: false, x: 0, z: 0, ang: 0, c: 1, s: 0, ox: 0, oz: 0, m4: new THREE.Matrix4() };
+function mwSiempre(x, z) { const lx = x - MARCO.ox, lz = z - MARCO.oz; return [MARCO.x + lx * MARCO.c + lz * MARCO.s, MARCO.z - lx * MARCO.s + lz * MARCO.c]; }
+function mW(x, z) { return MARCO.on ? mwSiempre(x, z) : [x, z]; }
+function mP(p) { const q = mwSiempre(p[0], p[2]); return [q[0], p[1], q[1]]; }
+function conMarco(x, z, ang, fn, ox = 0, oz = 0) {
+  if (MARCO.on) throw new Error('conMarco no se puede anidar');
+  Object.assign(MARCO, { on: true, x, z, ang, c: Math.cos(ang), s: Math.sin(ang), ox, oz });
+  MARCO.m4.makeRotationY(ang).setPosition(x, 0, z).multiply(new THREE.Matrix4().makeTranslation(-ox, 0, -oz));
+  const listas = [ARBOLES, POSTES, LUCES_HITO, HITOS, IMPOSTORES, ZONAS], n0 = listas.map(l => l.length), h0 = scene.children.length;
+  let r; try { r = fn(); } finally { MARCO.on = false; }
+  // objetos sueltos que fn agregó a la escena con su posición local (letreros, planos de arte, agua, banderas…)
+  const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ang);
+  for (let i = h0; i < scene.children.length; i++) { const o = scene.children[i]; if (o.userData.mundo) continue; o.position.applyMatrix4(MARCO.m4); o.quaternion.premultiply(q); }
+  listas.forEach((l, k) => { for (let i = n0[k]; i < l.length; i++) { const e = l[i];
+    if (Array.isArray(e)) { if (l === LUCES_HITO) { const w = mwSiempre(e[0], e[2]); e[0] = w[0]; e[2] = w[1]; } else { const w = mwSiempre(e[0], e[1]); e[0] = w[0]; e[1] = w[1]; if (l === POSTES) e[2] += ang; } }
+    else { const w = mwSiempre(e.x, e.z); e.x = w[0]; e.z = w[1]; if (e.ang !== undefined) e.ang += ang; } } });
+  return r;
+}
+
 class Geo {
   constructor() { this.p = []; this.n = []; this.uv = []; this.c = []; this.i = []; }
   get nv() { return this.p.length / 3; }
   // cuadro con 4 vértices (orden antihorario visto desde el frente)
   quad(a, b, c, d, uv = [0, 0, 1, 0, 1, 1, 0, 1], col = [1, 1, 1]) {
+    if (MARCO.on) { a = mP(a); b = mP(b); c = mP(c); d = mP(d); }
     const v0 = this.nv;
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
@@ -180,6 +207,7 @@ class Geo {
     if (!sinPiso) this.quad(D, C, B, A, undefined, col);
   }
   agregaGeom(g, m4, col) { // agrega un BufferGeometry de three (con transform y color)
+    if (MARCO.on) m4 = MARCO.m4.clone().multiply(m4);
     const gg = g.index ? g.toNonIndexed() : g.clone(); gg.applyMatrix4(m4); if (!gg.attributes.normal) gg.computeVertexNormals();
     const p = gg.attributes.position, n = gg.attributes.normal, uv = gg.attributes.uv, v0 = this.nv;
     for (let k = 0; k < p.count; k++) { this.p.push(p.getX(k), p.getY(k), p.getZ(k)); this.n.push(n.getX(k), n.getY(k), n.getZ(k)); this.uv.push(uv ? uv.getX(k) : 0, uv ? uv.getY(k) : 0); this.c.push(col[0], col[1], col[2]); this.i.push(v0 + k); }
@@ -191,24 +219,27 @@ class Geo {
     g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
     g.setAttribute('color', new THREE.Float32BufferAttribute(this.c, 3));
     g.setIndex(this.i); g.computeBoundingSphere();
-    const m = new THREE.Mesh(g, mat); if (nombre) m.name = nombre; return m;
+    const m = new THREE.Mesh(g, mat); if (nombre) m.name = nombre; m.userData.mundo = true; return m;   // 'mundo': sus vértices ya están en coordenadas del mundo
   }
 }
 // Geometría por "losas" de terreno: cada losa es una malla aparte, así la cámara
 // sólo dibuja lo que tiene cerca (clave para la Raspberry Pi 4).
 const LOSAS = [];
+const LOSA0 = { x: -1250, z: -50 };   // origen de la cuadrícula de losas: acomodado para que cada zona (Plaza Principal, Arco-Calzada, Forum-Estadio) caiga en pocas losas
+const LETREROS = [];   // letreros sueltos (ver letrero() en mundo.js)
 class GeoT {
   constructor(t = 700) { this.t = t; this.m = new Map(); }
-  g(x, z) { const k = Math.floor(x / this.t) + ',' + Math.floor(z / this.t); let g = this.m.get(k); if (!g) this.m.set(k, g = new Geo()); return g; }
-  quad(a, b, c, d, uv, col) { this.g(a[0], a[2]).quad(a, b, c, d, uv, col); }
-  caja(x, y0, z, ...r) { this.g(x, z).caja(x, y0, z, ...r); }
-  agregaGeom(geo, m4, col) { this.g(m4.elements[12], m4.elements[14]).agregaGeom(geo, m4, col); }
-  mallas(mat, nombre) { const grp = new THREE.Group(); grp.name = nombre; for (const g of this.m.values()) { if (!g.i.length) continue; const me = g.malla(mat, nombre); grp.add(me); LOSAS.push(me); } return grp; }
+  g(x, z) { const k = Math.floor((x - LOSA0.x) / this.t) + ',' + Math.floor((z - LOSA0.z) / this.t); let g = this.m.get(k); if (!g) this.m.set(k, g = new Geo()); return g; }
+  quad(a, b, c, d, uv, col) { this.g(...mW(a[0], a[2])).quad(a, b, c, d, uv, col); }
+  caja(x, y0, z, ...r) { this.g(...mW(x, z)).caja(x, y0, z, ...r); }
+  agregaGeom(geo, m4, col) { this.g(...mW(m4.elements[12], m4.elements[14])).agregaGeom(geo, m4, col); }
+  mallas(mat, nombre) { const grp = new THREE.Group(); grp.name = nombre; grp.userData.mundo = true; for (const g of this.m.values()) { if (!g.i.length) continue; const me = g.malla(mat, nombre); grp.add(me); LOSAS.push(me); } return grp; }
 }
 function cullLosas() {
   const cx = camera.position.x, cz = camera.position.z, lim = VISTA * 1.02;
   for (const m of LOSAS) { const s = m.geometry.boundingSphere; m.visible = Math.hypot(s.center.x - cx, s.center.z - cz) - s.radius < (m.userData.cerca || lim); }   // userData.cerca: detalle fino que sólo se dibuja de cerca
   _frus.setFromProjectionMatrix(_pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+  for (const m of LETREROS) m.visible = Math.hypot(m.position.x - cx, m.position.z - cz) < m.userData.cerca;   // los letreros chicos sólo se dibujan de cerca (cada uno es una llamada de dibujo)
   for (const m of LOSAS_I) { const s = m.userData.bs; m.visible = Math.hypot(s.center.x - cx, s.center.z - cz) - s.radius < lim && _frus.intersectsSphere(s); }
 }
 const _frus = new THREE.Frustum(), _pm = new THREE.Matrix4();
@@ -224,6 +255,7 @@ function mat4(x, y, z, ry = 0, sx = 1, sy = 1, sz = 1, rx = 0, rz = 0) {
 const COL = { cel: 32, mapa: new Map() };
 function colKey(ix, iz) { return ix * 73856 + iz; }
 function colAgrega(o) { // o: {x,z,r} círculo  |  {x,z,hx,hz,a} caja
+  if (MARCO.on) { const w = mwSiempre(o.x, o.z); o.x = w[0]; o.z = w[1]; if (o.a !== undefined) o.a += MARCO.ang; }
   const r = o.r || Math.hypot(o.hx, o.hz);
   const x0 = Math.floor((o.x - r) / COL.cel), x1 = Math.floor((o.x + r) / COL.cel), z0 = Math.floor((o.z - r) / COL.cel), z1 = Math.floor((o.z + r) / COL.cel);
   if (o.a !== undefined) { o.c = Math.cos(o.a); o.s = Math.sin(o.a); }
@@ -262,7 +294,16 @@ function colResuelve(p, r, yMin = -1) {
 // ---------- Ocupación de terreno (para no encimar edificios) ----------
 const OCU = { cel: 4, s: new Set() };
 function ocupaLibre(x0, z0, x1, z1) { for (let i = Math.floor(x0 / 4); i <= Math.floor(x1 / 4); i++) for (let j = Math.floor(z0 / 4); j <= Math.floor(z1 / 4); j++) if (OCU.s.has(i * 100003 + j)) return false; return true; }
-function ocupaMarca(x0, z0, x1, z1) { for (let i = Math.floor(x0 / 4); i <= Math.floor(x1 / 4); i++) for (let j = Math.floor(z0 / 4); j <= Math.floor(z1 / 4); j++) OCU.s.add(i * 100003 + j); }
+function ocupaMarca(x0, z0, x1, z1) {
+  if (MARCO.on) {   // rectángulo girado: se marcan las celdas que pisa (muestreo cada 2 m)
+    for (let x = x0; x < x1 + 2; x += 2) for (let z = z0; z < z1 + 2; z += 2) { const w = mwSiempre(Math.min(x, x1), Math.min(z, z1)); OCU.s.add(Math.floor(w[0] / 4) * 100003 + Math.floor(w[1] / 4)); }
+    return;
+  }
+  for (let i = Math.floor(x0 / 4); i <= Math.floor(x1 / 4); i++) for (let j = Math.floor(z0 / 4); j <= Math.floor(z1 / 4); j++) OCU.s.add(i * 100003 + j); }
 // zonas reservadas para monumentos (no se ponen edificios genéricos)
 const RESERVA = [];
-function reserva(x0, z0, x1, z1) { RESERVA.push([x0, z0, x1, z1]); ocupaMarca(x0, z0, x1, z1); }
+function reserva(x0, z0, x1, z1) {
+  ocupaMarca(x0, z0, x1, z1);
+  if (MARCO.on) { const q = [mwSiempre(x0, z0), mwSiempre(x1, z0), mwSiempre(x1, z1), mwSiempre(x0, z1)]; x0 = Math.min(...q.map(v => v[0])); z0 = Math.min(...q.map(v => v[1])); x1 = Math.max(...q.map(v => v[0])); z1 = Math.max(...q.map(v => v[1])); }
+  RESERVA.push([x0, z0, x1, z1]);
+}

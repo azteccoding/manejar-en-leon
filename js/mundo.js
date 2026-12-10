@@ -16,46 +16,46 @@ function zEnCamino(c, x) { let best = 0, bd = 1e9; for (let i = 0; i < c.n; i++)
 function caminoPorNombre(n) { return CAMINOS.find(c => c.nombre === n); }
 
 const GLO = { x: 5260, z: -700, r: 38 }; // glorieta del ovni
-const VQ = { x: 1797 };                  // Boulevard Vasco de Quiroga (entre el Forum Cultural y el Estadio León)
+const VQ = { x: 1797 };                  // Boulevard Vasco de Quiroga (entre el Forum Cultural y el Estadio León); se ajusta al trazo real en defineMapa
+// Coloca una fachada frente a una calle: busca el punto del camino más cercano a 'lugar' ([x, z] o {x, z}) y devuelve el punto a 'dist' metros
+// del eje, del mismo lado que el lugar, con el ángulo de una fachada que mira a la calle (ds = corrimiento a lo largo de la calle).
+function frenteA(c, lugar, dist, ds = 0) {
+  const lx = lugar.x !== undefined ? lugar.x : lugar[0], lz = lugar.z !== undefined ? lugar.z : lugar[1];
+  let b = null; for (let i = 0; i < c.n - 1; i++) { const r = proySeg(c, i, lx, lz, {}); if (!b || r.d < b.d) b = r; }
+  const lado = b.lat >= 0 ? 1 : -1, p = c.en(b.s + ds, lado * dist, {});
+  return { x: p.x, z: p.z, ang: Math.atan2(p.tz * lado, -p.tx * lado), s: b.s + ds, lado, tx: p.tx, tz: p.tz, d: b.d };
+}
 function defineMapa() {
-  // ---- Centro histórico: cuadrícula alrededor de la Plaza Principal (0,0) ----
-  // Orientación del Centro (igual que el eje al Arco): el oriente REAL queda al sur del juego (+z) y el norte REAL al oriente del juego (+x).
-  // Calles reales oriente-poniente (Madero, Pedro Moreno, Álvaro Obregón…) = x constante; calles reales norte-sur (Hidalgo, Hermanos Aldama…) = z constante.
-  const EO = { '-350': 'Calle Justo Sierra', '-250': 'Calle Hidalgo', '-150': 'Calle 20 de Enero', '-50': 'Calle Juárez', '50': 'Calle Hermanos Aldama', '150': 'Calle Libertad', '250': 'Calle Gante', '350': 'Calle Miguel Alemán' };
-  const NS = { '-350': 'Calle Josefa Ortiz de Domínguez', '-250': 'Calle Morelos', '-150': 'Calle Pino Suárez', '-50': 'Calle 5 de Mayo', '50': 'Calle Francisco I. Madero', '150': 'Calle Pedro Moreno', '250': 'Calle Álvaro Obregón', '350': 'Calle Belisario Domínguez' };
-  for (const z in EO) new Camino(EO[z], 'calle', [[-350, +z], [350, +z]]);
-  for (const x in NS) new Camino(NS[x], 'calle', [[+x, -350], [+x, 350]]);
-  // ---- Boulevard Adolfo López Mateos (carretera 45, con carril confinado del Optibús) ----
-  const LM = new Camino('Boulevard Adolfo López Mateos', 'lm', [[-800, 1010], [0, 1000], [1200, 990], [2500, 1000], [3800, 1020], [5260, 1000], [6760, 990]]);
-  // ---- Calle Madero sale de la Plaza hacia el Templo Expiatorio (que está sobre Madero) y llega al Arco; el último tramo es la Y del mapa de Jorge:
-  // Calle 5 de Febrero se abre en Calle Prado (oriente) y Calle Juan Valle (poniente), y en medio arranca la Calzada de los Héroes.
-  const MADERO = new Camino('Calle Francisco I. Madero', 'calle', [[50, 350], [49, 362], [36, 384], [14, 402], [2, 414], [0, 424], [0, EXP.z13]]);
-  new Camino('Calle 5 de Febrero', 'calle', [[0, EXP.z13], [0, 600]]);
-  // Mapa de Jorge y OpenStreetMap (10-dic): el Templo Expiatorio da a Madero, entre Calle Gral. I. Zaragoza (con la Plaza Expiatorio al costado) y Calle 13 de Septiembre;
-  // Pedro Moreno corre paralela a Madero por el norte real (= oriente del juego) y cierra la manzana.
-  new Camino('Calle Gral. I. Zaragoza', 'calle', [[-110, EXP.zZar], [150, EXP.zZar]]);
-  new Camino('Calle 13 de Septiembre', 'calle', [[-110, EXP.z13], [150, EXP.z13]]);
-  new Camino('Calle Pedro Moreno', 'calle', [[150, 350], [150, EXP.z13]]);
-  LUCES_EN.push([0, EXP.zZar]);
-  // Calzada de los Héroes: arroyo vehicular a cada lado y paseo peatonal de cantera al centro (ahí está el Arco); cruza el río por el Puente del Amor
-  const CZ = new Camino('Calzada de los Héroes', 'calzada', [[0, 600], [0, zEnCamino(LM, 0).z]], { paso: 5 });
-  new Camino('Calle Juan Valle', 'calle', [[0, 600], [-10, 625], [-28, 665], [-60, 722], [-170, 835], [-310, 925], [-430, zEnCamino(LM, -430).z]]);
-  new Camino('Calle Prado', 'calle', [[0, 600], [10, 625], [28, 665], [60, 722], [118, 800], [140, 880], [150, zEnCamino(LM, 150).z]]);
-  // ---- Río de los Gómez: canal hundido con un malecón (calle) en cada orilla; cruza Juan Valle, la Calzada, Prado y el Boulevard López Mateos ----
+  // ---- TRAZO REAL (js/trazo.js, generado de OpenStreetMap): todo el mapa usa el mismo marco, oriente real = +x y norte real = -z.
+  // El Centro, el Arco, la Calzada, el río, el Forum y el Estadio quedan al SUR de López Mateos (z mayor); la Zona Piel al NORTE.
+  // Hasta el Boulevard Vasco de Quiroga el trazo va a escala 1:1; del Estadio al oriente sigue el mapa de Jorge (no se toca).
+  const T = TRAZO, E = T.ejes;
+  VQ.x = E.vasco[0][0];
+  // ---- Boulevard Adolfo López Mateos (carretera 45, con carril confinado del Optibús): baja en diagonal del noroeste (norte del Centro) hacia el Estadio ----
+  const LM = new Camino('Boulevard Adolfo López Mateos', 'lm', [...E.lm, [1900, 1008], [2500, 1000], [3800, 1020], [5260, 1000], [6760, 990]]);
+  const zLM = x => zEnCamino(LM, x).z;
+  // ---- Calles del Centro con su geometría real: Madero (pasa frente al Expiatorio y llega al Arco), 5 de Febrero, Pedro Moreno, Álvaro Obregón,
+  //      Hidalgo, Hermanos Aldama, Zaragoza, 13 de Septiembre, Juan Valle, Progreso, Prado… y las de atrás del Forum (San Francisco, La Tota Carbajal) ----
+  for (const n in T.calles) new Camino(n, 'calle', T.calles[n]);
+  const MADERO = caminoPorNombre('Calle Francisco I. Madero');
+  // ---- Calzada de los Héroes: nace en el Arco (donde llegan Madero, Progreso y Dr. Hernández Álvarez) y corre al oriente, paralela a López Mateos
+  //      y al SUR de él, con su paseo de cantera al centro; cruza el Malecón por el Puente del Amor y termina en Vasco de Quiroga, junto al Forum ----
+  const CZ = new Camino('Calzada de los Héroes', 'calzada', E.calzada, { paso: 5 });
+  // ---- Río de los Gómez: canal hundido con un malecón (calle) en cada orilla; cruza López Mateos, corre entre el boulevard y la Calzada y cruza la Calzada ----
   rioDefineCaminos(CZ, LM);
-  // ---- Calzada oriente (mapa de Jorge y OpenStreetMap, 10-dic): pasando el Malecón la Calzada sigue al oriente, paralela a López Mateos
-  // (del lado contrario a la Zona Piel), y se junta con él en el Boulevard Vasco de Quiroga. Del otro lado de la Calzada queda la manzana del
-  // Forum Cultural (entre Calle San Francisco y Vasco de Quiroga) y, pasando Vasco de Quiroga, el Estadio León.
-  const CZE = new Camino('Calzada de los Héroes', 'avenida', [[0, 905], [200, 905], [700, 905], [1300, 905], [1600, 925], [VQ.x, 945]]);
-  new Camino('Boulevard Vasco de Quiroga', 'blvd', [[VQ.x, zEnCamino(LM, VQ.x).z], [VQ.x, 640]]);
-  new Camino('Calle San Francisco', 'calle', [[1520, zEnCamino(CZE, 1520).z], [1520, 640]]);
-  new Camino('Calle San Cristóbal', 'calle', [[1520, 640], [VQ.x, 640]]);
-  new Camino('Avenida La Tota Carbajal', 'calle', [[700, 770], [1520, 770]]);
-  new Camino('Calle Olimpo', 'calle', [[700, 905], [700, 770]]);
-  LUCES_EN.push([0, 905], [143, 905], [VQ.x, 945], [VQ.x, zEnCamino(LM, VQ.x).z], [1520, 920]);
-  // Orden real sobre López Mateos (de la Calzada hacia el oriente): Malecón del Río → Hilario Medina (Zona Piel) → Estadio León → Francisco Villa → Poliforum
-  new Camino('Boulevard Hilario Medina', 'blvd', [[1250, zEnCamino(LM, 1250).z], [1260, 1650]]);
-  new Camino('Boulevard Francisco Villa', 'blvd', [[2180, zEnCamino(LM, 2180).z], [2180, 600]]);
+  // ---- Boulevard Vasco de Quiroga: cruza López Mateos; al sur separa el Forum Cultural (poniente) del Estadio León (oriente) ----
+  new Camino('Boulevard Vasco de Quiroga', 'blvd', [[1905, 790], [1855, 902], [1818, 962], ...E.vasco]);
+  // ---- Boulevard Hilario Medina: sale de López Mateos hacia el NORTE; ahí está la Zona Piel (enfrente de la Calzada y del Forum) ----
+  new Camino('Boulevard Hilario Medina', 'blvd', E.hilario);
+  // Templo Expiatorio: su marco local va sobre Madero, frente al contorno real del templo; Zaragoza y 13 de Septiembre cierran la manzana
+  { const q = frenteA(MADERO, T.lugares.expiatorio.c, 0), esquina = n => T.calles[n].reduce((b, p) => { const r = frenteA(MADERO, p, 0); return !b || r.d < b.d ? r : b; }, null).s;
+    const sZ = esquina('Calle Gral. I. Zaragoza'), s13 = esquina('Calle 13 de Septiembre'); EXP.s = q.s;
+    // Madero se trazó del Arco hacia la Plaza (s crece al poniente): el +z local del templo apunta al oriente (hacia el Arco)
+    Object.assign(EXP, { mx: q.x, mz: q.z, mang: Math.atan2(-q.tx, -q.tz), zZar: EXP.z - Math.abs(sZ - q.s), z13: EXP.z + Math.abs(q.s - s13) - 6.5 }); }
+  LUCES_EN.push(...T.semaforos, E.calzada[0], E.calzada[E.calzada.length - 1], E.vasco[0], E.hilario[0], [3120, zLM(3120)]);
+  // Del Estadio al oriente (mapa de Jorge, estirado respecto del real): orden real sobre López Mateos = Estadio → Feria → Poliforum → Francisco Villa
+  // (los tres primeros al sur del boulevard). Francisco Villa cruza López Mateos y baja al suroeste, por detrás de la Feria, hacia Explora.
+  new Camino('Boulevard Francisco Villa', 'blvd', [[3200, 640], [3150, 860], [3120, zLM(3120)], [3105, 1140], [3075, 1280], [3000, 1440], [2880, 1560]]);
   new Camino('Boulevard Juan Alonso de Torres', 'blvd', [[3900, zEnCamino(LM, 3900).z], [3905, 200], [3900, -640]]);
   // ---- Paso elevado de Altacia: frente a Altacia da vuelta a la izquierda (al norte) hacia Juan Alonso de Torres ----
   { const orig = [[4600, 1022, 0], [4760, 1036, .4], [4920, 1047, 3.4], [5060, 1032, 7], [5160, 986, 8.6], [5232, 928, 8.2], [5284, 848, 5.6], [5296, 760, 2.4], [5296, 680, 0], [5282, 600, 0], [5270, 520, 0]];
@@ -92,41 +92,43 @@ function defineMapa() {
   });
 
   const L = (n, s, off, dir) => ({ c: caminoPorNombre(n), s, off, dir });
+  const enLM = (x, off) => ({ c: LM, s: zEnCamino(LM, x).s, off, dir: 1 });
   Object.assign(LUGARES, {
-    centro: L('Calle Hermanos Aldama', 372, -2.25, -1),
-    expiatorio: { c: MADERO, s: 90, off: 2.25, dir: 1 },
-    arco: L('Calle 5 de Febrero', 12, 2.25, 1),
-    puente: L('Calzada de los Héroes', 105, 12, 1),
-    forum: { c: CZE, s: 1480, off: 3.25, dir: 1 },
-    stadium: L('Boulevard Adolfo López Mateos', 2560, 10.75, 1),
-    piel: L('Boulevard Adolfo López Mateos', 1860, 10.75, 1),
-    feria: L('Boulevard Adolfo López Mateos', 3150, 10.75, 1),
-    altacia: L('Boulevard Adolfo López Mateos', 4350, 10.75, 1),
-    milenio: L('Boulevard Adolfo López Mateos', 5150, 14.25, 1),
+    centro: { c: MADERO, s: MADERO.L - 75, off: 2.25, dir: 1 },          // por Madero, llegando a la Plaza Principal
+    expiatorio: { c: MADERO, s: EXP.s - 125, off: 2.25, dir: 1 },        // por Madero desde el Arco: el templo queda a la derecha
+    arco: { c: MADERO, s: 78, off: -2.25, dir: -1 },                     // por Madero hacia el Arco
+    puente: { c: CZ, s: RIO.sCalz - 135, off: 12, dir: 1 },
+    forum: { c: CZ, s: CZ.L - 330, off: 12, dir: 1 },
+    stadium: enLM(1690, 10.75),
+    piel: enLM(1230, 10.75),
+    feria: enLM(2080, 10.75),
+    altacia: enLM(3550, 10.75),
+    milenio: enLM(4350, 14.25),
     canaveral: L('Boulevard Cañaveral', 60, 7.25, 1),
     hambre: L('Calle del Hambre', 150, -2.25, -1),
   });
+  const U = T.lugares, zn = (n, sub, c, r) => ({ n, sub, x: c[0], z: c[1], r }), pCZ = s => { const p = CZ.en(s, 0, {}); return [p.x, p.z]; }, rm = RIO.S[Math.floor(RIO.S.length * .45)];
   ZONAS.push(
-    { n: 'Centro Histórico de León', sub: 'Plaza Principal · kiosco y laureles', x: 0, z: 0, r: 120 },
-    { n: 'Palacio Municipal', sub: 'Presidencia de León', x: 0, z: -80, r: 55 },
-    { n: 'Plaza Fundadores', sub: 'Fuente de los Leones', x: 100, z: -100, r: 55 },
-    { n: 'Mercado Aldama', sub: 'Centro de León', x: -100, z: 100, r: 60 },
-    { n: 'Catedral Basílica', sub: 'Álvaro Obregón esquina Hidalgo', x: 200, z: -200, r: 60 },
-    { n: 'Teatro Manuel Doblado', sub: 'Pedro Moreno esquina Hermanos Aldama', x: 200, z: 0, r: 55 },
-    { n: 'Templo Expiatorio', sub: 'Sagrado Corazón de Jesús · Calle Madero', x: 40, z: 509, r: 52 },
-    { n: 'Plaza Expiatorio', sub: 'Calle Madero y Gral. I. Zaragoza', x: 44, z: 464, r: 34 },
-    { n: 'Arco de la Calzada', sub: 'Arco Triunfal de León (1893)', x: 0, z: 660, r: 60 },
-    { n: 'Calzada de los Héroes', sub: 'Paseo de cantera con jacarandas', x: 0, z: 730, r: 60 },
-    { n: 'Puente del Amor', sub: 'Calzada de los Héroes sobre el Malecón del Río de los Gómez', x: 0, z: RIO.zCalz, r: 70 },
-    { n: 'Malecón del Río de los Gómez', sub: 'Río de los Gómez', x: -250, z: 1010, r: 90 },
-    { n: 'Zona Piel', sub: 'Calzado, chamarras y bolsas · Boulevard Hilario Medina', x: 1250, z: 1200, r: 260 },
-    { n: 'Forum Cultural Guanajuato', sub: 'Museo de Arte e Historia (MAHG) · Teatro del Bicentenario', x: 1655, z: 790, r: 140 },
-    { n: 'Calzada de los Héroes', sub: 'Tramo oriente, hacia Vasco de Quiroga y el Estadio', x: 700, z: 905, r: 70 },
-    { n: 'Boulevard Vasco de Quiroga', sub: 'Entre el Forum Cultural y el Estadio León', x: VQ.x, z: 800, r: 60 },
-    { n: 'Estadio León (Nou Camp)', sub: 'Boulevard López Mateos y Vasco de Quiroga', x: 1950, z: 1130, r: 160 },
-    { n: 'Parque Explora', sub: 'Centro de Ciencias · Boulevard Francisco Villa', x: 2300, z: 690, r: 120 },
-    { n: 'Poliforum León', sub: 'Centro de exposiciones', x: 2440, z: 1135, r: 170 },
-    { n: 'Zona de la Feria', sub: 'Feria Estatal de León', x: 2960, z: 1220, r: 230 },
+    zn('Palacio Municipal', 'Presidencia de León', U.palacio.c, 40),
+    zn('Plaza Fundadores', 'Fuente de los Leones', U.fundadores.c, 42),
+    zn('Centro Histórico de León', 'Plaza Principal · kiosco y laureles', U.plaza.c, 95),
+    zn('Mercado Aldama', 'Centro de León', U.mercadoAldama.c, 70),
+    zn('Catedral Basílica', 'Álvaro Obregón esquina Hidalgo', U.catedral.c, 70),
+    zn('Teatro Manuel Doblado', 'Pedro Moreno esquina Hermanos Aldama', U.teatroDoblado.c, 60),
+    zn('Plaza Expiatorio', 'Calle Madero y Gral. I. Zaragoza', U.plazaExpiatorio.c, 36),
+    zn('Templo Expiatorio', 'Sagrado Corazón de Jesús · Calle Madero', U.expiatorio.c, 62),
+    zn('Arco de la Calzada', 'Arco Triunfal de León (1893)', pCZ(44), 60),
+    zn('Puente del Amor', 'Calzada de los Héroes sobre el Malecón del Río de los Gómez', U.puenteAmor.c, 70),
+    zn('Calzada de los Héroes', 'Paseo de cantera con jacarandas', pCZ(330), 110),
+    zn('Malecón del Río de los Gómez', 'Río de los Gómez', [rm.x, rm.z], 110),
+    zn('Zona Piel', 'Calzado, chamarras y bolsas · Boulevard Hilario Medina', [1440, 720], 210),
+    zn('Forum Cultural Guanajuato', 'Museo de Arte e Historia (MAHG) · Teatro del Bicentenario', [1640, 1210], 190),
+    zn('Calzada de los Héroes', 'Tramo oriente, hacia Vasco de Quiroga y el Estadio', pCZ(CZ.L * .7), 80),
+    zn('Boulevard Vasco de Quiroga', 'Entre el Forum Cultural y el Estadio León', [1772, 1060], 45),
+    { n: 'Estadio León (Nou Camp)', sub: 'Boulevard López Mateos y Vasco de Quiroga', x: 1995, z: 1180, r: 170 },
+    { n: 'Parque Explora', sub: 'Centro de Ciencias · Boulevard Francisco Villa', x: 2900, z: 1400, r: 130 },
+    { n: 'Zona de la Feria', sub: 'Feria Estatal de León', x: 2430, z: 1220, r: 240 },
+    { n: 'Poliforum León', sub: 'Centro de exposiciones', x: 2900, z: 1135, r: 170 },
     { n: 'Altacia', sub: 'Centro comercial', x: 3700, z: 1140, r: 170 },
     { n: 'Vía Alta', sub: 'Centro comercial y torres', x: 4450, z: 870, r: 150 },
     { n: 'Puerta del Milenio', sub: 'Monumento y puente peatonal · Boulevard Aeropuerto', x: 5190, z: 950, r: 110 },
@@ -148,7 +150,7 @@ function construyeSuelo() {
   const n2 = (x, z) => Math.sin(x * .0021 + Math.sin(z * .0017) * 2) * .5 + Math.sin(z * .0031 + x * .0007) * .3 + Math.sin(x * .011 + z * .009) * .2;
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), z = p.getZ(i); const v = n2(x, z);
-    const urb = (Math.abs(x) < 500 && Math.abs(z) < 500) ? .6 : 0;
+    const urb = (x > -1200 && x < 450 && z > 0 && z < 950) ? .6 : 0;
     c.setRGB(.95 + v * .1 - urb * .1, .95 + v * .12 - urb * .12, .9 + v * .05 - urb * .05); col.push(c.r, c.g, c.b);
     uv.setXY(i, x / 40, z / 40);
   }
@@ -252,10 +254,13 @@ function edificio(x, z, w, d, h, ang, est) {
 const GEO_TINACO = new THREE.CylinderGeometry(.55, .55, 1.1, 6);
 
 function estiloEn(x, z) {
-  if (Math.abs(x) < 420 && Math.abs(z) < 420) return 'colonial';
-  if (x > -150 && x < 210 && z > 340 && z < 640) return 'colonial';   // barrio del Expiatorio: casonas bajas, nada que le tape las torres
-  if (Math.abs(x) < 120 && z < 990) return R() < .6 ? 'colonial' : 'comercial';
-  if (x > 950 && x < 1560 && z > 1010) return 'piel';
+  if (x < 1797) {                                         // poniente de Vasco de Quiroga: trazo real
+    const sur = z > .4113 * x + 337.8 + 24;               // al sur de López Mateos (recta del boulevard entre el Centro y el Forum)
+    if (sur && x < 560) return 'colonial';                // Centro histórico, barrio del Expiatorio y el Arco: casonas bajas, nada que tape las torres
+    if (sur && x < 1000 && z < 1060) return R() < .6 ? 'colonial' : 'comercial';   // la Calzada hasta el Malecón
+    if (!sur && x > 1150 && z > 330) return 'piel';       // Zona Piel: al norte del boulevard, alrededor de Hilario Medina
+    return R() < .22 ? 'casa' : 'comercial';              // el resto del poniente: casas y comercios bajos (sin torres de vidrio)
+  } else if (z < 990 && z > 600 && x < 2100) return 'piel';
   if (x > 4850 && z < 380) return 'casa';   // Héroes de León y alrededores del ovni: puras casas de 1-2 pisos (solo el hospital y la universidad son altos)
   if (x > 4200 && x < 4700 && z < 1000 && z > 700) return 'vidrio';
   return R() < .18 ? 'casa' : R() < .08 ? 'vidrio' : 'comercial';
@@ -323,7 +328,7 @@ function sembrar() {
     if (med) {
       const ancho = med[2] - med[1];
       const paso = c.tipo === 'calzada' ? 11 : c.tipo === 'lm' ? 24 : 16;
-      for (let s = 8; s < c.L - 8; s += paso * (LIG ? 1.5 : 1)) {
+      for (let s = 8; s < c.L - 8; s += paso * (LIG ? 1.5 : 1) * (c.tipo === 'calzada' && s > RIO.sCalz + 190 ? 2 : 1)) {   // pasando el Puente del Amor el camellón lleva menos árboles
         const lats = c.tipo === 'calzada' ? [-6.5, 6.5] : [0];
         for (const lat of lats) {
           c.en(s, lat, tmp); if (sobreAsf(tmp.x, tmp.z, 0, c)) continue;
@@ -352,7 +357,7 @@ function construyeArboles() {
   const geoT = new THREE.CylinderGeometry(.16, .26, 1, 5).translate(0, .5, 0), geoC = new THREE.IcosahedronGeometry(1, LIG ? 0 : 1);
   const matT = new THREE.MeshLambertMaterial({ color: 0x6b4f35 }), matC = new THREE.MeshLambertMaterial({ color: 0xffffff });
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color();
-  const grupos = new Map(); for (const a of ARBOLES) { const k = Math.floor(a[0] / 700) + ',' + Math.floor(a[1] / 700); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(a); }
+  const grupos = new Map(); for (const a of ARBOLES) { const k = Math.floor((a[0] - LOSA0.x) / 700) + ',' + Math.floor((a[1] - LOSA0.z) / 700); if (!grupos.has(k)) grupos.set(k, []); grupos.get(k).push(a); }
   for (const lista of grupos.values()) {
     const n = lista.length, tronco = new THREE.InstancedMesh(geoT, matT, n), copa = new THREE.InstancedMesh(geoC, matC, n);
     lista.forEach((a, i) => {
@@ -430,8 +435,15 @@ function fachadaArte(key, w, x, yBase, z, ang, espejo = false) {
   return m;
 }
 function letrero(txt, w, h, x, y, z, ang, o = {}, conPostes = true) {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: texLetrero(txt, { w: 1024, h: Math.round(1024 * h / w), ...o }), side: THREE.DoubleSide }));
+  let geo = new THREE.PlaneGeometry(w, h);
+  if (o.dosCaras) {   // placa que se lee por los dos lados en UNA sola malla: dos caras espalda con espalda, separadas o.dosCaras metros
+    const a = geo.clone().translate(0, 0, o.dosCaras), b = geo.clone().rotateY(Math.PI).translate(0, 0, -o.dosCaras), g2 = new THREE.BufferGeometry();
+    for (const k of ['position', 'normal', 'uv']) g2.setAttribute(k, new THREE.BufferAttribute(new Float32Array([...a.attributes[k].array, ...b.attributes[k].array]), a.attributes[k].itemSize));
+    g2.setIndex([...a.index.array, ...Array.from(b.index.array, i => i + 4)]); geo = g2;
+  }
+  const m = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ map: texLetrero(txt, { w: 1024, h: Math.round(1024 * h / w), ...o }), side: o.dosCaras ? THREE.FrontSide : THREE.DoubleSide }));
   m.position.set(x, y, z); m.rotation.y = ang; scene.add(m);
+  m.userData.cerca = Math.min(VISTA, Math.max(LIG ? 260 : 380, w * (LIG ? 40 : 60))); LETREROS.push(m);   // distancia a la que se deja de dibujar, según su tamaño
   if (conPostes) { const c = Math.cos(ang), s = Math.sin(ang); for (const k of [-.4, .4]) DEC.vc.caja(x + c * w * k, 0, z - s * w * k, .2, y - h / 2, .2, ang, col3('#555')); }
   return m;
 }
@@ -451,14 +463,32 @@ function leon(g, x, y, z, ang, esc, col) { // león estilizado (cuerpo, melena, 
 //  CENTRO: Plaza Principal, Fuente de los Leones, Palacio, Catedral, Mercado
 // ============================================================
 function centro() {
+  const U = TRAZO.lugares, calle = caminoPorNombre;
+  // Plaza Principal (Plaza de los Mártires) con el Palacio y los portales, en un marco local: +z local = rumbo de Madero hacia el oriente
+  // (el lado largo del contorno real de la plaza), +x local = norte; el Palacio queda al poniente, como en el mapa.
+  const k = U.plaza.contorno, ang = Math.atan2(k[1][0] - k[0][0], k[1][1] - k[0][1]);
+  conMarco(U.plaza.c[0], U.plaza.c[1], ang, plazaPrincipal);
+  // Plaza Fundadores con la Fuente de los Leones: al norponiente de la Plaza Principal
+  conMarco(U.fundadores.c[0], U.fundadores.c[1], ang, () => plazaFundadores(0, 0, 30));
+  // Catedral: sobre Álvaro Obregón, pasando la esquina de Hidalgo, del lado norte (fachada a Obregón)
+  { const q = frenteA(calle('Calle Álvaro Obregón'), U.catedral.c, 24, 12); catedralBasilica(q.x, q.z, q.ang); }
+  // Teatro Manuel Doblado: Pedro Moreno esquina Hermanos Aldama, del lado sur (fachada a Pedro Moreno)
+  { const q = frenteA(calle('Calle Pedro Moreno'), U.teatroDoblado.c, 14.5, 22); teatroDoblado(q.x, q.z, q.ang); }
+  // Mercado Aldama: al poniente del Centro, junto a Belisario Domínguez (la entrada da a la calle)
+  { const q = frenteA(calle('Calle Belisario Domínguez'), U.mercadoAldama.c, 53); conMarco(q.x, q.z, q.ang + Math.PI, () => { reserva(-45, -45, 45, 45); mercadoAldama(0, 0); }); }
+  // Templo Expiatorio y su plaza: sobre la Calle Madero, entre Zaragoza y 13 de Septiembre (js/expiatorio.js); marco local sobre Madero
+  conMarco(EXP.mx, EXP.mz, EXP.mang, () => { expiatorio(); plazaExpiatorio(); }, 0, EXP.z);
+  hitosExtras();
+}
+function plazaPrincipal() {
   const g = DEC.vc;
-  reserva(-48, -48, 48, 48);
+  reserva(-39, -48, 39, 48);
   // piso de la plaza (cantera) y bordes
-  const piso = new Geo(); piso.quad([-44, .22, 44], [44, .22, 44], [44, .22, -44], [-44, .22, -44], [0, 0, 22, 0, 22, 22, 0, 22]);
+  const piso = new Geo(); piso.quad([-35, .22, 44], [35, .22, 44], [35, .22, -44], [-35, .22, -44], [0, 0, 17.5, 0, 17.5, 22, 0, 22]);   // la plaza real mide unos 70 m de norte a sur y 104 de oriente a poniente
   scene.add(piso.malla(new THREE.MeshLambertMaterial({ map: tex('piso-plaza-principal', () => TX.cantera().image) }), 'plaza'));
-  for (const [x, z, w, d] of [[0, 44, 88, .6], [0, -44, 88, .6], [44, 0, .6, 88], [-44, 0, .6, 88]]) { g.caja(x, 0, z, w, .5, d, 0, col3(CANTERA2)); colAgrega({ x, z, hx: w / 2, hz: d / 2, a: 0 }); }
+  for (const [x, z, w, d] of [[0, 44, 70, .6], [0, -44, 70, .6], [35, 0, .6, 88], [-35, 0, .6, 88]]) { g.caja(x, 0, z, w, .5, d, 0, col3(CANTERA2)); colAgrega({ x, z, hx: w / 2, hz: d / 2, a: 0 }); }
   // laureles de la India recortados
-  for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { if (Math.abs(i) < 2 && Math.abs(j) < 2) continue; if (i === 0 && j === -3) continue; if ((i + j) % 2) continue; ARBOLES.push([i * 11.5, j * 11.5, 6, 3.2, '#3f6e2c', 1]); }
+  for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { if (Math.abs(i) < 2 && Math.abs(j) < 2) continue; if (i === 0 && j === -3) continue; if ((i + j) % 2) continue; ARBOLES.push([i * 9.2, j * 11.5, 6, 3.2, '#3f6e2c', 1]); }
   // bancas de hierro
   for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; g.caja(Math.sin(a) * 15, .22, Math.cos(a) * 15, 2.2, .5, .6, a, col3('#2d4a3a')); }
   // ---- Kiosco (la Fuente de los Leones está en la Plaza Fundadores, la plaza de junto) ----
@@ -489,17 +519,8 @@ function centro() {
   planoArte('palacio-municipal-centro', 24, 36, 0, 18, z0 + .2, 0);
   }
   // ---- Portales a los lados de la plaza ----
-  for (const lado of [-1, 1]) portal(lado * 57, 0, lado);
-  // ---- Ubicación según el mapa real (el norte real queda al oriente del juego; ver defineMapa):
-  //   Plaza Fundadores con la Fuente de los Leones, pegada a la Plaza Principal; Teatro Doblado en Pedro Moreno esq. Hermanos Aldama (a una
-  //   cuadra y media de la plaza); Catedral en Álvaro Obregón esq. Hidalgo (más lejos, hacia Hidalgo), con la fachada a Obregón; Mercado Aldama.
-  plazaFundadores(100, -100);
-  catedralBasilica(228, -200, Math.PI / 2);
-  teatroDoblado(166, 0, -Math.PI / 2);
-  reserva(-145, 55, -55, 145); mercadoAldama(-100, 100);
-  // ---- Templo Expiatorio y su plaza: sobre la Calle Madero, entre Zaragoza y 13 de Septiembre (js/expiatorio.js) ----
-  expiatorio(); plazaExpiatorio();
-  hitosExtras();
+  for (const lado of [-1, 1]) portal(lado * 41, 0, lado);
+  palacioExtras();
 }
 function genPalacio() {
   return lienzo(512, 544, (x, w, h) => {
@@ -526,7 +547,7 @@ function bandera(x, z, y0) {
   ANIMA.push((dt, t) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const u = p0[i * 3] + 2.5; p.setZ(i, Math.sin(u * 1.3 - t * 4) * .22 * u / 5); } p.needsUpdate = true; });
 }
 function portal(x, z, lado) { // portal con arcos (frente a la plaza)
-  const g = DEC.vc, d = 30, L = 86;
+  const g = DEC.vc, d = 16, L = 86;
   const cx = x + lado * (d / 2 + 4);
   reserva(Math.min(x, cx + lado * d / 2) - 2, -46, Math.max(x, cx + lado * d / 2) + 2, 46);
   edificio(cx, z, d, L, 11, 0, 'colonial');
@@ -558,24 +579,30 @@ function chorros(x, z, r) {
 //  CALZADA, ARCO Y PUENTE DEL AMOR
 // ============================================================
 function calzadaArco() {
-  const g = DEC.vc, zA = 660, CZ = caminoPorNombre('Calzada de los Héroes'), zF = CZ.Z[CZ.n - 1] - 22;
-  reserva(-12, zA - 9, 12, zA + 9);
+  const g = DEC.vc, CZ = caminoPorNombre('Calzada de los Héroes'), sA = 46, tmp = {};
   // ---- Calzada de los Héroes: el paseo peatonal de cantera es la franja central del camino (ver perfil 'calzada'); aquí van
-  //      las estatuas, los bolardos que lo separan del arroyo y las jardineras. El río se construye antes para no sembrar encima.
+  //      las estatuas, los bolardos que lo separan del arroyo y el Panteón Taurino. El río se construye antes para no sembrar encima.
   construyeRio();
-  const libre = z => Math.abs(z - RIO.zCalz) > 66 && !sobreAsf(0, z, 0, CZ) && !sobreAsf(9, z, 0, CZ) && !sobreAsf(-9, z, 0, CZ);
-  for (let z = zA + 30; z < zF - 10; z += 24) for (const sx of [-1, 1]) { // estatuas de héroes sobre pedestales
-    if (!libre(z)) continue;
-    estatuaHeroe(sx * 2.6, z, -sx * Math.PI / 2, (Math.round(z / 24) * 2 + (sx > 0 ? 1 : 0)));   // de cara al paseo
+  const libre = s => Math.abs(s - RIO.sCalz) > 66 && ![0, 9, -9].some(lat => { CZ.en(s, lat, tmp); return sobreAsf(tmp.x, tmp.z, 0, CZ); });
+  for (let s = sA + 30, n = 0; s < RIO.sCalz + 190; s += 24, n++) for (const sx of [-1, 1]) { // estatuas de héroes sobre pedestales, del Arco hasta pasar el Puente del Amor
+    if (!libre(s)) continue;
+    const p = CZ.en(s, sx * 2.6, {}); estatuaHeroe(p.x, p.z, Math.atan2(sx * p.tz, -sx * p.tx), n * 2 + (sx > 0 ? 1 : 0));   // de cara al paseo
   }
-  for (const sx of [-1, 1]) for (let z = zA - 34; z < zF + 16; z += 8) { // bolardos de cantera: el paseo es peatonal
-    if (sobreAsf(sx * 10.6, z, 0, CZ) || sobreAsf(sx * 9, z, 0, CZ) || Math.abs(rioLat(sx * 10.6, z).d) < RIO.M + 1) continue;
-    g.caja(sx * 10.25, .2, z, .34, .7, .34, 0, col3(CANTERA2)); colAgrega({ x: sx * 10.25, z, r: .42 });
+  for (const sx of [-1, 1]) for (let s = 12; s < RIO.sCalz + 190; s += 8) { // bolardos de cantera: el paseo es peatonal (del Arco hasta pasar el Puente del Amor)
+    const p = CZ.en(s, sx * 10.25, {}), q = CZ.en(s, sx * 9, {}), r = CZ.en(s, sx * 10.6, {});
+    if (sobreAsf(r.x, r.z, 0, CZ) || sobreAsf(q.x, q.z, 0, CZ) || Math.abs(rioLat(r.x, r.z).d) < RIO.M + 1) continue;
+    g.caja(p.x, .2, p.z, .34, .7, .34, Math.atan2(p.tx, p.tz), col3(CANTERA2)); colAgrega({ x: p.x, z: p.z, r: .42 });
   }
-  { const zc = CZ.Z[CZ.n - 1] - 21.5; g.caja(0, .2, zc, 19, .6, .5, 0, col3(CANTERA2)); colAgrega({ x: 0, z: zc, hx: 9.5, hz: .4, a: 0 }); }   // remate del paseo en López Mateos
-  panteonTaurino();
+  // El Arco y el Panteón Taurino van en un marco local alineado con la recta de la Calzada: origen local (0, 660) = el Arco,
+  // +z local = la Calzada hacia el oriente, -x local = acera sur (ahí queda el Panteón Taurino con su jardín, junto al Arco).
+  const A = CZ.en(sA, 0, {}), B = CZ.en(sA + 60, 0, {}), angA = Math.atan2(B.x - A.x, B.z - A.z);
+  conMarco(A.x, A.z, angA, panteonTaurino, 0, 660);
+  conMarco(A.x, A.z, angA, arcoCalzada, 0, 660);
+}
+function arcoCalzada() {   // en su marco local: el Arco en (0, 660); frente norte local (-z) = hacia el Centro, por donde llega Madero
+  const g = DEC.vc, zA = 660;
+  reserva(-12, zA - 9, 12, zA + 9);
   letrero('CALZADA DE LOS HÉROES', 9, 1.1, 0, 3.4, zA + 24, 0, { fondo: '#c99a84', color: '#5b3a28', borde: false, fuente: 'Georgia, serif' });
-  // ---- Arco de la Calzada ----
   for (const s of [-1, 1]) colAgrega({ x: s * 8.5, z: zA, hx: 1.6, hz: 3.6, a: 0 });
   if (!impostor('arco-calzada', 33, 0, .2, zA, Math.PI, { perfilNec: true })) {
     const sh = new THREE.Shape(); const W = 10, Hh = 21, ab = 7, ah = 13;
@@ -605,7 +632,7 @@ function calzadaArco() {
 function lopezMateos() {
   const g = DEC.vc, LM = caminoPorNombre('Boulevard Adolfo López Mateos');
   // ---- Estaciones del Optibús en el camellón central ----
-  const nombres = [[-500, 'Estación Centro'], [82, 'Estación Calzada de los Héroes'], [-330, 'Estación Malecón'], [1130, 'Estación Zona Piel'], [1950, 'Estación Estadio'], [2700, 'Estación Poliforum'], [3350, 'Estación La Feria'], [4100, 'Estación Altacia'], [4700, 'Estación Vía Alta'], [5700, 'Estación Milenio'], [6400, 'Estación Eje Metropolitano']];
+  const nombres = [[-838, 'Estación Hermanos Aldama'], [-500, 'Estación Centro'], [60, 'Estación Expiatorio'], [718, 'Estación Trigo'], [1320, 'Estación Zona Piel'], [1935, 'Estación Estadio'], [2470, 'Estación La Feria'], [2950, 'Estación Poliforum'], [4100, 'Estación Altacia'], [4700, 'Estación Vía Alta'], [5700, 'Estación Milenio'], [6400, 'Estación Eje Metropolitano']];
   for (const [x, n] of nombres) {
     const s = zEnCamino(LM, x).s; ESTACIONES.push({ s, n });
     for (let k = -1; k <= 1; k++) {
@@ -619,34 +646,38 @@ function lopezMateos() {
     letrero('OPTIBÚS\n' + n.replace('Estación ', ''), 3.4, 1.3, p.x, 4.4, p.z, a + Math.PI / 2, { fondo: '#2c7a4b' }, false);
   }
   // ---- Estadio León y Plaza Stadium ----
-  // Jorge (10-dic): yendo hacia Héroes de León, Estadio, Poliforum y Feria quedan a mano DERECHA (sur del boulevard en el juego);
-  // Altacia, yendo hacia el Centro, en la acera izquierda (también al sur). Plaza Stadium pasa a la acera de enfrente.
+  // Mapa real: pasando el Boulevard Vasco de Quiroga, del lado SUR de López Mateos (a mano derecha yendo hacia Héroes de León), está el Estadio;
+  // el Hotel y la Plaza Stadium ocupan la esquina de Vasco de Quiroga, entre el boulevard y el estadio. Luego la Feria y después el Poliforum.
   const zl = x => zEnCamino(LM, x).z;
-  estadio(1950, zl(1950) + 172, -1);
-  reserva(1830, 925, 2080, zl(1955) - 22);
-  edificio(1955, 950, 220, 40, 9, 0, 'comercial');
-  letrero('PLAZA STADIUM', 26, 3.4, 1955, 11.4, 970.4, 0, { fondo: '#0c3b6e', color: '#ffd23f' }, false);
-  edificio(2040, 900, 34, 26, 26, 0, 'vidrio'); letrero('HOTEL PLAZA STADIUM', 18, 2, 2040, 23, 913.4, 0, { fondo: '#0c3b6e' }, false);
-  planoArte('plaza-stadium-entrada', 24, 16, 1955, 8, 970.6, 0);
-  // ---- Forum Cultural Guanajuato (MAHG y Teatro del Bicentenario), junto al estadio, y Parque Explora sobre Francisco Villa ----
+  estadio(1995, zl(1995) + 172, -1);
+  reserva(1800, 1028, 1868, 1136);
+  edificio(1834, 1052, 60, 30, 9, 0, 'comercial');
+  letrero('PLAZA STADIUM', 26, 3.4, 1834, 11.4, 1036.6, Math.PI, { fondo: '#0c3b6e', color: '#ffd23f' }, false);
+  edificio(1836, 1112, 34, 26, 26, 0, 'vidrio'); letrero('HOTEL PLAZA STADIUM', 18, 2, 1836, 23, 1098.6, Math.PI, { fondo: '#0c3b6e' }, false);
+  planoArte('plaza-stadium-entrada', 24, 16, 1834, 8, 1036.4, Math.PI);
+  // ---- Forum Cultural Guanajuato (al sur de la Calzada, entre la Calzada de las Artes y Vasco de Quiroga) y restaurantes de la Calzada ----
   forumCultural(); restaurantesCalzada();
-  explora(2265, 690);
-  // ---- Zona Piel: arco de entrada sobre Hilario Medina ----
-  const HM = caminoPorNombre('Boulevard Hilario Medina');
-  const pe = HM.en(110, 0, {});
-  for (const s of [-1, 1]) { g.caja(pe.x + s * 18.5, 0, pe.z, 2, 9, 2, 0, col3('#6b4423')); colAgrega({ x: pe.x + s * 18.5, z: pe.z, r: 1.4 }); }
-  g.caja(pe.x, 9, pe.z, 39, 2.6, 1.6, 0, col3('#6b4423'));
-  letrero('ZONA PIEL · LEÓN', 30, 2.2, pe.x, 10.3, pe.z - .85, Math.PI, { fondo: '#5a3416', color: '#f3d9a0', fuente: 'Georgia, serif' }, false);
-  letrero('ZONA PIEL · LEÓN', 30, 2.2, pe.x, 10.3, pe.z + .85, 0, { fondo: '#5a3416', color: '#f3d9a0', fuente: 'Georgia, serif' }, false);
-  planoArte('zona-piel-arco', 39, 26, pe.x, 13, pe.z - 1, Math.PI);
-  // bota gigante de piel (icono de la zona)
-  bota(1180, 1060);
-  reserva(1290, 1035, 1420, 1085); edificio(1355, 1058, 110, 30, 9, 0, 'piel');
-  letrero('PLAZA DEL ZAPATO', 30, 3, 1355, 11, 1042.6, Math.PI, { fondo: '#5a3416', color: '#f3d9a0', fuente: 'Georgia, serif' }, false);
+  // ---- Parque Explora: sobre el Boulevard Francisco Villa, al sur de López Mateos, por detrás de la Feria y del Poliforum ----
+  { const q = frenteA(caminoPorNombre('Boulevard Francisco Villa'), [2890, 1400], 80); explora(q.x, q.z, q.ang); }
+  // ---- Zona Piel (al NORTE de López Mateos, sobre Hilario Medina): arco de entrada, bota gigante y Plaza del Zapato ----
+  const HM = caminoPorNombre('Boulevard Hilario Medina'), U = TRAZO.lugares;
+  { const pe = HM.en(110, 0, {});
+    conMarco(pe.x, pe.z, Math.atan2(-pe.tx, -pe.tz), () => {   // +z local = hacia López Mateos (por donde se llega)
+      for (const s of [-1, 1]) { g.caja(s * 18.5, 0, 0, 2, 9, 2, 0, col3('#6b4423')); colAgrega({ x: s * 18.5, z: 0, r: 1.4 }); }
+      g.caja(0, 9, 0, 39, 2.6, 1.6, 0, col3('#6b4423'));
+      letrero('ZONA PIEL · LEÓN', 30, 2.2, 0, 10.3, -.85, Math.PI, { fondo: '#5a3416', color: '#f3d9a0', fuente: 'Georgia, serif' }, false);
+      letrero('ZONA PIEL · LEÓN', 30, 2.2, 0, 10.3, .85, 0, { fondo: '#5a3416', color: '#f3d9a0', fuente: 'Georgia, serif' }, false);
+      planoArte('zona-piel-arco', 39, 26, 0, 13, 1, 0);
+    }); }
+  // bota gigante de piel (icono de la zona), en la esquina de Hilario Medina con López Mateos, de frente al boulevard
+  { const q = frenteA(LM, [U.plazaPiel.c[0] - 16, U.plazaPiel.c[1]], 27); conMarco(q.x, q.z, q.ang, () => bota(0, 0)); }
+  { const q = frenteA(LM, U.plazaZapato.c, 40, 12);   // Plaza del Zapato: al oriente de Hilario Medina, fachada a López Mateos
+    conMarco(q.x, q.z, q.ang, () => { reserva(-33, -17, 33, 19); edificio(0, 0, 60, 30, 9, 0, 'piel');
+      letrero('PLAZA DEL ZAPATO', 30, 3, 0, 11, 15.4, 0, { fondo: '#5a3416', color: '#f3d9a0', fuente: 'Georgia, serif' }, false); }); }
   // ---- Poliforum León ----
-  poliforum(2440, zl(2440) + 135, -1);
+  poliforum(2900, zl(2900) + 135, -1);
   // ---- Zona de la Feria ----
-  feria(2960, zl(2960) + 215, -1);
+  feria(2430, zl(2430) + 215, -1);
   // ---- Altacia (sur del boulevard) ----
   reserva(3500, 1040, 3880, 1300);
   const al = new Geo(); al.caja(3690, 0, 1170, 340, 18, 150, 0, [1, 1, 1], [16, 16], true);
@@ -666,7 +697,7 @@ function lopezMateos() {
   estacionamiento(4320, 946, 4440, 975, 0); estacionamiento(4500, 946, 4630, 975, 0);
   planoArte('via-alta-entrada', 45, 30, 4470, 15, 946.4, 0);
   // ---- letreros elevados (señalamiento verde) ----
-  for (const [x, txt] of [[620, '↑ Zona Piel · Estadio · Poliforum\n→ Boulevard Hilario Medina'], [1560, '← Boulevard Vasco de Quiroga · Forum Cultural\n↑ Estadio León · Poliforum'], [2300, '↑ Poliforum · Feria · Altacia\n← Boulevard Francisco Villa · Explora'], [4400, '↑ Puerta del Milenio · Boulevard Aeropuerto\n↑ Eje Metropolitano'], [3150, '↖ Paso elevado: Juan Alonso de Torres\n↑ Altacia · Vía Alta'], [5900, '↑ Eje Metropolitano\n← Boulevard Cañaveral (por Eje)']]) {
+  for (const [x, txt] of [[-80, '→ Centro Histórico · Templo Expiatorio\n↑ Malecón del Río · Zona Piel'], [1040, '↑ Estadio León · Feria · Poliforum\n← Boulevard Hilario Medina · Zona Piel'], [1600, '→ Boulevard Vasco de Quiroga · Forum Cultural\n↑ Estadio León · Feria · Poliforum'], [2790, '↑ Altacia · Vía Alta\n→ Boulevard Francisco Villa · Explora'], [4400, '↑ Puerta del Milenio · Boulevard Aeropuerto\n↑ Eje Metropolitano'], [3195, '↖ Paso elevado: Juan Alonso de Torres\n↑ Altacia · Vía Alta'], [5900, '↑ Eje Metropolitano\n← Boulevard Cañaveral (por Eje)']]) {
     const s = zEnCamino(LM, x).s; const p = LM.en(s, 10.75, {}), a = Math.atan2(p.tx, p.tz);
     letrero(txt, 11, 3, p.x, 7.4, p.z, a + Math.PI, { fondo: '#0b6b3a' }, false);
     const pa = LM.en(s, 16.5, {}), pb = LM.en(s, 5, {});
