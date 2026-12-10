@@ -256,7 +256,9 @@ function mat4(x, y, z, ry = 0, sx = 1, sy = 1, sz = 1, rx = 0, rz = 0) {
 // ============================================================
 const COL = { cel: 32, mapa: new Map() };
 function colKey(ix, iz) { return ix * 73856 + iz; }
+let FANTASMA = false;   // edificio que se calcula pero no se pone (ver QUITA en mundo.js)
 function colAgrega(o) { // o: {x,z,r} círculo  |  {x,z,hx,hz,a} caja
+  if (FANTASMA) return;
   if (MARCO.on) { const w = mwSiempre(o.x, o.z); o.x = w[0]; o.z = w[1]; if (o.a !== undefined) o.a += MARCO.ang; }
   const r = o.r || Math.hypot(o.hx, o.hz);
   const x0 = Math.floor((o.x - r) / COL.cel), x1 = Math.floor((o.x + r) / COL.cel), z0 = Math.floor((o.z - r) / COL.cel), z1 = Math.floor((o.z + r) / COL.cel);

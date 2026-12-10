@@ -367,6 +367,7 @@ function alturaPara(est, x, z) {
     default: return R() < .1 ? entre(20, 38) : entre(5, 16);
   }
 }
+const QUITA = []; // casas que no deben dibujarse (sin alterar el resto del barrio)
 function construyeEdificios() {
   const tmp = {};
   // Jorge: al paso elevado de Altacia (y a cualquier rampa) no lo debe tapar ningún edificio y desde arriba se debe ver todo
@@ -393,7 +394,12 @@ function construyeEdificios() {
         }
         if (ok && ocupaLibre(bx0 + 1, bz0 + 1, bx1 - 1, bz1 - 1)) {
           let est = estiloEn(p.x, p.z); if (est === 'duplex' && est0 !== 'duplex') est = 'casa';
-          edificio(p.x, p.z, w, d, alturaPara(est, p.x, p.z), ang, est);
+          const fant = QUITA.some(q => p.x > q[0] && p.x < q[2] && p.z > q[1] && p.z < q[3]);
+          if (fant) {   // se calcula igual (mismos números al azar para las demás casas) pero no se dibuja ni choca
+            const sm = TECHOS.m, sg = Object.assign({}, GEO_EST); TECHOS.m = new Map(); for (const k in GEO_EST) GEO_EST[k] = new GeoT(); FANTASMA = true;
+            edificio(p.x, p.z, w, d, alturaPara(est, p.x, p.z), ang, est);
+            FANTASMA = false; TECHOS.m = sm; for (const k in GEO_EST) delete GEO_EST[k]; Object.assign(GEO_EST, sg);
+          } else edificio(p.x, p.z, w, d, alturaPara(est, p.x, p.z), ang, est);
           ocupaMarca(bx0 + 1, bz0 + 1, bx1 - 1, bz1 - 1);
         }
         s += w + (est0 === 'colonial' ? .05 : entre(.3, 3));
@@ -568,7 +574,7 @@ function centro() {
   // Catedral: sobre Álvaro Obregón, pasando la esquina de Hidalgo, del lado norte (fachada a Obregón)
   { const q = frenteA(calle('Calle Álvaro Obregón'), U.catedral.c, 24, 12); catedralBasilica(q.x, q.z, q.ang); }
   // Teatro Manuel Doblado: Pedro Moreno esquina Hermanos Aldama, del lado sur (fachada a Pedro Moreno)
-  { const q = frenteA(calle('Calle Pedro Moreno'), U.teatroDoblado.c, 17.5, 22); teatroDoblado(q.x, q.z, q.ang); }
+  { const q = frenteA(calle('Calle Pedro Moreno'), U.teatroDoblado.c, 17.5, 22); teatroDoblado(q.x, q.z, q.ang); plazaQuijote(q); }
   // Mercado Aldama: al poniente del Centro, junto a Belisario Domínguez (la entrada da a la calle)
   { const q = frenteA(calle('Calle Belisario Domínguez'), U.mercadoAldama.c, 53); conMarco(q.x, q.z, q.ang + Math.PI, () => { reserva(-45, -45, 45, 45); mercadoAldama(0, 0); }); }
   // Templo Expiatorio y su plaza: sobre la Calle Madero, entre Zaragoza y 13 de Septiembre (js/expiatorio.js); marco local sobre Madero
@@ -905,6 +911,46 @@ function lopezMateos() {
   }
 }
 // auto estacionado con forma de auto (carrocería, cabina con vidrios oscuros, llantas), no una caja de color
+// Enfrente del Teatro Doblado, cruzando Pedro Moreno: placita empedrada (sin pasto) con la estatua de Don Quijote en la esquina (Jorge)
+function plazaQuijote(q) {
+  const fx = Math.sin(q.ang), fz = Math.cos(q.ang), rx = Math.cos(q.ang), rz = -Math.sin(q.ang), g = DEC.vc;
+  const W = (f, r) => [q.x + fx * f + rx * r, q.z + fz * f + rz * r];
+  const libre = (f, r) => { const w = W(f, r); return !sobreCamino(w[0], w[1], .3); };
+  let f0 = 18; while (f0 < 60 && !libre(f0, 0)) f0 += .5;                 // banqueta de enfrente de Pedro Moreno
+  let sg = 1, rE = 0; for (const s of [1, -1]) { let r = 0; while (r < 70 && libre(f0 + 12, s * r)) r += .5; if (r < 70 && (rE === 0 || r < rE)) { rE = r; sg = s; } }
+  if (!rE) rE = 30;
+  const f1 = f0 + 14, r0 = sg * (rE - .5), r1 = sg * (rE - 26);   // solo el lote de la casa que señaló Jorge (≈ 26 × 14 m)
+  const A = W(f0 + .3, r0), B = W(f0 + .3, r1), C = W(f1 - .3, r1), D = W(f1 - .3, r0);
+  QUITA.push([Math.min(A[0], B[0], C[0], D[0]), Math.min(A[1], B[1], C[1], D[1]), Math.max(A[0], B[0], C[0], D[0]), Math.max(A[1], B[1], C[1], D[1])]);   // quita SOLO esa casa sin mover ni cambiar las demás
+  DEC.vc2.quad([A[0], .07, A[1]], [B[0], .07, B[1]], [C[0], .07, C[1]], [D[0], .07, D[1]], undefined, col3('#cdb79a'));
+  // losas en retícula (juntas) y bancas de cantera, algunos árboles en jardinera
+  const fm = (f0 + f1) / 2, rm = (r0 + r1) / 2, lf = f1 - f0, lr = Math.abs(r1 - r0);
+  for (let k = 1; k < lf / 3; k++) { const p = W(f0 + k * 3, rm); g.caja(p[0], .07, p[1], .06, .02, lr - .6, q.ang + Math.PI / 2, col3('#b9a283')); }
+  for (let k = 1; k < lr / 3; k++) { const p = W(fm, r0 - sg * k * 3); g.caja(p[0], .07, p[1], .06, .02, lf - .6, q.ang, col3('#b9a283')); }
+  for (const [u, v] of [[.3, .35], [.7, .35], [.3, .75], [.7, .75]]) { const p = W(f0 + lf * u, r0 - sg * lr * v);
+    g.caja(p[0], 0, p[1], 2.4, .5, 2.4, q.ang, col3(CANTERA2)); ARBOLES.push([p[0], p[1], 7, 2.7, '#4f8a3a', 0]); colAgrega({ x: p[0], z: p[1], r: 1.3 }); }
+  for (const [u, v, a] of [[.5, .35, 0], [.5, .75, 0], [.15, .55, Math.PI / 2], [.85, .55, Math.PI / 2]]) { const p = W(f0 + lf * u, r0 - sg * lr * v);
+    g.caja(p[0], 0, p[1], 2.2, .45, .6, q.ang + a, col3(CANTERA)); colAgrega({ x: p[0], z: p[1], hx: 1.1, hz: .3, a: q.ang + a }); }
+  // Don Quijote en la esquina: pedestal de cantera y jinete de bronce flaco sobre Rocinante, lanza en alto
+  const E = W(f0 + 3.2, r0 - sg * 3.2), aQ = q.ang + Math.PI + sg * Math.PI / 4;   // mira hacia el cruce
+  conMarco(E[0], E[1], aQ, () => {
+    const Bz = col3(BRONCE), Bz2 = col3('#6e5a3c'), CA = col3('#d8c3a5');
+    g.caja(0, 0, 0, 3.2, .4, 3.2, 0, col3(CANTERA2)); g.caja(0, .4, 0, 2.6, 2.2, 2.6, 0, CA); g.caja(0, 2.6, 0, 3, .3, 3, 0, col3(CANTERA2));
+    letrero('DON QUIJOTE\nDE LA MANCHA', 2.2, .8, 0, 1.2, 1.32, 0, { fondo: '#d8c3a5', color: '#4a3026', borde: false, fuente: 'Georgia, serif' }, false);
+    const y = 2.9;
+    g.caja(0, y + 1.2, 0, .55, .6, 1.9, 0, Bz);                                             // cuerpo de Rocinante (flaco)
+    for (const [x, z] of [[-.18, .75], [.18, .75], [-.18, -.75], [.18, -.75]]) g.caja(x, y, z, .12, 1.25, .12, 0, Bz);   // patas
+    g.caja(0, y + 1.55, 1.05, .25, .9, .3, 0, Bz, null); g.caja(0, y + 2.25, 1.35, .22, .25, .6, 0, Bz);   // cuello y cabeza
+    g.caja(0, y + .9, -1.05, .08, .7, .08, 0, Bz);                                           // cola
+    g.caja(0, y + 1.8, -.05, .4, 1, .3, 0, Bz2); g.caja(0, y + 2.85, 0, .22, .3, .25, 0, Bz2);   // jinete: torso y cabeza
+    g.caja(0, y + 3.15, 0, .34, .08, .34, 0, Bz);                                            // bacía/yelmo de Mambrino
+    for (const s of [-1, 1]) g.caja(s * .3, y + 1.05, .15, .1, .9, .12, 0, Bz2);             // piernas largas
+    g.caja(-.45, y + 2.2, .2, .08, .08, .08, 0, Bz2); g.caja(-.45, y + 1.4, .9, .06, 3.6, .06, 0, Bz, null);   // lanza en alto
+    g.caja(.42, y + 1.7, .1, .08, .8, .6, 0, Bz2);                                           // escudo
+    colAgrega({ x: 0, z: 0, hx: 1.6, hz: 1.6, a: 0 });
+    HITOS.push({ n: 'Don Quijote · placita del Teatro Doblado', x: 0, z: 0, h: 8, ico: 'Q', col: '#5b4a32' });
+  });
+}
 function autoEstacionado(g, x, z, a, col) {
   const C = col3(col), V = col3('#1d2730'), N = col3('#151515'), c = Math.cos(a), s = Math.sin(a), P = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c];
   g.caja(x, .32, z, 1.76, .7, 4.25, a, C);
