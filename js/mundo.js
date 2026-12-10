@@ -22,7 +22,7 @@ const ORI = TRAZO.oriente;
 const oX = x => x + ORI.dx, oZ = z => z + ORI.dz, oP = pts => pts.map(p => [p[0] + ORI.dx, p[1] + ORI.dz, ...p.slice(2)]);
 const enOriente = fn => conMarco(ORI.dx, ORI.dz, 0, fn);   // corre fn con las coordenadas originales del mapa de Jorge (sólo para bloques sin consultas a caminos)
 const ALT = { x: 0, z: 0, tx: 1, tz: 0 };
-const VAL = { x: 0, z: 0, s: 0 }, RET = { x: 0, z: 0 };   // entronque del Boulevard Vicente Valtierra con el Cañaveral (esquina de la primaria)   // cruce de López Mateos con Torres Landa / Silao–León (junto a Altacia), lo llena defineMapa
+const VAL = { x: 0, z: 0, s: 0 }, RET = { x: 0, z: 0 }, FAR = { x: 0, z: 0 };   // entronque del Boulevard Vicente Valtierra con el Cañaveral (esquina de la primaria)   // cruce de López Mateos con Torres Landa / Silao–León (junto a Altacia), lo llena defineMapa
 const GLO = { x: oX(5260), z: oZ(-700), r: 38 }; // glorieta del ovni
 const VQ = { x: 1797 };                  // Boulevard Vasco de Quiroga (entre el Forum Cultural y el Estadio León); se ajusta al trazo real en defineMapa
 // Coloca una fachada frente a una calle: busca el punto del camino más cercano a 'lugar' ([x, z] o {x, z}) y devuelve el punto a 'dist' metros
@@ -122,7 +122,15 @@ function defineMapa() {
   //      sale la Calle Héroes de Izúcar y a la izquierda la Calle Héroes Bélicos (junto a la Taquería Arandas Jalisco);
   //      ahí mismo el camellón está abierto para dar la vuelta en U ----
   { const sJ = zEnCamino(CAN, oX(6000)).s, J = CAN.en(sJ, 0, {});
-    new Camino('Calle Héroes de Izúcar', 'calle', [[J.x, J.z], [oX(6000), oZ(-470)]]);
+    // Héroes de Izúcar (mapa de Jorge, 10-dic): avenida con camellón que baja del entronque hasta Vicente Valtierra; a medio camino la cruza el
+    // Camino a Pirules (sale del Cañaveral) y en esa esquina está la Farmacia Guadalajara. Valtierra CRUZA el Cañaveral y sigue hasta Izúcar.
+    const ang = a => { const c0 = Math.cos(a), s0 = Math.sin(a); return [J.tx * c0 - J.tz * s0, J.tx * s0 + J.tz * c0]; };   // rumbo girado respecto al Cañaveral
+    const dI = ang(2.58), M = [J.x + dI[0] * 505, J.z + dI[1] * 505], PI = [J.x + dI[0] * 233, J.z + dI[1] * 233];
+    new Camino('Calle Héroes de Izúcar', 'avenida', [[J.x, J.z], PI, M]);
+    new Camino('Boulevard Vicente Valtierra', 'blvd', [[VAL.x, VAL.z], [(VAL.x + M[0]) / 2, (VAL.z + M[1]) / 2], M]);
+    const K = CAN.en(sJ - 228, 0, {}), dP = [PI[0] - K.x, PI[1] - K.z], lP = Math.hypot(dP[0], dP[1]);
+    new Camino('Camino a Pirules', 'calle', [[K.x, K.z], PI, [PI[0] + dP[0] / lP * 220, PI[1] + dP[1] / lP * 220]]);
+    FAR.x = PI[0]; FAR.z = PI[1]; FAR.ux = dP[0] / lP; FAR.uz = dP[1] / lP; FAR.ix = dI[0]; FAR.iz = dI[1];
     const nx = J.tz, nz = -J.tx;   // normal hacia la izquierda (norte)
     new Camino('Calle Héroes Bélicos', 'calle', [[J.x, J.z], [J.x + nx * 60 - J.tx * 50, J.z + nz * 60 - J.tz * 50], [J.x + nx * 140 - J.tx * 170, J.z + nz * 140 - J.tz * 170]]);
     const R0 = CAN.en(sJ - 32, -9, {}), R1 = CAN.en(sJ - 32, 9, {});
@@ -1072,6 +1080,31 @@ function canaveral() {
       estacionamiento(-10, 3.5, 10, 10.5);
       colAgrega({ x: 0, z: -5, hx: 11, hz: 7, a: 0 }); colAgrega({ x: -12, z: 9, r: .8 });
       HITOS.push({ n: 'BBVA', x: 0, z: -5, h: 10, ico: 'B', col: '#072146' });
+    }); }
+  // Esquina de Héroes de Izúcar con Camino a Pirules (mapa de Jorge): en la mera esquina la Bodega Aurrerá Express Izúcar y, enseguida
+  // sobre Izúcar (hacia Valtierra), la Farmacia Guadalajara; las dos del lado oriente de Izúcar y al sur de Pirules
+  { const u = [FAR.ux, FAR.uz], v = [FAR.ix, FAR.iz], b = [u[0] + v[0], u[1] + v[1]], lb = Math.hypot(b[0], b[1]);
+    const du = u[0] * v[0] + u[1] * v[1], pe = [u[0] - du * v[0], u[1] - du * v[1]], lp = Math.hypot(pe[0], pe[1]);   // de Izúcar hacia adentro de la esquina
+    const tienda = (cx, cz, haciaX, haciaZ, fn) => conMarco(cx, cz, Math.atan2(haciaX, haciaZ), fn);
+    // Bodega Aurrerá Express (la esquina)
+    tienda(FAR.x + b[0] / lb * 33, FAR.z + b[1] / lb * 33, -b[0] / lb, -b[1] / lb, () => {
+      reserva(-15, -12, 15, 9);
+      g.caja(0, 0, -3, 26, 5.5, 16, 0, col3('#f4f4f2')); g.caja(0, 5.5, -3, 26.4, .4, 16.4, 0, col3('#cfcfcc'));
+      g.caja(0, 3.6, 5.1, 26.4, 1.9, .3, 0, col3('#1e7a3c')); g.caja(0, .1, 5.05, 8, 3, .15, 0, col3('#9cc3d5'));
+      letrero('Bodega Aurrerá Express', 15, 1.4, 0, 4.55, 5.3, 0, { fondo: '#1e7a3c', color: '#ffd200', borde: false }, false);
+      colAgrega({ x: 0, z: -3, hx: 13, hz: 8, a: 0 });
+      HITOS.push({ n: 'Bodega Aurrerá Express Izúcar', x: 0, z: -3, h: 9, ico: 'A', col: '#1e7a3c' });
+    });
+    // Farmacia Guadalajara (enseguida, sobre Izúcar)
+    tienda(FAR.x + v[0] * 58 + pe[0] / lp * 18, FAR.z + v[1] * 58 + pe[1] / lp * 18, -pe[0] / lp, -pe[1] / lp, () => {
+      const AZ = col3('#1c3f94'), RO = col3('#d71920');
+      reserva(-11, -10, 11, 8);
+      g.caja(0, 0, -3, 18, 5, 12, 0, col3('#f7f7f5')); g.caja(0, 5, -3, 18.4, .4, 12.4, 0, col3('#cfcfcc'));
+      g.caja(0, 3.4, 3.1, 18.4, 1.6, .3, 0, AZ); g.caja(0, .1, 3.05, 12, 3, .15, 0, col3('#9cc3d5'));
+      letrero('Farmacias Guadalajara', 12, 1.3, 0, 4.2, 3.3, 0, { fondo: '#1c3f94', color: '#ffffff', borde: false }, false);
+      g.caja(-7.8, 3.2, 3.3, 2, 2, .3, 0, RO); letrero('+', 1.6, 1.6, -7.8, 4.2, 3.48, 0, { fondo: '#d71920', color: '#ffffff', borde: false }, false);
+      colAgrega({ x: 0, z: -3, hx: 9, hz: 6, a: 0 });
+      HITOS.push({ n: 'Farmacia Guadalajara', x: 0, z: -3, h: 8, ico: '+', col: '#1c3f94' });
     }); }
   // Taquería Arandas Jalisco: en la esquina izquierda del entronque con Héroes Bélicos, junto al retorno (Jorge, 10-dic)
   { const C = caminoPorNombre('Boulevard Cañaveral'), sR = zEnCamino(C, RET.x).s, q = C.en(sR - 14, -25, {});
