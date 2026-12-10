@@ -343,7 +343,7 @@ function fisica(dt) {
         JUG.x += p.x - x0; JUG.z += p.z - z0;
         const rvx = JUG.vx - v.hx * v.v, rvz = JUG.vz - v.hz * v.v; const vn = rvx * c.nx + rvz * c.nz;
         if (vn < 0) {
-          JUG.vx -= c.nx * vn * 1.02; JUG.vz -= c.nz * vn * 1.02; JUG.vx *= .92; JUG.vz *= .92; golpe(Math.abs(vn));   // casi sin rebote
+          JUG.vx -= c.nx * vn * 1.02; JUG.vz -= c.nz * vn * 1.02; JUG.vx *= .92; JUG.vz *= .92; golpe(Math.abs(vn)); poliChoque(v, Math.abs(vn));   // casi sin rebote
           const f = Math.abs(vn); v.salud = Math.max(0, (v.salud ?? 100) - Math.max(0, f - 2.5) * 4.5);
           const umbral = v.tipo === 'optibus' ? 1e9 : v.tipo === 'camion' ? 17 : ['narco', 'lujo', 'trabajo'].includes(v.tipo) ? 11.5 : 9;
           if (!v.volc && f >= umbral) volcarAuto(v, -c.nx, -c.nz, f);
@@ -385,7 +385,7 @@ function golpe(v) {
   // daño gradual: un choque fuerte quita como 12 %, y sólo cuenta una vez por choque (no en cada cuadro)
   const antes = JUG.salud;
   if (t - ultGolpe > 600) JUG.salud = Math.max(0, JUG.salud - Math.min(12, (v - 4) * .45));
-  if (antes > 0 && JUG.salud <= 0) aviso('Tu auto está destrozado: sólo avanza despacito. Pausa → Reparar el auto');
+  if (antes > 0 && JUG.salud <= 0) aviso('Tu auto está destrozado: sólo avanza despacito. Súbete a la isla del ovni (Héroes de León) para repararlo');
   else if (antes >= 50 && JUG.salud < 50) aviso('Tu auto está muy dañado y echa humo');
   if (t - ultGolpe > 600) { JUG.choques++; ultGolpe = t; sonidoGolpe(Math.min(1, v / 25)); }
   sacude = Math.max(sacude, Math.min(.6, v / 40));

@@ -154,7 +154,7 @@ function _libreParaUnir() {
 function _pideLlegada() {
   const l = EST.carril; if (!l) return false;
   const libres = EST.caj.filter(k => !k.auto && !k.res && k.x >= -235 && k.x <= 244); if (!libres.length) return false;
-  const apto = v => !v.lot && !v.vaLot && !v.esLote && !v.pico && !v.fijo && !v.volc && v.activo !== false && v.tipo !== 'camion' && v.tipo !== 'optibus' && !v.embiste && !v.retro;
+  const apto = v => !v.lot && !v.vaLot && !v.esLote && !v.poli && !v.pico && !v.fijo && !v.volc && v.activo !== false && v.tipo !== 'camion' && v.tipo !== 'optibus' && !v.embiste && !v.retro;
   let v = l.coches.find(c => apto(c) && (EST.sE - c.s) * l.dir > 25 && (EST.sE - c.s) * l.dir < 300);
   if (!v) {   // nadie viene: uno del tráfico que esté lejos y no se vea entra al carril 140 m antes
     const sT = EST.sE - 270 * l.dir, [x, z] = _lw(-244 + 270, _ZC);

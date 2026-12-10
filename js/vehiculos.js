@@ -192,6 +192,8 @@ function creaTrafico() {
   for (let k = 0; k < E; k++) { const z = cand[k % cand.length]; const v = nuevo(tipoAlAzar(), z.l, entre(z.a, z.b)); v.pico = z; v.vmax *= .7; desactivaPico(v); PICO.extras.push(v); }
   // estacionamiento de Altacia: sus autos también son autos del tráfico (js/estacionamiento.js)
   creaLote();
+  // patrullas de la Policía de León (js/policia.js)
+  creaPolicia();
   // sombras redondas (una sola malla instanciada)
   const tx = new THREE.CanvasTexture(lienzo(64, 64, (x) => { const g = x.createRadialGradient(32, 32, 4, 32, 32, 32); g.addColorStop(0, 'rgba(0,0,0,.55)'); g.addColorStop(1, 'rgba(0,0,0,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); }));
   SOMBRAS.mesh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: tx, transparent: true, depthWrite: false }), TRAF.length + 1);
@@ -225,6 +227,7 @@ function actualizaPico(dt) {
 const _m4 = new THREE.Matrix4(), _q = new THREE.Quaternion(), _v3 = new THREE.Vector3(), _s3 = new THREE.Vector3(), _yUp = new THREE.Vector3(0, 1, 0);
 function progreso(v) { return v.s * v.carril.dir; }
 function respawn(v) {
+  if (v.poli) { poliRespawn(v); return; }
   if (v.esLote || v.lot) { loteRespawn(v); return; }
   if (v.vaLot) { if (v.vaLot.res === v) v.vaLot.res = null; v.vaLot = null; v.vmax = v.vmax0 || v.vmax; }
   if (v.pico) { const i = v.carril.coches.indexOf(v); if (i >= 0) v.carril.coches.splice(i, 1); v.activo = false; v.g.visible = false; if (!activaPico(v)) desactivaPico(v); return; }
