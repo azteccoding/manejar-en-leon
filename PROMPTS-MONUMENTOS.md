@@ -1,5 +1,7 @@
 # Prompts para copiar: monumentos estrella y Attitude
 
+> Para las vistas **desde el auto**, incluidas las de atrás (`-3-4-atras` y `-atras`), usa `GUIA-ARTE-MONUMENTOS.md`. Esas sirven mejor para los monumentos que giran.
+
 Guarda cada imagen en `arte/` con el nombre exacto y corre `meter-arte.bat`. Primero la `-frente` (o `-lado` en el Attitude); las demás, en el mismo chat de ChatGPT adjuntando esa primera imagen.
 
 ## Templo Expiatorio del Sagrado Corazón de Jesús

@@ -62,7 +62,7 @@ Centro (Plaza Principal con su kiosco, Palacio Municipal, portales, Plaza Fundad
 Las distancias están compactadas para que el recorrido sea ágil.
 
 ## Arte
-Ver `ARTE-MANEJO-LEON.md`. Las imágenes van en `arte/` y luego se corre `meter-arte.bat`.
+Ver `ARTE-MANEJO-LEON.md`. Las imágenes van en `arte/` y luego se corre `meter-arte.bat`. Para los monumentos vistos desde el auto (frente, 3/4, lado y atrás) ver `GUIA-ARTE-MONUMENTOS.md`.
 
 ## Archivos
 `index.html` · `js/base.js` (render, texturas, colisiones) · `js/caminos.js` (calles, carriles, semáforos) · `js/mundo.js` (mapa, edificios, monumentos) · `js/rio.js` (Río de los Gómez, malecón, puentes, Puente del Amor) · `js/hitos.js` (Catedral, Teatro, museos, guías flotantes) · `js/vehiculos.js` (autos y tráfico) · `js/danos.js` (daños, humo, volcaduras) · `js/noche.js` (día y noche, luces) · `js/juego.js` (tu auto, control, cámara, HUD, sonido) · `three.min.js` · `arte.js`.

@@ -364,7 +364,8 @@ const IMPOSTORES = [];
 function impostor(clave, H, x, y0, z, angFrente, o = {}) {
   // angFrente: hacia dónde mira el frente (0 = sur/+z, PI = norte/-z). Devuelve null si no hay arte (se queda el modelo de código).
   if (!hayArte(clave + '-frente') || (o.perfilNec && !hayArte(clave + '-perfil'))) return null;
-  const vistas = ['frente', '3-4', 'perfil'].map(v => hayArte(clave + '-' + v) ? texRecorte(clave + '-' + v) : null);
+  // vistas: 0 frente, 1 3-4 (frente + lado izquierdo), 2 perfil (lado izquierdo), 3 3-4-atras (atrás + lado izquierdo), 4 atras
+  const vistas = ['frente', '3-4', 'perfil', '3-4-atras', 'atras'].map(v => hayArte(clave + '-' + v) ? texRecorte(clave + '-' + v) : null);
   const mat = new THREE.MeshBasicMaterial({ map: vistas[0], alphaTest: .45, side: THREE.DoubleSide, color: 0xf2f2f2 });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); m.position.set(x, y0 + H / 2, z); m.name = 'impostor-' + clave; scene.add(m);
   const imp = { m, vistas, H, x, z, y0, ang: angFrente, inv: o.inv ? -1 : 1, k: -1, esp: 0 };
@@ -380,11 +381,17 @@ function actualizaImpostores(cam) {
     const a = Math.abs(rel), q = a > Math.PI / 2 ? Math.PI - a : a;     // por detrás se usa la misma vista en espejo
     let k = q < .39 ? 0 : q < 1.18 ? 1 : 2;
     if (!o.vistas[k]) k = (k === 2 && o.vistas[1]) ? 1 : (k === 1 && o.vistas[2] && q > .8) ? 2 : 0;
-    let esp = (rel >= 0 ? 1 : -1) * o.inv; if (a > Math.PI / 2) esp = -esp;
+    const s = (rel >= 0 ? 1 : -1) * o.inv;
+    let esp = s;
+    if (a > Math.PI / 2) {                                       // por detrás: usa las vistas de atrás si existen
+      const kb = q < .39 ? 4 : q < 1.18 ? 3 : 2;
+      if (kb !== 2 && o.vistas[kb]) k = kb;
+      else if (k !== 2) esp = -s;                                // sin vista de atrás: la de frente en espejo
+    }
     const t = o.vistas[k];
     if (k !== o.k) { o.m.material.map = t; o.m.material.needsUpdate = true; o.k = k; }
     const asp = (t.userData && t.userData.asp) || .66;
-    o.m.scale.set(o.H * asp * (k === 0 ? 1 : esp), o.H, 1);
+    o.m.scale.set(o.H * asp * (k === 0 || k === 4 ? 1 : esp), o.H, 1);
   }
 }
 // pega una imagen sobre una cara de un edificio: ancho fijo, alto según la proporción de la imagen, apoyada en yBase

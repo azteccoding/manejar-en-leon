@@ -2,6 +2,8 @@
 
 El juego ya funciona **sin arte**: todo se dibuja con código (formas y colores). Cada imagen que agregues reemplaza su parte sola, sin tocar el código.
 
+> **Monumentos vistos desde el auto (frente, 3/4, lado, 3/4 de atrás, atrás):** prompts y cómo colocarlos en `GUIA-ARTE-MONUMENTOS.md`.
+
 ## Cómo se mete el arte (3 pasos)
 
 1. Genera la imagen en ChatGPT con el prompt de abajo y guárdala en la carpeta `arte/` del juego **con el nombre exacto** de la tabla (por ejemplo `arte/arco-calzada-frente.png`).
