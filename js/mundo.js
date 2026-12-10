@@ -790,7 +790,7 @@ function lopezMateos() {
       // patio de la vuelta: piso, isletas naranjas y estacionamiento
       DEC.vc2.quad([-70, .04, -10], [70, .04, -10], [70, .04, -80], [-70, .04, -80], undefined, ASF);
       for (const lx of [-14, 14]) { g.caja(lx, 0, -32, 1.4, .3, 16, 0, col3('#e39b2d')); }   // isletas naranjas adentro de la vuelta
-      for (let k = 0; k < 5; k++) { const lx = -27 + k * 13.5; g.caja(lx, .1, -32, 1.8, 1.4, 4.3, 0, col3(['#13883f', '#f4f4f2', '#13883f', '#2c3e50', '#13883f'][k])); }   // taxis esperando adentro de la vuelta
+      for (let k = 0; k < 5; k++) { const lx = -27 + k * 13.5; autoEstacionado(g, lx, -32, 0, ['#13883f', '#f4f4f2', '#13883f', '#2c3e50', '#13883f'][k]); }   // taxis esperando adentro de la vuelta
       // estacionamiento de varios pisos en la punta norte, con barandales rojos (como en la foto)
       { const e = [120, -34]; g.caja(e[0], 0, e[1], 30, 13, 40, 0, BL); for (const y of [3.2, 6.6, 10]) g.caja(e[0], y, e[1], 30.4, .9, 40.4, 0, ROJO); colAgrega({ x: e[0], z: e[1], hx: 15, hz: 20, a: 0 }); }   // detrás de la banqueta, sin invadir Hilario Medina
       // andenes de autobuses foráneos detrás de la media luna
@@ -881,10 +881,17 @@ function lopezMateos() {
     letrero('PASO ELEVADO ALTACIA', 12, 1.2, p.x, p.y + .2, p.z, lado > 0 ? a : a + Math.PI, { fondo: '#d9d4ca', color: '#1d4e89', borde: false }, false);
   }
 }
+// auto estacionado con forma de auto (carrocería, cabina con vidrios oscuros, llantas), no una caja de color
+function autoEstacionado(g, x, z, a, col) {
+  const C = col3(col), V = col3('#1d2730'), N = col3('#151515'), c = Math.cos(a), s = Math.sin(a), P = (lx, lz) => [x + lx * c + lz * s, z - lx * s + lz * c];
+  g.caja(x, .32, z, 1.76, .7, 4.25, a, C);
+  const q = P(0, -.2); g.caja(q[0], 1.02, q[1], 1.56, .55, 2.2, a, V); g.caja(q[0], 1.57, q[1], 1.6, .08, 2.0, a, C);
+  for (const [lx, lz] of [[-.82, 1.35], [.82, 1.35], [-.82, -1.35], [.82, -1.35]]) { const w = P(lx, lz); g.caja(w[0], 0, w[1], .26, .62, .62, a, N); }
+}
 function estacionamiento(x0, z0, x1, z1) {
   const p = new Geo(); p.quad([x0, .03, z1], [x1, .03, z1], [x1, .03, z0], [x0, .03, z0], [0, 0, (x1 - x0) / 8, 0, (x1 - x0) / 8, (z1 - z0) / 8, 0, (z1 - z0) / 8]);
   scene.add(p.malla(matPiso('asf'), 'estac'));
-  for (let x = x0 + 3; x < x1 - 3; x += 3) { if (R() < .45) continue; const z = R() < .5 ? z0 + 3 : z1 - 3; if (z1 - z0 < 10) continue; DEC.vc.caja(x, .1, z, 1.75, 1.35, 4.2, 0, col3(elige(['#c0392b', '#ecf0f1', '#2c3e50', '#7f8c8d', '#2980b9', '#bdc3c7', '#111']))); colAgrega({ x, z, hx: .9, hz: 2.1, a: 0 }); }
+  for (let x = x0 + 3; x < x1 - 3; x += 3) { if (R() < .45) continue; const z = R() < .5 ? z0 + 3 : z1 - 3; if (z1 - z0 < 10) continue; autoEstacionado(DEC.vc, x, z, 0, elige(['#c0392b', '#ecf0f1', '#2c3e50', '#7f8c8d', '#2980b9', '#bdc3c7', '#111'])); colAgrega({ x, z, hx: .9, hz: 2.1, a: 0 }); }
 }
 function estadio(x, z, f = 1, o = {}) {   // f = -1: el frente (estacionamiento y placa) mira al norte; o.alBoulevard: sin estacionamiento, y el letrero y la placa en la cabecera +x (la que da al boulevard)
   if (o.alBoulevard) reserva(x - 122, z - 96, x + 152, z + 96);
@@ -1094,18 +1101,21 @@ function canaveral() {
   { const u = [FAR.ux, FAR.uz], v = [FAR.ix, FAR.iz], b = [u[0] + v[0], u[1] + v[1]], lb = Math.hypot(b[0], b[1]);
     const du = u[0] * v[0] + u[1] * v[1], pe = [u[0] - du * v[0], u[1] - du * v[1]], lp = Math.hypot(pe[0], pe[1]);   // de Izúcar hacia adentro de la esquina
     const tienda = (cx, cz, haciaX, haciaZ, fn) => conMarco(cx, cz, Math.atan2(haciaX, haciaZ), fn);
-    // Bodega Aurrerá Express (la esquina)
-    tienda(FAR.x + b[0] / lb * 33, FAR.z + b[1] / lb * 33, -b[0] / lb, -b[1] / lb, () => {
-      reserva(-15, -12, 15, 9);
-      g.caja(0, 0, -3, 26, 5.5, 16, 0, col3('#f4f4f2')); g.caja(0, 5.5, -3, 26.4, .4, 16.4, 0, col3('#cfcfcc'));
-      g.caja(0, 3.6, 5.1, 26.4, 1.9, .3, 0, col3('#1e7a3c')); g.caja(0, .1, 5.05, 8, 3, .15, 0, col3('#9cc3d5'));
-      letrero('Bodega Aurrerá Express', 15, 1.4, 0, 4.55, 5.3, 0, { fondo: '#1e7a3c', color: '#ffd200', borde: false }, false);
-      colAgrega({ x: 0, z: -3, hx: 13, hz: 8, a: 0 });
-      fachadaArte('foto-bodega-aurrera-izucar', 26, 0, 0, 5.6, 0);
-      HITOS.push({ n: 'Bodega Aurrerá Express Izúcar', x: 0, z: -3, h: 9, ico: 'A', col: '#1e7a3c' });
-    });
+    // Bodega Aurrerá Express (la esquina): de frente a Izúcar igual que la farmacia; a su lado un estacionamiento chico y luego una barda
+    // que lo separa del estacionamiento de la farmacia (Jorge)
+    const P = (sv, sp) => [FAR.x + v[0] * sv + pe[0] / lp * sp, FAR.z + v[1] * sv + pe[1] / lp * sp], hx = -pe[0] / lp, hz = -pe[1] / lp;
+    { const c = P(24, 38); tienda(c[0], c[1], hx, hz, () => {
+      reserva(-13, -9, 13, 9);
+      g.caja(0, 0, 0, 22, 5.5, 16, 0, col3('#f4f4f2')); g.caja(0, 5.5, 0, 22.4, .4, 16.4, 0, col3('#cfcfcc'));
+      g.caja(0, 3.6, 8.1, 22.4, 1.9, .3, 0, col3('#1e7a3c')); g.caja(0, .1, 8.05, 8, 3, .15, 0, col3('#9cc3d5'));
+      letrero('Bodega Aurrerá Express', 14, 1.4, 0, 4.55, 8.3, 0, { fondo: '#1e7a3c', color: '#ffd200', borde: false }, false);
+      colAgrega({ x: 0, z: 0, hx: 11, hz: 8, a: 0 });
+      fachadaArte('foto-bodega-aurrera-izucar', 22, 0, 0, 8.6, 0);
+      HITOS.push({ n: 'Bodega Aurrerá Express Izúcar', x: 0, z: 0, h: 9, ico: 'A', col: '#1e7a3c' }); }); }
+    { const c = P(41, 28); tienda(c[0], c[1], hx, hz, () => { reserva(-5.5, -10, 5.5, 10); estacionamiento(-5, -9, 5, 9); }); }
+    { const c = P(47.5, 30); tienda(c[0], c[1], hx, hz, () => { g.caja(0, 0, 0, .35, 2.4, 24, 0, col3('#d9d2c3')); colAgrega({ x: 0, z: 0, hx: .2, hz: 12, a: 0 }); }); }
     // Farmacia Guadalajara (enseguida, sobre Izúcar): alta, con estacionamiento al frente y puertas de vidrio transparente (Jorge)
-    tienda(FAR.x + v[0] * 62 + pe[0] / lp * 36, FAR.z + v[1] * 62 + pe[1] / lp * 36, -pe[0] / lp, -pe[1] / lp, () => {
+    { const c = P(62, 36); tienda(c[0], c[1], hx, hz, () => {
       const AZ = col3('#1c3f94'), RO = col3('#d71920'), BL = col3('#f7f7f5'), MAR = col3('#3b3f44'), H = 8.5;
       reserva(-13, -14, 13, 21);
       // caja hueca: muros de atrás y de los lados, techo y piso; adentro anaqueles que se ven por el vidrio
@@ -1125,7 +1135,7 @@ function canaveral() {
       colAgrega({ x: 0, z: -12.6, hx: 10, hz: .4, a: 0 }); for (const x of [-9.8, 9.8]) colAgrega({ x, z: -5, hx: .3, hz: 7.8, a: 0 }); colAgrega({ x: 0, z: 2.6, hx: 10, hz: .3, a: 0 });
       fachadaArte('foto-farmacia-guadalajara-izucar', 20, 0, 0, 3.4, 0);
       HITOS.push({ n: 'Farmacia Guadalajara', x: 0, z: -3, h: 11, ico: '+', col: '#1c3f94' });
-    }); }
+    }); } }
   // Andador de concreto al centro del camellón del Cañaveral (tramo nororiente, desde la taquería)
   { const C = caminoPorNombre('Boulevard Cañaveral'), [s0, s1] = C.andador, CON = col3('#cbc4b4'), VERDE = col3('#2f5d3a'), a = {}, b = {}, a2 = {}, b2 = {};
     for (let s = s0; s < s1; s += 6) { const e = Math.min(s1, s + 6);
