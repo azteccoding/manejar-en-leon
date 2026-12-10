@@ -248,7 +248,7 @@ function restaurantesCalzada() {
 }
 
 // ---------- Parque Explora (Centro de Ciencias): domo blanco IMAX, pabellones de colores y torre ----------
-function explora(x, z, ang = -Math.PI / 2) { // ang = hacia dónde mira la entrada (hacia el Boulevard Francisco Villa)
+function explora(x, z, ang = -Math.PI / 2) { // ang = hacia dónde mira la entrada (hacia el Boulevard Paseo de los Niños)
   const F = marco(x, z, ang), B = col3('#f1f0ea'), G = col3('#c9cdd0');
   F.reserva(-70, -120, 70, 60);
   HITOS.push({ n: 'Parque Explora', x, z, h: 44, ico: 'E', col: '#1f8fd0' });
@@ -257,7 +257,7 @@ function explora(x, z, ang = -Math.PI / 2) { // ang = hacia dónde mira la entra
   { const p = F.P(0, 44); placaHito('PARQUE EXPLORA · CENTRO DE CIENCIAS', p[0], p[1], ang, 12); }
   if (impostor('explora', 34, x, 0, z, ang, { perfilNec: true })) return;
   const cols = ['#f2b705', '#1f8fd0', '#d7263d', '#6a4c93', '#2a9d8f'];
-  { const q = [F.P(-58, 0), F.P(58, 0), F.P(58, 62), F.P(-58, 62)].map(v => [v[0], .05, v[1]]); DEC.vc2.quad(q[0], q[1], q[2], q[3], undefined, col3('#d9d4c8'));   // explanada hasta el Boulevard Francisco Villa
+  { const q = [F.P(-58, 0), F.P(58, 0), F.P(58, 62), F.P(-58, 62)].map(v => [v[0], .05, v[1]]); DEC.vc2.quad(q[0], q[1], q[2], q[3], undefined, col3('#d9d4c8'));   // explanada hasta el Boulevard Paseo de los Niños
     for (let k = -2; k <= 2; k++) for (const lz of [20, 48]) { if (k === 0) continue; const t = F.P(k * 20, lz); ARBOLES.push([t[0], t[1], 7, 3, k % 2 ? '#5b8a3a' : '#8e6bc7', 0]); } }
   F.caja(0, 0, -40, 92, 10, 44, B); F.caja(0, 10, -40, 93, .6, 45, G);
   [[-34, 14, 18], [-12, 18, 20], [12, 13, 18], [34, 16, 20]].forEach(([lx, h, w], k) => { F.caja(lx, 0, -20, w, h, 16, col3(cols[k])); F.caja(lx, h, -20, w + .6, .5, 16.6, G); F.caja(lx, 3, -11.9, w - 5, h - 7, .2, col3('#27465c')); });
@@ -289,14 +289,15 @@ function palacioExtras() {   // (dentro del marco local de la Plaza Principal)
 }
 function hitosExtras() {
   HITOS.push({ n: 'Zona Piel', x: 1425, z: 790, h: 34, ico: 'Z', col: '#6b3a1a' });
-  HITOS.push({ n: 'Estadio León', x: 1995, z: 1180, h: 62, ico: '●', col: '#1f7a3f' });
-  HITOS.push({ n: 'Feria de León', x: 2570, z: 1275, h: 76, ico: 'F', col: '#e63946' });
-  HITOS.push({ n: 'Poliforum León', x: 2900, z: 1135, h: 40, ico: 'P', col: '#1d3557' });
-  HITOS.push({ n: 'Altacia', x: 3690, z: 1150, h: 40, ico: 'A', col: '#1f3b57' });
-  HITOS.push({ n: 'Vía Alta', x: 4470, z: 850, h: 74, ico: 'V', col: '#2d2f33' });
-  HITOS.push({ n: 'Puerta del Milenio', x: 5190, z: 945, h: 58, ico: '▲', col: '#8a8f94' });
+  const U = TRAZO.lugares;
+  HITOS.push({ n: 'Estadio León', x: U.estadio.c[0], z: U.estadio.c[1], h: 62, ico: '●', col: '#1f7a3f' });
+  HITOS.push({ n: 'Feria de León', x: U.feriaJuegos.c[0] + 55, z: U.feriaJuegos.c[1] + 10, h: 76, ico: 'F', col: '#e63946' });
+  HITOS.push({ n: 'Poliforum León', x: U.poliforum.c[0], z: U.poliforum.c[1] + 40, h: 40, ico: 'P', col: '#1d3557' });
+  HITOS.push({ n: 'Altacia', x: oX(3690), z: oZ(1150), h: 40, ico: 'A', col: '#1f3b57' });
+  HITOS.push({ n: 'Vía Alta', x: oX(4470), z: oZ(850), h: 74, ico: 'V', col: '#2d2f33' });
+  HITOS.push({ n: 'Puerta del Milenio', x: oX(5190), z: oZ(945), h: 58, ico: '▲', col: '#8a8f94' });
   HITOS.push({ n: 'Ovni de agua', x: GLO.x, z: GLO.z, h: 46, ico: 'O', col: '#2f6b3a' });
-  LUCES_HITO.push([5190, 36, 945], [5190, 14, 962], [GLO.x, 34, GLO.z], [2900, 22, 1055], [2510, 16, 1068], [1425, 12, 790]);
+  LUCES_HITO.push([oX(5190), 36, oZ(945)], [oX(5190), 14, oZ(962)], [GLO.x, 34, GLO.z], [U.feria.c[0], 16, U.feria.c[1]], [1425, 12, 790]);
 }
 
 // ============================================================

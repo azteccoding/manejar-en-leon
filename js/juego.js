@@ -355,7 +355,7 @@ function fisica(dt) {
     }
   }
   // límites del mapa
-  JUG.x = clamp(JUG.x, -1450, 7750); JUG.z = clamp(JUG.z, -3050, 2150);
+  JUG.x = clamp(JUG.x, -1450, oX(7750)); JUG.z = clamp(JUG.z, -1350, oZ(1450));
   // velocidad, marchas y rpm (para el tablero y el sonido)
   const vF2 = JUG.vx * Math.sin(JUG.h) - JUG.vz * Math.cos(JUG.h);
   JUG.vF = vF2; JUG.kmh = Math.abs(vF2) * 3.6;

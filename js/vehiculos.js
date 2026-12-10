@@ -177,7 +177,8 @@ function creaTrafico() {
   for (const l of CARRILES.filter(l => l.bus)) for (let k = 0; k < (LIG ? 2 : 3); k++) nuevo('optibus', l, l.c.L * (k + .3) / (LIG ? 2 : 3), { vmax: 15 });
   // ---- HORA PICO (Jorge 10-dic): autos extra que solo salen a ciertas horas y se amontonan antes de algunos entronques ----
   const ej = TRAZO.ejes, finCalz = ej.calzada[ej.calzada.length - 1], malecon = TRAZO.lugares.puenteAmor.c;
-  const hot = LIG ? [finCalz, ej.vasco[0], [5380, 420]] : [finCalz, ej.vasco[0], [3900, 1020], [5380, 420], ej.calzada[0], malecon];   // Calzada×Vasco, Vasco×López Mateos, (Juan Alonso×LM), Milenio×Aeropuerto, (Arco), (Calzada×Malecón)
+  const villa = TRAZO.lugares.cruceVilla.c, jat = [oX(3900), oZ(1020)], mil = [oX(5380), oZ(420)];
+  const hot = LIG ? [finCalz, ej.vasco[0], mil] : [finCalz, ej.vasco[0], villa, jat, mil, ej.calzada[0], malecon];   // Calzada×Vasco, Vasco×López Mateos, (Francisco Villa×LM), (Juan Alonso×LM), Milenio×Aeropuerto, (Arco), (Calzada×Malecón)
   const cand = [];
   for (const l of CARRILES) { if (l.bus || l.c.tipo === 'rampa' || l.c.cerrado) continue;
     for (const [hx, hz] of hot) { let bi = -1, bd = 1e9; for (let i = 0; i < l.c.n; i++) { const d = Math.hypot(l.c.X[i] - hx, l.c.Z[i] - hz); if (d < bd) { bd = d; bi = i; } }

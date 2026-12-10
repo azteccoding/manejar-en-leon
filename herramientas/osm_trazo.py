@@ -1,21 +1,26 @@
 #!/usr/bin/env python3
 # ============================================================
-#  Genera js/trazo.js: el trazo REAL del Centro de León (calles, ejes de boulevares, río y lugares)
-#  a partir de extractos de OpenStreetMap (formato OSM XML, API 0.6).
+#  Genera js/trazo.js: el trazo REAL de León (calles, ejes de boulevares, río y lugares), del Centro hasta
+#  el Boulevard Paseo de Jerez, a partir de extractos de OpenStreetMap (formato OSM XML, API 0.6).
 #
 #  Uso:  python3 -I herramientas/osm_trazo.py centro.osm forum.osm > js/trazo.js
 #        python3 -I herramientas/osm_trazo.py centro.osm forum.osm --croquis plan.png   (dibuja el plan; necesita Pillow)
 #
 #  Proyección (equirectangular alrededor de LAT0, LON0), escala 1:1:
 #     x del juego = este + DX        z del juego = DZ - norte        (x = oriente, z = sur)
-#  DX y DZ se eligieron para que el cruce real de López Mateos con Vasco de Quiroga caiga en (1797, ~1000),
-#  donde el juego ya tenía ese cruce; del Estadio hacia el oriente el mapa del juego no se toca.
+#  DX y DZ se eligieron para que el cruce real de López Mateos con Vasco de Quiroga caiga en (1797, ~1000).
+#  López Mateos sigue con su geometría real (baja al sureste) hasta donde alcanzan los datos del extracto del Estadio;
+#  de ahí en adelante empieza el "mapa de Jorge" (Altacia, Vía Alta, Puerta del Milenio, Aeropuerto, Milenio, Cañaveral, ovni,
+#  Héroes de León), que no está en los extractos: se conserva tal cual y sólo se desplaza (ORI_DX, ORI_DZ) para colgarlo
+#  del final del boulevard real con una curva suave (ver 'oriente' en la salida).
 # ============================================================
 import sys, math, json, xml.etree.ElementTree as ET
 
 LAT0, LON0 = 21.1190, -101.6750
 KX, KY = 111320 * math.cos(math.radians(LAT0)), 110574
 DX, DZ = 134, 813
+ORI_DX, ORI_DZ = 1400, 1750   # desplazamiento del mapa de Jorge (múltiplos de 700 m = tamaño de las losas del juego)
+ORI_LM = (3200, 1011)         # punto del López Mateos del mapa de Jorge (antes de desplazarlo) donde se une el trazo real
 VIA_RIO = 23          # distancia del eje del río al eje de cada malecón (igual que RIO.VIA en js/rio.js)
 
 def carga(paths):
@@ -83,7 +88,7 @@ class Mapa:
                 out.append([n for n in nds if n in self.nodos])
         return out
     # eje de un boulevard de dos cuerpos: sobre una guía a mano, se promedian los cruces de la perpendicular con cada cuerpo
-    def eje(self, nombres, guia, tipos=None, medio=48, paso=20, puntas=(True, True)):
+    def eje(self, nombres, guia, tipos=None, medio=48, paso=20, puntas=(True, True), marca=False):
         segs = []
         for nds in self.con_nombre(nombres, tipos):
             pts = [self.P(n) for n in nds]; segs += list(zip(pts, pts[1:]))
@@ -111,6 +116,8 @@ class Mapa:
             f = (i - ant) / (sig - ant); res.append((out[ant][0] + (out[sig][0] - out[ant][0]) * f, out[ant][1] + (out[sig][1] - out[ant][1]) * f))
         if puntas[0]: res[0] = g[0]
         if puntas[1]: res[-1] = g[-1]
+        if marca:      # se corta en el último punto donde se hallaron los dos cuerpos (fin de los datos)
+            while len(res) > 2 and out[len(res) - 1][2] != 2: res.pop()
         return res
     # calle de un solo cuerpo: une sus tramos y devuelve la cadena más larga de nodos (ids)
     def cadena(self, nombres, dentro, tipos=None):
@@ -142,6 +149,24 @@ G_CALZ = [(285, 2), (316, -15), (500, -79), (727, -155), (800, -160), (1100, -16
 G_VASCO = [(1663, -187), (1635, -240), (1620, -330), (1600, -425), (1585, -560), (1578, -640)]
 G_HILARIO = [(1268, -50), (1285, 30), (1308, 135), (1338, 268), (1357, 345), (1372, 430)]
 G_ALEMAN = [(-1190, 870), (-1180, 700), (-1150, 520), (-1120, 300), (-1105, 170)]
+
+def GJ(*pts): return [(x - DX, DZ - z) for x, z in pts]   # guía escrita en coordenadas del juego (x, z) → (este, norte)
+# López Mateos al oriente de Vasco de Quiroga: baja al sureste por el Estadio, la Feria, Francisco Villa, Barrio de Guadalupe, San Pedro y Paseo de Jerez
+G_LM_ESTE = GJ((2030, 1105), (2394, 1278), (2645, 1425), (3037, 1722), (3470, 2073), (3815, 2350), (4204, 2672))
+G_VILLA = GJ((2590, 880), (2520, 1010), (2410, 1270), (2330, 1445), (2260, 1590), (2160, 1760), (2075, 1905), (2020, 2000))       # de norte a sur; cruza López Mateos
+G_NINOS = GJ((1712, 1453), (1760, 1458), (1850, 1500), (1895, 1530), (1910, 1557), (1905, 1582), (1860, 1680), (1825, 1760), (1823, 1785), (1840, 1800), (1900, 1830), (2000, 1875), (2075, 1905))
+G_GUADALUPE = GJ((3040, 1716), (3120, 1560), (3200, 1400), (3235, 1330))      # sale de López Mateos al norte
+G_PRADERA = GJ((3036, 1722), (3020, 1800), (2990, 1950), (2975, 2040))        # sale de López Mateos al sur
+G_SANPEDRO = GJ((3478, 2066), (3400, 2200), (3330, 2300), (3300, 2330))       # sale de López Mateos al sur
+G_JEREZ = GJ((4130, 1960), (4000, 2110), (3900, 2230), (3812, 2338), (3790, 2380), (3762, 2468))   # de norte a sur; cruza López Mateos
+EJES_ESTE = [   # (clave, nombre en el juego, [nombres en OSM], guía, perfil del juego, medio ancho de búsqueda)
+    ('villa', 'Boulevard Francisco Villa', ['Boulevard General Francisco Villa'], G_VILLA, 'blvd', 30),
+    ('ninos', 'Boulevard Paseo de los Niños', ['Bulevar Paseo de los Niños'], G_NINOS, 'avenida', 22),
+    ('guadalupe', 'Avenida Barrio de Guadalupe', ['Avenida Barrio de Guadalupe'], G_GUADALUPE, 'avenida', 24),
+    ('pradera', 'Avenida Pradera', ['Avenida Pradera'], G_PRADERA, 'avenida', 24),
+    ('sanPedro', 'Boulevard San Pedro', ['Boulevard San Pedro', 'Avenida San Pedro'], G_SANPEDRO, 'avenida', 24),
+    ('jerez', 'Boulevard Paseo de Jerez', ['Boulevard Paseo de Jerez Norte', 'Boulevard Paseo de Jerez'], G_JEREZ, 'blvd', 30),
+]
 
 CALLES = [   # (nombre en el juego, [nombres en OSM], perfil)
     ('Calle Francisco I. Madero', ['Calle Francisco I. Madero', 'Francisco I Madero'], 'calle'),
@@ -181,19 +206,27 @@ LUGARES = {   # clave: (nombre en OSM, 'via' o 'nodo')
     'mahg': ('Museo de Artes e Historia', 'via'), 'biblioteca': ('Biblioteca Central Estatal Wigberto Jiménez Moreno', 'via'), 'teatroBicentenario': ('Teatro del Bicentenario', 'via'),
     'calzadaArtes': ('Calzada de las Artes', 'via'), 'estanque': ('estanque de la biblioteca', 'via'),
     'estadio': ('Estadio León', 'via'), 'hotelStadium': ('Hotel Plaza Stadium', 'via'), 'explora': ('Centro de Ciencias Explora', 'via'), 'poliforum': ('Polifórum León', 'via'),
-    'feria': ('Entrada Principal Feria de León', 'via'),
+    'feria': ('Entrada Principal Feria de León', 'via'), 'domoFeria': ('Domo de la Feria', 'via'), 'feriaJuegos': ('Area de Juegos Feria de León', 'via'), 'palenque': ('Palenque De La Feria', 'via'),
+    'feriaBares': ('Edificio de Bares y Restaurantes Feria de León', 'via'), 'foroMazda': ('Foro Mazda', 'via'), 'marriott': ('Marriott Courtyard Poliforum', 'via'), 'chedraui': ('Chedraui', 'via'),
+    'cityExpress': ('City Express', 'via'), 'realMinas': ('Real de Minas Poliforum', 'nodo'),
 }
 
 def genera(paths):
     M = Mapa(paths)
     ejes = {
-        'lm': M.eje(['Boulevard Adolfo López Mateos', 'Boulevard Adolfo López Mateos Poniente'], G_LM, puntas=(True, False)),
+        'lm': M.eje(['Boulevard Adolfo López Mateos', 'Boulevard Adolfo López Mateos Poniente'], G_LM + G_LM_ESTE, puntas=(True, False), marca=True),
         'rio': M.eje(['Avenida Malecón del Río de los Gómez'], G_RIO, tipos=('primary',), medio=44, paso=15),
         'calzada': M.eje(['Calzada de los Niños Héroes', 'Prolongación Calzada de los Niños Héroes'], G_CALZ, medio=30),
         'vasco': M.eje(['Boulevard Vasco de Quiroga'], G_VASCO, medio=30),
         'hilario': M.eje(['Boulevard Hilario Medina'], G_HILARIO, medio=30),
     }
+    for clave, nom, osm, guia, perfil, medio in EJES_ESTE: ejes[clave] = M.eje(osm, guia, medio=medio, paso=15, puntas=(False, False))
     ejes['vasco'][0] = proy_poli(G_VASCO[0], ejes['lm'])[0]; ejes['hilario'][0] = proy_poli(G_HILARIO[0], ejes['lm'])[0]
+    ejes['ninos'][0] = ejes['vasco'][-1]                                            # Vasco de Quiroga se vuelve Paseo de los Niños
+    ejes['ninos'][-1] = proy_poli(ejes['ninos'][-1], ejes['villa'])[0]              # y Paseo de los Niños termina en Francisco Villa
+    for k in ('guadalupe', 'pradera', 'sanPedro'): ejes[k][0] = proy_poli(ejes[k][0], ejes['lm'])[0]   # entronques en T sobre el eje de López Mateos
+    for k in ('guadalupe', 'pradera', 'sanPedro'): ejes[k] = [ejes[k][0]] + [q for q in ejes[k][1:] if dist(q, ejes[k][0]) > (90 if k == 'pradera' else 30)]
+    ejes['ninos'] = [q for q in ejes['ninos'][:-1] if dist(q, ejes['ninos'][-1]) > 30] + [ejes['ninos'][-1]]
     # la Calzada termina sobre Vasco de Quiroga, unos metros al sur de López Mateos (como en el mapa)
     fin = remuestrea(ejes['vasco'], 32)[1]
     ejes['calzada'] = [q for q in ejes['calzada'] if dist(q, fin) > 70] + [fin]
@@ -258,29 +291,56 @@ def genera(paths):
                     q = p[:-1] if p[0] == p[-1] and len(p) > 2 else p
                     lugares[clave] = {'c': (sum(a for a, b in q) / len(q), sum(b for a, b in q) / len(q)), 'caja': (min(a for a, b in p), min(b for a, b in p), max(a for a, b in p), max(b for a, b in p)), 'contorno': p}; break
     if puente: lugares['puenteAmor'] = {'c': puente}
+    def cruce(p1, p2):   # punto donde se cortan dos ejes
+        for a, b in zip(p1, p1[1:]):
+            for c, d in zip(p2, p2[1:]):
+                den = (b[0] - a[0]) * (d[1] - c[1]) - (b[1] - a[1]) * (d[0] - c[0])
+                if abs(den) < 1e-9: continue
+                t = ((c[0] - a[0]) * (d[1] - c[1]) - (c[1] - a[1]) * (d[0] - c[0])) / den; u = ((c[0] - a[0]) * (b[1] - a[1]) - (c[1] - a[1]) * (b[0] - a[0])) / den
+                if 0 <= t <= 1 and 0 <= u <= 1: return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+    for clave, k in (('cruceVilla', 'villa'), ('cruceJerez', 'jerez')):
+        q = cruce(ejes['lm'], ejes[k])
+        if q: lugares[clave] = {'c': q}
+    for clave, k in (('cruceGuadalupe', 'guadalupe'), ('cruceSanPedro', 'sanPedro')): lugares[clave] = {'c': ejes[k][0]}
     # semáforos reales: nodos highway=traffic_signals sobre las calles elegidas o sobre los boulevares
-    nombres = {n for _, osm, _ in CALLES for n in osm} | {'Boulevard Adolfo López Mateos', 'Boulevard Adolfo López Mateos Poniente', 'Calzada de los Niños Héroes', 'Prolongación Calzada de los Niños Héroes', 'Boulevard Vasco de Quiroga', 'Boulevard Hilario Medina', 'Avenida Malecón del Río de los Gómez'}
+    nombres = {n for _, osm, _ in CALLES for n in osm} | {'Boulevard Adolfo López Mateos', 'Boulevard Adolfo López Mateos Poniente', 'Calzada de los Niños Héroes', 'Prolongación Calzada de los Niños Héroes', 'Boulevard Vasco de Quiroga', 'Boulevard Hilario Medina', 'Avenida Malecón del Río de los Gómez'} | {n for e in EJES_ESTE for n in e[2]}
     sem = []
     for nds, t in M.vias.values():
         if t.get('name') in nombres and 'highway' in t:
             for n in nds:
                 if n in M.nodos and M.nodos[n][2].get('highway') == 'traffic_signals':
                     q = M.P(n)
-                    if q[0] < 1720 and q[1] > -700 and all(dist(q, o) > 30 for o in sem): sem.append(q)
-    return M, ejes, calles, lugares, sem
+                    if (q[1] > -700 or q[0] > 1720) and all(dist(q, o) > 30 for o in sem): sem.append(q)
+    # ---- unión del López Mateos real con el del mapa de Jorge (desplazado): arco tangente a la última recta real y a la recta oriente-poniente del juego
+    fin = lm[-1]; k = len(lm) - 1
+    while k > 0 and dist(lm[k], fin) < 150: k -= 1
+    l = dist(lm[k], fin); ux, uy = (fin[0] - lm[k][0]) / l, (fin[1] - lm[k][1]) / l                 # rumbo final del boulevard real (este, norte)
+    Q = (ORI_LM[0] + ORI_DX - DX, DZ - (ORI_LM[1] + ORI_DZ))                                          # punto de unión del mapa de Jorge, en (este, norte)
+    t = (Q[1] - fin[1]) / uy; I = (fin[0] + ux * t, Q[1])                                             # donde la recta real corta el paralelo de Q
+    ang = math.acos(max(-1, min(1, ux))); T = min(dist(fin, I), Q[0] - I[0] - 20); R = T / math.tan(ang / 2)
+    assert t > 0 and T > 40, 'la unión no cabe: revisar ORI_DX / ORI_DZ'
+    A = (I[0] - ux * T, I[1] - uy * T); cx, cy = A[0] - uy * R * (1 if uy < 0 else -1), A[1] + ux * R * (1 if uy < 0 else -1)   # centro del arco (del lado hacia donde dobla)
+    union = []
+    a0 = math.atan2(A[1] - cy, A[0] - cx); sent = 1 if uy < 0 else -1
+    for j in range(1, 5): a = a0 + sent * ang * j / 4; union.append((cx + R * math.cos(a), cy + R * math.sin(a)))
+    union.append(Q)
+    if dist(A, fin) > 15: union.insert(0, A)
+    oriente = {'fin': fin, 'union': union, 'radio': R}
+    return M, ejes, calles, lugares, sem, oriente
 
 def J(p): return [round(p[0] + DX, 1), round(DZ - p[1], 1)]   # (este, norte) → (x, z) del juego
 
-def escribe(ejes, calles, lugares, sem):
+def escribe(ejes, calles, lugares, sem, oriente):
     simp = lambda p, tol: [p[k] for k in simplifica(p, tol)]
     o = ["'use strict';", '// ============================================================',
-         '//  TRAZO REAL del Centro de León, de la Calzada, del Malecón del Río de los Gómez y de López Mateos hasta Vasco de Quiroga.',
+         '//  TRAZO REAL de León: el Centro, la Calzada, el Malecón del Río de los Gómez y López Mateos hasta pasar el Boulevard Paseo de Jerez',
+         '//  (Estadio, Feria, Poliforum, Francisco Villa, Paseo de los Niños / Explora, Barrio de Guadalupe, San Pedro).',
          '//  ARCHIVO GENERADO por herramientas/osm_trazo.py a partir de OpenStreetMap: no editar a mano (cambiar el script y regenerar).',
          '//  Coordenadas del juego en metros: x = oriente, z = sur. Proyección: x = este + ' + str(DX) + ', z = ' + str(DZ) + ' - norte,',
          '//  con (este, norte) medidos desde lat ' + str(LAT0) + ', lon ' + str(LON0) + ' (escala 1:1).',
          '// ============================================================', 'const TRAZO = {',
          '  proy: ' + json.dumps({'lat0': LAT0, 'lon0': LON0, 'kx': round(KX, 1), 'ky': KY, 'dx': DX, 'dz': DZ}) + ',', '  ejes: {']
-    tol = {'lm': 2.0, 'rio': 1.2, 'calzada': 1.2, 'vasco': 1.5, 'hilario': 1.5}
+    tol = {'lm': 2.0, 'rio': 1.2, 'calzada': 1.2, 'vasco': 1.5, 'hilario': 1.5, 'villa': 2.0, 'ninos': 1.5, 'guadalupe': 3.0, 'pradera': 9.0, 'sanPedro': 5.0, 'jerez': 4.0}
     for k, p in ejes.items(): o.append('    ' + k + ': ' + json.dumps([J(q) for q in simp(p, tol[k])]) + ',')
     o.append('  },'); o.append('  calles: {')
     for nom, p in calles.items(): o.append('    ' + json.dumps(nom, ensure_ascii=False) + ': ' + json.dumps([J(q) for q in p]) + ',')
@@ -290,12 +350,18 @@ def escribe(ejes, calles, lugares, sem):
         if 'caja' in l: a, b = J((l['caja'][0], l['caja'][3])), J((l['caja'][2], l['caja'][1])); d['caja'] = a + b   # [x0, z0, x1, z1]
         if k in ('expiatorio', 'plazaExpiatorio', 'plaza', 'mahg', 'teatroBicentenario', 'biblioteca', 'estanque', 'calzadaArtes'): d['contorno'] = [J(q) for q in simp(l['contorno'], 1.5)]
         o.append('    ' + k + ': ' + json.dumps(d) + ',')
-    o.append('  },'); o.append('  semaforos: ' + json.dumps([[round(v) for v in J(q)] for q in sem]) + ','); o.append('};')
+    o.append('  },')
+    o.append('  // calles del oriente (entre Vasco de Quiroga y Paseo de Jerez): clave del eje → [nombre, perfil del juego]')
+    o.append('  ejesEste: ' + json.dumps({e[0]: [e[1], e[4]] for e in EJES_ESTE}, ensure_ascii=False) + ',')
+    o.append('  // unión con el mapa de Jorge (Altacia, Vía Alta, Milenio, Cañaveral, ovni, Héroes de León): todo ese mapa se desplaza (dx, dz);')
+    o.append('  // fin = último punto real de López Mateos, union = curva (radio ' + str(round(oriente['radio'])) + ' m) hasta el López Mateos del mapa de Jorge')
+    o.append('  oriente: ' + json.dumps({'dx': ORI_DX, 'dz': ORI_DZ, 'fin': J(oriente['fin']), 'union': [J(q) for q in oriente['union']]}) + ',')
+    o.append('  semaforos: ' + json.dumps([[round(v) for v in J(q)] for q in sem]) + ','); o.append('};')
     return '\n'.join(o) + '\n'
 
-def croquis(M, ejes, calles, lugares, salida):
+def croquis(M, ejes, calles, lugares, oriente, salida):
     from PIL import Image, ImageDraw, ImageFont
-    X0, Z0, X1, Z1, E = -1350, -450, 3300, 1950, .62
+    X0, Z0, X1, Z1, E = -1350, -450, 4900, 2950, .5
     W, H = int((X1 - X0) * E), int((Z1 - Z0) * E)
     im = Image.new('RGB', (W, H), '#f4f1ea'); d = ImageDraw.Draw(im)
     try: f = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf', 15); fb = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 17); ft = ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf', 26)
@@ -309,8 +375,9 @@ def croquis(M, ejes, calles, lugares, salida):
     for k, l in lugares.items():      # huellas reales de los lugares
         if 'contorno' in l and len(l['contorno']) > 2: d.polygon([SJ(q) for q in l['contorno']], outline='#3d8b4f', fill='#cfe6c8')
     def linea(p, col, w): d.line([SJ(q) for q in p], fill=col, width=w, joint='curve')
-    # del Estadio al oriente: el boulevard del juego (no cambia)
-    d.line([S(1797, 996), S(2500, 1000), S(3300, 1012)], fill='#d99a1c', width=9)
+    # unión con el mapa de Jorge (desplazado): curva y arranque del López Mateos del juego
+    linea([oriente['fin']] + oriente['union'], '#e07a1c', 9)
+    for e in EJES_ESTE: linea(ejes[e[0]], '#8a6d1c', 7 if e[4] == 'blvd' else 5)
     rio = ejes['rio']; linea(rio, '#3f8fc4', 12)
     for nom, p in calles.items(): linea(p, '#444444', 4)
     linea(ejes['calzada'], '#b5522d', 8); linea(ejes['vasco'], '#8a6d1c', 7); linea(ejes['hilario'], '#8a6d1c', 7); linea(ejes['lm'], '#d99a1c', 9)
@@ -320,22 +387,19 @@ def croquis(M, ejes, calles, lugares, salida):
         x, y = SJ(p); d.ellipse([x - 6, y - 6, x + 6, y + 6], fill=col, outline='#fff'); d.text((x + dx, y + dy), txt, fill=col, font=fb)
     nombres = {'plaza': 'Plaza Principal', 'fundadores': 'Plaza Fundadores', 'palacio': 'Palacio Municipal', 'catedral': 'Catedral', 'teatroDoblado': 'Teatro Doblado', 'mercadoAldama': 'Mercado Aldama',
                'expiatorio': 'Templo Expiatorio', 'arco': 'ARCO DE LA CALZADA', 'panteonTaurino': 'Panteón Taurino (OSM)', 'gaucho': 'El Gaucho', 'estancia': 'La Estancia', 'plazaZapato': 'Plaza del Zapato (Zona Piel)',
-               'mahg': 'MAHG', 'biblioteca': 'Biblioteca', 'teatroBicentenario': 'Teatro del Bicentenario', 'estadio': 'Estadio León (real)', 'hotelStadium': 'Hotel Plaza Stadium', 'explora': 'Explora (real)', 'poliforum': 'Poliforum (real)', 'feria': 'Feria (real)'}
+               'mahg': 'MAHG', 'biblioteca': 'Biblioteca', 'teatroBicentenario': 'Teatro del Bicentenario', 'estadio': 'Estadio León', 'hotelStadium': 'Hotel Plaza Stadium', 'explora': 'Explora', 'poliforum': 'Poliforum', 'feria': 'Feria (entrada)', 'feriaJuegos': 'Feria (juegos)', 'palenque': 'Palenque', 'chedraui': 'Chedraui'}
     for k, t in nombres.items():
         if k in lugares: marca(lugares[k]['c'], t)
     if 'puenteAmor' in lugares: marca(lugares['puenteAmor']['c'], 'Puente del Amor', '#d62839', 8, 6)
-    # lo que el juego conserva al oriente de Vasco de Quiroga (posiciones del juego, estiradas respecto del mapa real)
-    for (x, z, t) in [(1950, 1172, 'Estadio (juego)'), (2400, 1215, 'Feria (juego, plan)'), (2880, 1135, 'Poliforum (juego, plan)')]:
-        a, b = S(x, z); d.rectangle([a - 60, b - 40, a + 60, b + 40], outline='#1f5a33', width=3); d.text((a - 56, b - 8), t, fill='#1f5a33', font=fb)
     d.text((16, 12), 'Plan Centro de León: fondo gris = calles reales (OSM), color = trazo del juego. Norte arriba, oriente a la derecha.', fill='#111', font=ft)
     d.text((16, 46), 'Café = Calzada · amarillo = López Mateos · azul = Río de los Gómez (malecones a ±23 m) · verde = huellas reales · rojo = lugares', fill='#333', font=fb)
-    for x in range(-1000, 3300, 500): a, b = S(x, Z1); d.line([a, b - 14, a, b], fill='#666'); d.text((a + 3, b - 20), 'x=' + str(x), fill='#666', font=f)
-    for z in range(0, 1950, 500): a, b = S(X0, z); d.line([a, b, a + 14, b], fill='#666'); d.text((a + 16, b - 8), 'z=' + str(z), fill='#666', font=f)
+    for x in range(-1000, 4900, 500): a, b = S(x, Z1); d.line([a, b - 14, a, b], fill='#666'); d.text((a + 3, b - 20), 'x=' + str(x), fill='#666', font=f)
+    for z in range(0, 2950, 500): a, b = S(X0, z); d.line([a, b, a + 14, b], fill='#666'); d.text((a + 16, b - 8), 'z=' + str(z), fill='#666', font=f)
     im.save(salida)
 
 if __name__ == '__main__':
     args = sys.argv[1:]; sal = None
     if '--croquis' in args: i = args.index('--croquis'); sal = args[i + 1]; del args[i:i + 2]
-    M, ejes, calles, lugares, sem = genera(args)
-    if sal: croquis(M, ejes, calles, lugares, sal)
-    else: sys.stdout.write(escribe(ejes, calles, lugares, sem))
+    M, ejes, calles, lugares, sem, oriente = genera(args)
+    if sal: croquis(M, ejes, calles, lugares, oriente, sal)
+    else: sys.stdout.write(escribe(ejes, calles, lugares, sem, oriente))

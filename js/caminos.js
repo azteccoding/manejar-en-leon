@@ -198,7 +198,7 @@ function construyeCaminos() {
 //  Cruces, semáforos y carriles
 // ============================================================
 const CRUCES = [], CARRILES = [];
-const LUCES_EN = [[3900, 1015], [5260, 1000], [6760, 990], [5380, 420], [6760, 395], [6000, -1035], [6760, -1000], [4400, -660]];   // (los del Centro, la Calzada y el Malecón se agregan en defineMapa desde el trazo real)
+const LUCES_EN = [];   // puntos con semáforo: se llenan en defineMapa (nodos reales de OpenStreetMap + entronques del mapa de Jorge)
 function detectaCruces() {
   for (const c of CAMINOS) {
     for (let i = 0; i < c.n; i++) {
