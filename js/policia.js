@@ -340,7 +340,8 @@ function talleres(dt) {
   // Feria: pintura (4 veces por juego)
   const fe = HITOS.find(h => h.n === 'Feria de León'), dentro = fe && Math.hypot(JUG.x - fe.x, JUG.z - fe.z) < 150;
   if (!dentro) { if (POLI.menuPint) _menuPintura(false); POLI.enFeria = false; return; }
-  if (!POLI.enFeria && JUG.kmh < 20) { POLI.enFeria = true; if (POLI.pinturas < 4) _menuPintura(true); else aviso('🎨 Ya pintaste tu auto 4 veces en este juego'); }
+  if (POLI.enFeria && !POLI.menuPint && POLI.pintPos && Math.hypot(JUG.x - POLI.pintPos[0], JUG.z - POLI.pintPos[1]) > 60) POLI.enFeria = false;   // alejarte 60 m y volver: sale otra vez el menú (Jorge 10-dic)
+  if (!POLI.enFeria && JUG.kmh < 20) { POLI.enFeria = true; POLI.pintPos = [JUG.x, JUG.z]; if (POLI.pinturas < 4) _menuPintura(true); else aviso('🎨 Ya pintaste tu auto 4 veces en este juego'); }
   if (!POLI.menuPint) return;
   const p = leePad(), b = i => !!(p && p.buttons[i] && p.buttons[i].pressed);
   const tec = k => TECLAS.has(k);
