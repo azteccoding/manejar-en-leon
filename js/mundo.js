@@ -972,6 +972,22 @@ function lopezMateos() {
     const p = PM.en(s, lado * 4.85, {}), a = Math.atan2(p.tx, p.tz) + Math.PI / 2;
     letrero('PASO ELEVADO ALTACIA', 12, 1.2, p.x, p.y + .2, p.z, lado > 0 ? a : a + Math.PI, { fondo: '#d9d4ca', color: '#1d4e89', borde: false }, false);
   }
+  // luces de colores de noche (Jorge): focos a distancias regulares en los dos costados del puente; todos del MISMO color, que cambia cada 3 s
+  { const geo = new Geo(), HI = col3('#2b2b2b');
+    for (let s = 6; s < PM.L - 6; s += 11) for (const lado of [-1, 1]) {
+      const p = PM.en(s, lado * 5.05, {}); if (p.y < 2.2) continue;
+      const nx = -p.tz * lado, nz = p.tx * lado, ux = p.tx, uz = p.tz, y = p.y;   // n = hacia afuera del puente
+      const q = (a, b) => [p.x + nx * .05 + ux * a, y + b, p.z + nz * .05 + uz * a];
+      geo.quad(lado > 0 ? q(-2.6, -2.4) : q(2.6, -2.4), lado > 0 ? q(2.6, -2.4) : q(-2.6, -2.4), lado > 0 ? q(2.6, 1.6) : q(-2.6, 1.6), lado > 0 ? q(-2.6, 1.6) : q(2.6, 1.6), [0, 0, 1, 0, 1, 1, 0, 1]);   // resplandor en la cara del puente
+      DEC.vc.caja(p.x + nx * .25, y - .35, p.z + nz * .25, .35, .25, .4, Math.atan2(ux, uz), HI);                                // foco
+    }
+    const tx = new THREE.CanvasTexture(lienzo(64, 64, (x) => { const gr = x.createRadialGradient(32, 40, 2, 32, 40, 30); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(.35, 'rgba(255,255,255,.55)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); }));
+    const mat = new THREE.MeshBasicMaterial({ map: tx, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+    const m = geo.malla(mat, 'luces-puente-altacia'); m.visible = false; scene.add(m);
+    const COLS = ['#ff2a2a', '#ff8c00', '#ffd400', '#22d36b', '#1fa2ff', '#7a3cff', '#ff3fbf', '#ffffff'].map(c => new THREE.Color(c));
+    let t = 0, k = 0; mat.color.copy(COLS[0]);
+    ANIMA.push((dt) => { m.visible = CICLO.dia < .45; t += dt; if (t >= 3) { t -= 3; k = (k + 1) % COLS.length; mat.color.copy(COLS[k]); } });
+  }
 }
 // auto estacionado con forma de auto (carrocería, cabina con vidrios oscuros, llantas), no una caja de color
 // Enfrente del Teatro Doblado, cruzando Pedro Moreno: placita empedrada (sin pasto) con la estatua de Don Quijote en la esquina (Jorge)
