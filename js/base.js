@@ -86,7 +86,8 @@ function texRecorte(key) {
   im.onload = () => {
     const s = Math.min(1, 1024 / Math.max(im.width, im.height)), W = Math.round(im.width * s), H = Math.round(im.height * s);
     const c = lienzo(W, H, x => x.drawImage(im, 0, 0, W, H)), x = c.getContext('2d'), d = x.getImageData(0, 0, W, H), p = d.data;
-    let alfa = false; for (let i = 3; i < p.length; i += 4 * 61) if (p[i] < 250) { alfa = true; break; }
+    let alfa = key.startsWith('foto-');   // fotos reales (Jorge): no se les quita el fondo blanco, se pegan tal cual
+    if (!alfa) for (let i = 3; i < p.length; i += 4 * 61) if (p[i] < 250) { alfa = true; break; }
     if (!alfa) { // relleno desde las orillas sobre el blanco del fondo
       const vis = new Uint8Array(W * H), pila = [];
       const blanco = k => p[k * 4] > 232 && p[k * 4 + 1] > 232 && p[k * 4 + 2] > 232;

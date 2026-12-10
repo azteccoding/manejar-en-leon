@@ -122,6 +122,7 @@ function defineMapa() {
   //      sale la Calle Héroes de Izúcar y a la izquierda la Calle Héroes Bélicos (junto a la Taquería Arandas Jalisco);
   //      ahí mismo el camellón está abierto para dar la vuelta en U ----
   { const sJ = zEnCamino(CAN, oX(6000)).s, J = CAN.en(sJ, 0, {});
+    CAN.andador = [sJ - 10, Math.min(CAN.L - 30, sJ + 650)];   // Jorge (10-dic): desde la taquería hacia el nororiente el camellón también lleva andador
     // Héroes de Izúcar (mapa de Jorge, 10-dic): avenida con camellón que baja del entronque hasta Vicente Valtierra; a medio camino la cruza el
     // Camino a Pirules (sale del Cañaveral) y en esa esquina está la Farmacia Guadalajara. Valtierra CRUZA el Cañaveral y sigue hasta Izúcar.
     const ang = a => { const c0 = Math.cos(a), s0 = Math.sin(a); return [J.tx * c0 - J.tz * s0, J.tx * s0 + J.tz * c0]; };   // rumbo girado respecto al Cañaveral
@@ -401,6 +402,7 @@ function sembrar() {
       for (let s = 8; s < c.L - 8; s += paso * ralo * (LIG ? 1.5 : 1) * (c.tipo === 'calzada' && s > RIO.sCalz + 190 ? 2 : 1)) {   // pasando el Puente del Amor el camellón lleva menos árboles
         const lats = c.tipo === 'calzada' ? [-6.5, 6.5] : c.tipo === 'canaveralSur' ? [] : [0];   // Cañaveral sur: el centro es el andador (lleva sus propios postes verdes)
         for (const lat of lats) {
+          if (c.andador && s > c.andador[0] - 6 && s < c.andador[1] + 6) continue;   // tramo con andador: sin árboles al centro
           c.en(s, lat, tmp); if (sobreAsf(tmp.x, tmp.z, 0, c)) continue;
           if (vedado(tmp.x, tmp.z)) continue;   // ni sobre el canal del río ni dentro de un monumento
           if (caminosCerca(tmp.x, tmp.z).some(r => r.c.elevada && r.y > 2 && r.d < r.c.medioTot + 6)) continue;
@@ -845,6 +847,7 @@ function lopezMateos() {
       // tótem junto al boulevard
       g.caja(150, 0, 186, 5, 16, 2, 0, BL); letrero('ALTACIA', 4.6, 2.2, 150, 12, 187.1, 0, { fondo: '#ffffff', color: '#9a5a36', borde: false, fuente: 'Georgia, serif' }, false);
       colAgrega({ x: 150, z: 186, hx: 2.6, hz: 1.2, a: 0 });
+      fachadaArte('altacia-frente', 330, 0, 0, 8, 0);   // arte de ChatGPT (si existe): fachada completa vista de frente
       LUCES_HITO.push([-150, 16, 22], [0, 20, 20], [150, 14, 188]);
       HITOS.push({ n: 'Altacia', x: 0, z: -40, h: 40, ico: 'A', col: '#9a5a36' });
     }); }
@@ -1020,18 +1023,21 @@ function canaveral() {
   for (const [x, z, w, d, h] of [[5520, 330, 110, 26, 14], [5680, 340, 150, 24, 17], [5830, 320, 80, 40, 11], [5560, 230, 90, 40, 11], [5730, 230, 120, 36, 14]]) edificio(x, z, w, d, h, 0, 'comercial');
   g.caja(5600, 0, 372, 26, 3.2, 3, 0, AZ); letrero('UNIVERSIDAD DE GUANAJUATO\nCAMPUS LEÓN', 24, 3, 5600, 1.7, 373.6, 0, { fondo: '#0b3a6e', color: '#f3d58a', borde: false }, false);
   letrero('UNIVERSIDAD DE GUANAJUATO', 34, 3.2, 5680, 19, 352.3, 0, { fondo: '#ffffff', color: '#0b3a6e', borde: false }, false);
+  fachadaArte('foto-ug-campus-leon', 150, 5680, 0, 353, 0);   // foto real (si existe)
   letrero('UG · CAMPUS LEÓN', 16, 2.4, 5452, 7, 300, -Math.PI / 2, { fondo: '#0b3a6e', color: '#f3d58a', borde: false }, false);   // de cara al Cañaveral
   // Hospital Regional de Alta Especialidad del Bajío
   reserva(4990, 165, 5300, 388);
   edificio(5140, 300, 190, 46, 30, 0, 'comercial'); edificio(5090, 220, 120, 50, 12, 0, 'comercial');
   g.caja(5140, 0, 326, 70, 8, 6, 0, AZ);
   letrero('HOSPITAL REGIONAL DE ALTA ESPECIALIDAD DEL BAJÍO', 56, 3, 5140, 10, 329.2, 0, { fondo: '#ffffff', color: '#1d4e89' }, false);
+  fachadaArte('foto-hospital-regional-alta-especialidad', 190, 5140, 0, 330, 0);
   letrero('H', 6, 6, 5225, 33, 324, 0, { fondo: '#c62828', color: '#fff' }, false);
   // Hospital General de León
   reserva(6030, 180, 6440, 388);
   edificio(6230, 320, 230, 50, 22, 0, 'comercial'); edificio(6120, 230, 120, 60, 10, 0, 'comercial');
   g.caja(6230, 0, 348, 60, 7, 5, 0, col3('#1b7a46'));
   letrero('HOSPITAL GENERAL DE LEÓN', 40, 3, 6230, 9, 350.7, 0, { fondo: '#ffffff', color: '#1b7a46' }, false);
+  fachadaArte('foto-hospital-general-leon', 230, 6230, 0, 351.2, 0);
   letrero('H', 6, 6, 6330, 25, 346, 0, { fondo: '#c62828', color: '#fff' }, false);
   // Caja Popular Mexicana: al sur del Milenio, justo al oriente de donde termina el Cañaveral (lo verde del croquis de Jorge)
   reserva(5418, 432, 5530, 495);
@@ -1039,6 +1045,7 @@ function canaveral() {
   g.caja(5470, 4, 456.8, 44.4, 2, .4, 0, col3('#0a7d3b')); g.caja(5462, .1, 456.9, 22, 3.4, .15, 0, col3('#9cc3d5'));
   letrero('CAJA POPULAR MEXICANA', 18, 1.6, 5470, 5, 456.4, Math.PI, { fondo: '#0a7d3b', color: '#ffffff', borde: false }, false);
   g.caja(5425, 0, 450, 1.6, 7, .5, 0, col3('#0a7d3b')); letrero('CAJA POPULAR\nMEXICANA', 1.5, 1.2, 5425, 6, 449.6, Math.PI, { fondo: '#0a7d3b', color: '#ffffff', borde: false }, false);
+  fachadaArte('foto-caja-popular-milenio', 44, 5470, 0, 456.2, Math.PI);
   colAgrega({ x: 5470, z: 468, hx: 22, hz: 11, a: 0 });
   HITOS.push({ n: 'UG Campus León', x: 5680, z: 300, h: 26, ico: '🎓', col: '#0b3a6e' }, { n: 'Hospital Regional de Alta Especialidad', x: 5140, z: 300, h: 40, ico: 'H', col: '#c62828' }, { n: 'Hospital General de León', x: 6230, z: 300, h: 32, ico: 'H', col: '#c62828' }, { n: 'Caja Popular Mexicana', x: 5470, z: 468, h: 10, ico: 'C', col: '#0a7d3b' });
   });
@@ -1079,6 +1086,7 @@ function canaveral() {
       g.caja(-12, 0, 9, 1.4, 7, .5, 0, AZ); letrero('BBVA', 1.3, .7, -12, 6.2, 9.3, 0, { fondo: '#072146', color: '#ffffff', borde: false }, false);   // tótem
       estacionamiento(-10, 3.5, 10, 10.5);
       colAgrega({ x: 0, z: -5, hx: 11, hz: 7, a: 0 }); colAgrega({ x: -12, z: 9, r: .8 });
+      fachadaArte('foto-bbva-canaveral', 22, 0, 0, 2.6, 0);
       HITOS.push({ n: 'BBVA', x: 0, z: -5, h: 10, ico: 'B', col: '#072146' });
     }); }
   // Esquina de Héroes de Izúcar con Camino a Pirules (mapa de Jorge): en la mera esquina la Bodega Aurrerá Express Izúcar y, enseguida
@@ -1093,6 +1101,7 @@ function canaveral() {
       g.caja(0, 3.6, 5.1, 26.4, 1.9, .3, 0, col3('#1e7a3c')); g.caja(0, .1, 5.05, 8, 3, .15, 0, col3('#9cc3d5'));
       letrero('Bodega Aurrerá Express', 15, 1.4, 0, 4.55, 5.3, 0, { fondo: '#1e7a3c', color: '#ffd200', borde: false }, false);
       colAgrega({ x: 0, z: -3, hx: 13, hz: 8, a: 0 });
+      fachadaArte('foto-bodega-aurrera-izucar', 26, 0, 0, 5.6, 0);
       HITOS.push({ n: 'Bodega Aurrerá Express Izúcar', x: 0, z: -3, h: 9, ico: 'A', col: '#1e7a3c' });
     });
     // Farmacia Guadalajara (enseguida, sobre Izúcar)
@@ -1104,8 +1113,15 @@ function canaveral() {
       letrero('Farmacias Guadalajara', 12, 1.3, 0, 4.2, 3.3, 0, { fondo: '#1c3f94', color: '#ffffff', borde: false }, false);
       g.caja(-7.8, 3.2, 3.3, 2, 2, .3, 0, RO); letrero('+', 1.6, 1.6, -7.8, 4.2, 3.48, 0, { fondo: '#d71920', color: '#ffffff', borde: false }, false);
       colAgrega({ x: 0, z: -3, hx: 9, hz: 6, a: 0 });
+      fachadaArte('foto-farmacia-guadalajara-izucar', 18, 0, 0, 3.6, 0);
       HITOS.push({ n: 'Farmacia Guadalajara', x: 0, z: -3, h: 8, ico: '+', col: '#1c3f94' });
     }); }
+  // Andador de concreto al centro del camellón del Cañaveral (tramo nororiente, desde la taquería)
+  { const C = caminoPorNombre('Boulevard Cañaveral'), [s0, s1] = C.andador, CON = col3('#cbc4b4'), VERDE = col3('#2f5d3a'), a = {}, b = {}, a2 = {}, b2 = {};
+    for (let s = s0; s < s1; s += 6) { const e = Math.min(s1, s + 6);
+      C.en(s, -1.25, a); C.en(s, 1.25, b); C.en(e, -1.25, a2); C.en(e, 1.25, b2);
+      g.quad([a.x, .26, a.z], [a2.x, .26, a2.z], [b2.x, .26, b2.z], [b.x, .26, b.z], undefined, CON); g.quad([a.x, .26, a.z], [b.x, .26, b.z], [b2.x, .26, b2.z], [a2.x, .26, a2.z], undefined, CON); }
+    for (let s = s0 + 20; s < s1; s += 42) { const p = C.en(s, 1.7, {}); g.caja(p.x, 0, p.z, .3, 10, .3, 0, VERDE); colAgrega({ x: p.x, z: p.z, r: .3 }); } }
   // Taquería Arandas Jalisco: en la esquina izquierda del entronque con Héroes Bélicos, junto al retorno (Jorge, 10-dic)
   { const C = caminoPorNombre('Boulevard Cañaveral'), sR = zEnCamino(C, RET.x).s, q = C.en(sR - 14, -25, {});
     conMarco(q.x, q.z, Math.atan2(-q.tz, q.tx), () => {   // local +z = hacia el Cañaveral
@@ -1117,6 +1133,7 @@ function canaveral() {
       g.caja(-5.2, 0, 2, 1.1, 1.6, .8, 0, col3('#8a8d90')); g.caja(-5.2, 1.6, 2, .5, 1, .5, 0, col3('#b5651d'));   // trompo al pastor
       for (const [x, z] of [[-2, 5], [2.2, 5.4], [5.5, 4.8]]) { g.caja(x, 0, z, 1.2, .75, 1.2, 0, col3('#e74c3c')); for (const d of [-.9, .9]) g.caja(x + d, 0, z, .45, .45, .45, 0, col3('#e74c3c')); }
       colAgrega({ x: 0, z: -4, hx: 8, hz: 5, a: 0 });
+      fachadaArte('foto-taqueria-arandas-jalisco', 16, 0, 0, 3.3, 0);
       LUCES_HITO.push([0, 3.2, 2.5]);
     }); }   // Jorge: yendo desde el ovni queda a la IZQUIERDA
   enOriente(() => {
@@ -1246,6 +1263,7 @@ function primariaHidalgo(c, s, L = 1) {
   const f = c.en(s, L * 16.6, {});
   g.caja(f.x, 0, f.z, 50, 2.2, .3, a - Math.PI / 2 + Math.PI / 2, col3('#f2efe6'));            // barda
   letrero('ESCUELA PRIMARIA\nMIGUEL HIDALGO', 10, 2.4, f.x + f.tz * L * .3, 3.6, f.z - f.tx * L * .3, Math.atan2(f.tz * L, -f.tx * L), { fondo: '#f2efe6', color: '#7a1f2b', borde: false }, false);
+  fachadaArte('foto-primaria-miguel-hidalgo', 50, f.x + f.tz * L * .5, 0, f.z - f.tx * L * .5, Math.atan2(f.tz * L, -f.tx * L));
   for (const lado of [1, -1]) { // parada techada a cada lado del boulevard
     const pp = c.en(s, lado * 15, {}), aa = Math.atan2(pp.tx, pp.tz) + Math.PI / 2;
     g.caja(pp.x, 2.6, pp.z, 5, .15, 2, aa, col3('#1f8a4c'));

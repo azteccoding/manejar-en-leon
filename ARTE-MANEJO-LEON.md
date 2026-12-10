@@ -3,6 +3,8 @@
 El juego ya funciona **sin arte**: todo se dibuja con código (formas y colores). Cada imagen que agregues reemplaza su parte sola, sin tocar el código.
 
 > **Monumentos vistos desde el auto (frente, 3/4, lado, 3/4 de atrás, atrás):** prompts y cómo colocarlos en `GUIA-ARTE-MONUMENTOS.md`.
+>
+> **Héroes de León (de la Puerta del Milenio en adelante): FOTOS REALES, no ChatGPT.** Nombres de archivo (`foto-…`) y cómo tomarlas en `GUIA-ARTE-MONUMENTOS.md`, sección "Héroes de León".
 
 ## Cómo se mete el arte (3 pasos)
 
@@ -151,7 +153,7 @@ Se insertan en `js/mundo.js` con `planoArte(…)`: la imagen se pega al frente d
 | `plaza-stadium-entrada.png` | 1536×1024 | `lopezMateos()` | `Orthographic front view of the main entrance of a Mexican commercial plaza called "PLAZA STADIUM", blue and yellow signage, glass doors, small shops, 2 floors. Centered, plain white background, game asset.` |
 | `poliforum-entrada.png` | 1536×1024 | `poliforum()` | `Orthographic front view of the main entrance of the Poliforum León convention center in Guanajuato: large modern exhibition hall facade, glass entrance, big letters "POLIFORUM LEÓN". Centered, plain white background, game asset.` |
 | `feria-arco-entrada.png` | 1536×1024 | `feria()` | `Orthographic front view of a colorful festive entrance arch of the León State Fair (Feria de León) Mexico, red and yellow, lights, big letters "FERIA DE LEÓN". Centered, plain white background, game asset.` |
-| `altacia-entrada.png` | 1536×1024 | Altacia | `Orthographic front view of the main entrance of Altacia, a modern upscale shopping mall in León Guanajuato: white panels, glass, wood accents, elegant letters "ALTACIA". Centered, plain white background, game asset.` |
+| `altacia-frente.png` | 1536×1024 | Altacia | Ya no se usa `altacia-entrada`. El prompt nuevo (fachada completa como en las fotos de Jorge) está en `GUIA-ARTE-MONUMENTOS.md`, sección Altacia. |
 | `via-alta-entrada.png` | 1536×1024 | Vía Alta | `Orthographic front view of the entrance of Vía Alta, a modern shopping center with towers in León Guanajuato: dark gray and glass facade, letters "VÍA ALTA". Centered, plain white background, game asset.` |
 | `heroes-de-leon-entrada.png` | 1536×1024 | `canaveral()` | `Orthographic front view of a neighborhood entrance arch made of pink cantera stone reading "HÉROES DE LEÓN", Mexican residential colony style. Centered, plain white background, game asset.` |
 

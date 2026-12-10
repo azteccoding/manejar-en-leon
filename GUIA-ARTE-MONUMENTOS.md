@@ -52,12 +52,56 @@ Estos no giran: la imagen se pega sobre la cara del edificio. Van **de frente, s
 
 - **Palacio Municipal:** `palacio-municipal-frente`, `-perfil`, `-centro`
 - **Poliforum:** `poliforum-frente`, `-perfil`, `poliforum-entrada`
-- **Entradas y arcos:** `zona-piel-arco`, `plaza-stadium-entrada`, `altacia-entrada`, `via-alta-entrada`, `feria-arco-entrada`, `heroes-de-leon-entrada`, `mercado-aldama-entrada`
+- **Entradas y arcos:** `zona-piel-arco`, `plaza-stadium-entrada`, `via-alta-entrada`, `feria-arco-entrada`, `heroes-de-leon-entrada`, `mercado-aldama-entrada`
 - **Otros:** `puente-amor-lado`, `bota-gigante`
 
 ¿Quieres otro edificio con vistas desde el auto (por ejemplo el Santuario de Guadalupe o el Templo de la Compañía)? Dime dónde va en el mapa y le hago su modelo y sus prompts.
 
 ---
+---
+
+## Altacia (arte de ChatGPT, actualizado 10-dic)
+
+Altacia ya no es una caja: es el edificio de tus fotos (marquesina blanca ondulada, terrazas, muro cobre con ALTACIA, palmeras, Liverpool en la punta). Si quieres que se vea todavía más real, pide UNA imagen de la fachada completa y el juego la pega de frente, delante del modelo:
+
+**altacia-frente.png**
+```
+Straight-on orthographic front elevation (no perspective) of the Altacia shopping mall on Boulevard Adolfo López Mateos in León, Guanajuato, Mexico, seen from its parking lot: a long three-level modern mall about 330 m wide and 20 m tall; a huge white wavy cantilevered roof canopy floating over the whole facade on thin grey columns; open terraces on three levels with white slabs and glass railings, restaurant and shop fronts behind; on the left a curved copper-brown wall with large white letters ALTACIA partly behind a row of tall palm trees; a dark glass box tower in front; on the far right the Liverpool department store anchor (rust-red block and white block with the pink 'liverpool' logo); a drop-off lane with orange and black stripes in front. Pure flat white background (#FFFFFF): no sky, no ground, no cars, no people, no cast shadows. Soft even daylight. Realistic, highly detailed, photographic quality.
+```
+
+La Central de Autobuses (media luna) no lleva imagen: es curva y se ve mejor con el modelo.
+
+---
+
+## Héroes de León: con FOTOS REALES, no con ChatGPT (Jorge, 10-dic)
+
+Todo lo que está de la **Puerta del Milenio hacia Héroes de León** (Cañaveral, ovni, UG, hospitales, tiendas) se hace con **fotos tuyas**. El juego ya tiene el lugar preparado para cada una: nada más guárdala en `arte/` con el nombre exacto, corre `meter-arte.bat` y recarga con Ctrl+F5.
+
+**Cómo tomar la foto para que se vea bien en el juego:**
+- **De frente:** párate enfrente del local, con la fachada derecha, no de lado.
+- **Que salga toda la fachada,** de orilla a orilla, con muy poco cielo arriba y muy poco piso abajo. Recórtala en el celular si sobra.
+- **Sin autos ni gente delante,** si se puede. Lo que salga delante se queda pegado a la fachada.
+- **Tamaño:** 1500 px de ancho máximo. Más grande no se ve mejor y hace pesado el juego.
+- **El nombre empieza con `foto-`.** Así el juego NO le quita el blanco (en las fotos las paredes blancas se borrarían) y la pega tal cual.
+
+| Lugar | Nombre del archivo | Qué foto |
+|---|---|---|
+| Universidad de Guanajuato, Campus León | `foto-ug-campus-leon.jpg` | Edificio principal, de frente desde el Boulevard Milenio |
+| Hospital Regional de Alta Especialidad del Bajío | `foto-hospital-regional-alta-especialidad.jpg` | Fachada completa desde el Milenio |
+| Hospital General de León | `foto-hospital-general-leon.jpg` | Fachada completa desde el Milenio |
+| Caja Popular Mexicana | `foto-caja-popular-milenio.jpg` | El local de frente |
+| Banco BBVA (Cañaveral) | `foto-bbva-canaveral.jpg` | El local de frente |
+| Bodega Aurrerá Express Izúcar | `foto-bodega-aurrera-izucar.jpg` | El local de frente, desde la esquina con Camino a Pirules |
+| Farmacia Guadalajara (Izúcar) | `foto-farmacia-guadalajara-izucar.jpg` | El local de frente |
+| Taquería Arandas Jalisco | `foto-taqueria-arandas-jalisco.jpg` | El local de frente |
+| Escuela Primaria Miguel Hidalgo | `foto-primaria-miguel-hidalgo.jpg` | La barda con el nombre y la entrada |
+
+**Los monumentos que giran (ovni, Puerta del Milenio)** no sirven con foto normal, porque el cielo de atrás se vería como un cuadro. Para esos, quítale el fondo a la foto (que quede blanco liso o transparente; el celular o remove.bg lo hacen) y guárdala con el nombre SIN `foto-`, por ejemplo `ovni-agua-frente.png`, `ovni-agua-perfil.png`. Las vistas son las mismas de la tabla de arriba: frente, 3/4, perfil (lado izquierdo), 3/4 de atrás y atrás. Los prompts de ChatGPT de esos dos monumentos (abajo y arriba en esta guía) quedan sólo como respaldo.
+
+¿Otro local de esa zona? Mándame la foto y dime dónde está; le preparo su lugar en el juego y lo agrego a esta tabla.
+
+---
+
 ## Templo Expiatorio (la joya del juego)
 
 Está sobre la Calle Madero, entre Calle Gral. I. Zaragoza y Calle 13 de Septiembre. Según el contorno real (OpenStreetMap), **la fachada de las dos torres da a la Calle Madero**; la nave corre hacia el norte y el ábside y las Criptas quedan atrás. La Plaza Expiatorio es la explanada del costado poniente. El "lado izquierdo" es el costado de la plaza (el que más se ve); el costado de 13 de Septiembre sale solo, en espejo.
