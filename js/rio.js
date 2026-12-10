@@ -7,7 +7,7 @@
 //  Para voltear o mover el río basta cambiar RIO.ctrl (puntos [x, z] del eje, de noroeste a sureste).
 // ============================================================
 const RIO = {
-  ctrl: [[-275, 665], [-140, 745], [0, 832], [130, 900], [240, 998], [320, 1100], [350, 1150]],
+  ctrl: [[275, 665], [140, 745], [0, 832], [-130, 900], [-240, 998], [-320, 1100], [-350, 1150]],   // mapa de Jorge 10-dic: yendo del Arco hacia López Mateos el río va de arriba-izquierda a abajo-derecha
   M: 12,        // medio ancho del canal arriba (m)
   AGUA: 7.2,    // medio ancho del espejo de agua
   VIA: 23,      // distancia del eje del río al eje de cada malecón
@@ -17,7 +17,7 @@ function rioTraza() {
   const curva = new THREE.CatmullRomCurve3(RIO.ctrl.map(p => new THREE.Vector3(p[0], 0, p[1])), false, 'centripetal');
   const N = Math.ceil(curva.getLength() / 6), sp = curva.getSpacedPoints(N);
   RIO.S = sp.map((p, i) => { const a = sp[Math.max(0, i - 1)], b = sp[Math.min(N, i + 1)], l = Math.hypot(b.x - a.x, b.z - a.z) || 1; return { x: p.x, z: p.z, tx: (b.x - a.x) / l, tz: (b.z - a.z) / l }; });
-  for (let i = 0; i < N; i++) { const a = RIO.S[i], b = RIO.S[i + 1]; if (a.x <= 0 && b.x > 0) RIO.zCalz = a.z + (b.z - a.z) * (-a.x / (b.x - a.x)); }
+  for (let i = 0; i < N; i++) { const a = RIO.S[i], b = RIO.S[i + 1]; if ((a.x <= 0) !== (b.x <= 0)) RIO.zCalz = a.z + (b.z - a.z) * (-a.x / (b.x - a.x)); }
   RIO.caja = [Math.min(...RIO.S.map(s => s.x)) - 60, Math.min(...RIO.S.map(s => s.z)) - 60, Math.max(...RIO.S.map(s => s.x)) + 60, Math.max(...RIO.S.map(s => s.z)) + 60];
 }
 function rioP(i, lat, y) { const s = RIO.S[i]; return y === undefined ? [s.x - s.tz * lat, s.z + s.tx * lat] : [s.x - s.tz * lat, y, s.z + s.tx * lat]; }
@@ -44,7 +44,8 @@ function rioDefineCaminos(CZ, LM) {
   for (const a of [Math.PI / 4, Math.PI / 2, 3 * Math.PI / 4]) pts.push([ini.x + (ini.tz * Math.cos(a) - ini.tx * Math.sin(a)) * V, ini.z + (-ini.tx * Math.cos(a) - ini.tz * Math.sin(a)) * V]);
   const M = RIO.cam = new Camino('Malecón del Río de los Gómez', 'calle', pts, { cerrado: true, paso: 5, prio: 2 });
   // orilla del lado del Arco = Vialidad Inferior (como en el mapa); la otra orilla = Malecón
-  M.nombreEn = (x, z) => rioLat(x, z).lat < 0 ? 'Vialidad Inferior · Malecón del Río de los Gómez' : 'Malecón del Río de los Gómez';
+  const ladoArco = Math.sign(rioLat(0, 660).lat) || -1;
+  M.nombreEn = (x, z) => Math.sign(rioLat(x, z).lat) === ladoArco ? 'Vialidad Inferior · Malecón del Río de los Gómez' : 'Malecón del Río de los Gómez';
   // semáforos donde el malecón cruza la Calzada y el Boulevard López Mateos, y donde la Calzada llega al Boulevard
   RIO.crucesCalz = [];
   for (let i = 0; i < M.n - 1; i++) {

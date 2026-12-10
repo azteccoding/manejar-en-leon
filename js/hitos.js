@@ -308,3 +308,83 @@ function actualizaGuias(cam) {
   }
   m.geometry.attributes.position.needsUpdate = true;
 }
+
+// ============================================================
+//  ESTATUAS DE HÉROES de la Calzada (bronce sobre pedestal de cantera). Varias poses para que no se vean iguales.
+// ============================================================
+function estatuaHeroe(x, z, ang, v) {
+  const F = marco(x, z, ang), C = col3(CANTERA), C2 = col3(CANTERA2), B = col3('#5d4a2e'), B2 = col3('#3f3220'), PL = col3('#8a6d3b');
+  colAgrega({ x, z, r: 1.15 });
+  // pedestal: zócalo, dado con placa de bronce, cornisa
+  F.caja(0, 0, 0, 2.1, .45, 2.1, C2); F.caja(0, .45, 0, 1.7, .25, 1.7, C);
+  F.caja(0, .7, 0, 1.35, 2.1, 1.35, C); F.caja(0, 1.35, .69, .8, .55, .03, PL);
+  F.caja(0, 2.8, 0, 1.7, .22, 1.7, C2); F.caja(0, 3.02, 0, 1.4, .18, 1.4, C);
+  const y = 3.2, cil = (r0, r1, h) => new THREE.CylinderGeometry(r0, r1, h, 7);
+  // piernas, levita, torso, cabeza
+  for (const s of [-1, 1]) { F.caja(s * .14, y, s * .05 * (v % 2 ? 1 : -1), .2, .9, .24, B); F.caja(s * .14, y, .06, .22, .1, .34, B2); }
+  F.geo(cil(.3, .44, 1.05), 0, y + 1.2, 0, B);                       // faldón de la levita
+  F.geo(cil(.33, .3, .7), 0, y + 1.95, 0, B);                        // torso
+  F.caja(0, y + 2.25, 0, .82, .14, .36, B);                          // hombros
+  F.geo(cil(.09, .11, .16), 0, y + 2.38, 0, B);                      // cuello
+  F.geo(new THREE.SphereGeometry(.17, 8, 6), 0, y + 2.62, .01, B);   // cabeza
+  if (v % 4 === 1) F.geo(cil(.22, .22, .05), 0, y + 2.77, 0, B2), F.geo(cil(.12, .13, .2), 0, y + 2.88, 0, B2);   // sombrero
+  if (v % 4 === 3) F.caja(-.05, y + 2.15, -.2, .9, .9, .05, B2, .2);   // capa
+  const brazo = (s, rx, rz, lz = 0) => F.geo(cil(.07, .08, .75), s * .43, y + 1.95, lz, B, 0, 1, 1, 1, rx, rz);
+  switch (v % 4) {
+    case 0: // brazo derecho en alto con la espada
+      brazo(1, 0, .35); F.geo(cil(.07, .08, .75), .55, y + 2.55, 0, B, 0, 1, 1, 1, 0, -.25);
+      F.geo(cil(.025, .035, 1.2), .66, y + 3.4, 0, B2, 0, 1, 1, 1, 0, -.2); brazo(-1, 0, -.12); break;
+    case 1: // mano al pecho
+      brazo(-1, 0, -.12); F.geo(cil(.07, .08, .6), .2, y + 2, .22, B, 0, 1, 1, 1, 1.2, .8); break;
+    case 2: // libro / constitución en la mano
+      brazo(1, -.5, .05, .12); brazo(-1, 0, -.12); F.caja(.42, y + 1.62, .42, .32, .42, .08, B2, -.3); break;
+    default: // con la bandera
+      brazo(1, -.2, .2); brazo(-1, 0, -.12); F.geo(cil(.03, .03, 3.2), .6, y + 1.6, .1, B2);
+      F.caja(.6, y + 2.7, .38, .04, .5, .6, B2, Math.PI / 2);
+  }
+}
+
+// ============================================================
+//  PANTEÓN TAURINO (restaurante-bar) sobre la Calzada de los Héroes, junto al Arco, con un jardín al lado
+//  (mapa de Jorge: lado sur de la Calzada, entre el Arco y el Malecón; en el juego = poniente de la Calzada).
+// ============================================================
+function panteonTaurino() {
+  const xf = -22.6, zc = 743, F = marco(xf, zc, Math.PI / 2);   // fachada hacia la Calzada (oriente)
+  const MUR = col3('#b8553a'), MUR2 = col3('#9c4630'), CAN = col3(CANTERA), CAN2 = col3(CANTERA2), MAD = col3('#4a2c1a'), HIE = col3('#222'), BL = col3('#efe6d6');
+  F.reserva(-16, -22, 16, 0.5); F.col(0, -11, 15, 11);
+  F.caja(0, 0, -11, 30, 7.5, 22, MUR2);                                 // cuerpo de la casona
+  F.caja(0, 0, -.5, 30.4, 7.6, 1, MUR);                                 // fachada
+  F.caja(0, 0, 0, 30.6, .6, .3, CAN2); F.caja(0, 7.6, -.4, 31, .5, 1.3, CAN); F.caja(0, 8.1, -.6, 30, .6, .6, CAN2);   // zócalo y cornisa
+  for (let k = -3; k <= 3; k++) {                                       // pretil con remates
+    F.caja(k * 4.6, 8.7, -.6, .5, .9, .5, CAN);
+    F.geo(new THREE.SphereGeometry(.28, 6, 4), k * 4.6, 9.8, -.6, CAN);
+  }
+  for (const k of [-2, -1, 1, 2]) {                                     // ventanas con marco de cantera, rejas y balcón
+    const lx = k * 6.4;
+    F.caja(lx, 1.5, .05, 2.6, 4.4, .25, CAN); F.caja(lx, 1.8, .12, 1.8, 3.6, .1, MAD);
+    for (let r = -2; r <= 2; r++) F.caja(lx + r * .38, 1.8, .22, .06, 3.6, .06, HIE);
+    F.caja(lx, 6, .1, 2.8, .5, .4, CAN);
+  }
+  F.caja(0, 0, .05, 4.4, 6.4, .3, CAN);                                 // portón central con arco
+  F.geo(geoArco(3.2, 5.6, .2), 0, 0, .22, MAD);
+  F.caja(0, 6.5, .1, 6.6, 1.1, .2, col3('#1f1a16'));
+  F.placa('PANTEÓN TAURINO', 6.4, 1, 0, 7.05, .25, { fondo: '#1f1a16', color: '#e9c46a', borde: false, fuente: 'Georgia, serif' });
+  // cráneo de toro (emblema) sobre el portón
+  F.geo(new THREE.SphereGeometry(.45, 8, 6), 0, 5.6, .4, BL, 0, 1, 1.25, .6);
+  for (const s of [-1, 1]) F.geo(new THREE.ConeGeometry(.12, 1.1, 6), s * .75, 5.95, .4, BL, 0, 1, 1, 1, 0, -s * 1.1);
+  for (const s of [-1, 1]) { F.caja(s * 3.2, 2.6, .5, .22, .6, .22, HIE); F.luz(s * 3.2, 3.3, .7); F.geo(new THREE.SphereGeometry(.2, 6, 4), s * 3.2, 3.35, .6, col3('#ffd58a')); }   // faroles
+  for (const s of [-1, 1]) for (const lx of [s * 9.6, s * 12.8]) F.geo(new THREE.CylinderGeometry(.45, .35, .7, 8), lx, 0, 1.2, col3('#a0522d'));   // macetas
+  HITOS.push({ n: 'Panteón Taurino', x: xf - 11, z: zc, h: 14, ico: '♞', col: '#8b2e1e' });
+  // ---- jardín junto al Arco (entre el Arco, la Calzada, la Calle Juan Valle y el restaurante) ----
+  const zj0 = 686, zj1 = 728, xa = -23.6;
+  reserva(-53, zj0, xa, zj1);
+  DEC.vc2.quad([-31, .06, zj0], [xa, .06, zj0], [xa, .06, zj1], [-53, .06, zj1], undefined, col3('#5f8f3e'));
+  const G = DEC.vc, cx = -32, cz = 712;
+  G.caja(xa - .2, 0, (zj0 + zj1) / 2, .4, .35, zj1 - zj0, 0, CAN2); G.caja(-38.3, 0, zj1 - .2, 29.4, .35, .4, 0, CAN2);   // guarnición
+  G.agregaGeom(new THREE.CylinderGeometry(2.2, 2.4, .6, 16), mat4(cx, .06, cz), CAN2);   // fuente
+  G.agregaGeom(new THREE.CircleGeometry(1.9, 16), mat4(cx, .67, cz, 0, 1, 1, 1, -Math.PI / 2), col3('#4f9bbd'));
+  G.agregaGeom(new THREE.CylinderGeometry(.25, .35, 1.6, 8), mat4(cx, .6, cz), CAN);
+  colAgrega({ x: cx, z: cz, r: 2.4 });
+  for (const [bx, bz, a] of [[cx, cz - 4.2, 0], [cx, cz + 4.2, 0], [cx - 4.2, cz, Math.PI / 2], [cx + 4.2, cz, Math.PI / 2]]) G.caja(bx, 0, bz, 1.8, .45, .6, a, col3('#6b4a2b'));   // bancas
+  for (const [tx, tz] of [[-27, 692], [-27, 704], [-27, 722], [-38, 722], [-47, 724], [-36, 706]]) if (!sobreCamino(tx, tz, 2)) ARBOLES.push([tx, tz, entre(6, 8), entre(2.4, 3), tz % 2 ? '#4f8a3a' : '#8e6bc7', 1]);
+}

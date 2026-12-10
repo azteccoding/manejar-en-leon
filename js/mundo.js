@@ -32,7 +32,7 @@ function defineMapa() {
   new Camino('Calle 5 de Febrero', 'calle', [[0, 520], [0, 600]]);
   // Calzada de los Héroes: arroyo vehicular a cada lado y paseo peatonal de cantera al centro (ahí está el Arco); cruza el río por el Puente del Amor
   const CZ = new Camino('Calzada de los Héroes', 'calzada', [[0, 600], [0, zEnCamino(LM, 0).z]], { paso: 5 });
-  new Camino('Calle Juan Valle', 'calle', [[0, 600], [-10, 625], [-28, 665], [-60, 722], [-160, 865], [-260, zEnCamino(LM, -260).z]]);
+  new Camino('Calle Juan Valle', 'calle', [[0, 600], [-10, 625], [-28, 665], [-60, 722], [-170, 835], [-310, 925], [-430, zEnCamino(LM, -430).z]]);
   new Camino('Calle Prado', 'calle', [[0, 600], [10, 625], [28, 665], [60, 722], [118, 800], [140, 880], [150, zEnCamino(LM, 150).z]]);
   // ---- Río de los Gómez: canal hundido con un malecón (calle) en cada orilla; cruza Juan Valle, la Calzada, Prado y el Boulevard López Mateos ----
   rioDefineCaminos(CZ, LM);
@@ -98,7 +98,7 @@ function defineMapa() {
     { n: 'Arco de la Calzada', sub: 'Arco Triunfal de León (1893)', x: 0, z: 660, r: 60 },
     { n: 'Calzada de los Héroes', sub: 'Paseo de cantera con jacarandas', x: 0, z: 730, r: 60 },
     { n: 'Puente del Amor', sub: 'Calzada de los Héroes sobre el Malecón del Río de los Gómez', x: 0, z: RIO.zCalz, r: 70 },
-    { n: 'Malecón del Río de los Gómez', sub: 'Río de los Gómez', x: 250, z: 1010, r: 90 },
+    { n: 'Malecón del Río de los Gómez', sub: 'Río de los Gómez', x: -250, z: 1010, r: 90 },
     { n: 'Zona Piel', sub: 'Calzado, chamarras y bolsas · Boulevard Hilario Medina', x: 1250, z: 1200, r: 260 },
     { n: 'Forum Cultural Guanajuato', sub: 'Museo de Arte e Historia (MAHG)', x: 1660, z: 880, r: 110 },
     { n: 'Estadio León (Nou Camp)', sub: 'Boulevard López Mateos y Francisco Villa', x: 1950, z: 900, r: 160 },
@@ -585,15 +585,14 @@ function calzadaArco() {
   const libre = z => Math.abs(z - RIO.zCalz) > 66 && !sobreAsf(0, z, 0, CZ) && !sobreAsf(9, z, 0, CZ) && !sobreAsf(-9, z, 0, CZ);
   for (let z = zA + 30; z < zF - 10; z += 24) for (const sx of [-1, 1]) { // estatuas de héroes sobre pedestales
     if (!libre(z)) continue;
-    const x = sx * 2.6; g.caja(x, .2, z, 1.6, 2.4, 1.6, 0, col3(CANTERA2)); g.caja(x, 2.6, z, 1.9, .2, 1.9, 0, col3(CANTERA));
-    g.agregaGeom(new THREE.CylinderGeometry(.32, .42, 1.7, 5), mat4(x, 3.65, z), col3(BRONCE)); g.agregaGeom(new THREE.SphereGeometry(.26, 6, 4), mat4(x, 4.75, z), col3(BRONCE));
-    colAgrega({ x, z, r: 1.1 });
+    estatuaHeroe(sx * 2.6, z, -sx * Math.PI / 2, (Math.round(z / 24) * 2 + (sx > 0 ? 1 : 0)));   // de cara al paseo
   }
   for (const sx of [-1, 1]) for (let z = zA - 34; z < zF + 16; z += 8) { // bolardos de cantera: el paseo es peatonal
     if (sobreAsf(sx * 10.6, z, 0, CZ) || sobreAsf(sx * 9, z, 0, CZ) || Math.abs(rioLat(sx * 10.6, z).d) < RIO.M + 1) continue;
     g.caja(sx * 10.25, .2, z, .34, .7, .34, 0, col3(CANTERA2)); colAgrega({ x: sx * 10.25, z, r: .42 });
   }
   { const zc = CZ.Z[CZ.n - 1] - 21.5; g.caja(0, .2, zc, 19, .6, .5, 0, col3(CANTERA2)); colAgrega({ x: 0, z: zc, hx: 9.5, hz: .4, a: 0 }); }   // remate del paseo en López Mateos
+  panteonTaurino();
   letrero('CALZADA DE LOS HÉROES', 9, 1.1, 0, 3.4, zA + 24, 0, { fondo: '#c99a84', color: '#5b3a28', borde: false, fuente: 'Georgia, serif' });
   // ---- Arco de la Calzada ----
   for (const s of [-1, 1]) colAgrega({ x: s * 8.5, z: zA, hx: 1.6, hz: 3.6, a: 0 });
@@ -624,7 +623,7 @@ function calzadaArco() {
 function lopezMateos() {
   const g = DEC.vc, LM = caminoPorNombre('Boulevard Adolfo López Mateos');
   // ---- Estaciones del Optibús en el camellón central ----
-  const nombres = [[-500, 'Estación Centro'], [82, 'Estación Calzada de los Héroes'], [430, 'Estación Malecón'], [1130, 'Estación Zona Piel'], [1950, 'Estación Estadio'], [2700, 'Estación Poliforum'], [3350, 'Estación La Feria'], [4100, 'Estación Altacia'], [4700, 'Estación Vía Alta'], [5700, 'Estación Milenio'], [6400, 'Estación Eje Metropolitano']];
+  const nombres = [[-500, 'Estación Centro'], [82, 'Estación Calzada de los Héroes'], [-330, 'Estación Malecón'], [1130, 'Estación Zona Piel'], [1950, 'Estación Estadio'], [2700, 'Estación Poliforum'], [3350, 'Estación La Feria'], [4100, 'Estación Altacia'], [4700, 'Estación Vía Alta'], [5700, 'Estación Milenio'], [6400, 'Estación Eje Metropolitano']];
   for (const [x, n] of nombres) {
     const s = zEnCamino(LM, x).s; ESTACIONES.push({ s, n });
     for (let k = -1; k <= 1; k++) {
@@ -876,7 +875,7 @@ function ovniAgua(x, z) { // en la isla central de la glorieta (radio de la isla
   for (let k = 0; k < 30; k++) { const a = k * 2.4, d = 8 + (k % 5) * 3.4; g.agregaGeom(new THREE.ConeGeometry(.7, 1.6, 6), mat4(x + Math.sin(a) * d, 1, z + Math.cos(a) * d), col3(k % 2 ? '#c9b37a' : '#9aa86a')); } // zacates
   for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + .2; const px = x + Math.sin(a) * (RI - 6), pz = z + Math.cos(a) * (RI - 6); // postes verdes
     g.agregaGeom(new THREE.CylinderGeometry(.12, .16, 5, 6), mat4(px, 2.7, pz), col3('#2f6b3a')); g.agregaGeom(new THREE.SphereGeometry(.35, 8, 6), mat4(px, 5.4, pz), col3('#f5f1d8')); }
-  for (let k = 0; k < 40; k++) { const a = k / 40 * Math.PI * 2; colAgrega({ x: x + Math.sin(a) * (RI + .3), z: z + Math.cos(a) * (RI + .3), r: 1.6, sube: 8 }); } // guarnición de la isla: despacio rebota; a más de ~29 km/h la subes y entras al pasto
+  for (let k = 0; k < 96; k++) { const a = k / 96 * Math.PI * 2; colAgrega({ x: x + Math.sin(a) * (RI - .55), z: z + Math.cos(a) * (RI - .55), r: 1, sube: 8 }); }   // pegada a la orilla del pasto (Jorge: no debe salirse al asfalto) // guarnición de la isla: despacio rebota; a más de ~29 km/h la subes y entras al pasto
   colAgrega({ x, z, r: 3.4 });
   if (impostor('ovni-agua', 34, x, .1, z, Math.PI)) return;
   g.agregaGeom(new THREE.CylinderGeometry(2.6, 2.9, 21, 24), mat4(x, 10.6, z), col3('#f4f3ef'));         // columna
