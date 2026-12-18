@@ -8,6 +8,46 @@ const CAM_NOMBRES = ['Persecución', 'Lejana', 'Cofre'];
 // Transmisión: 'auto' (N/D/R con RB) o 'manual' (RB sube, mantener RB baja). Volante: suave (por defecto) o rápido (A).
 const TRANS = { modo: localStorage.getItem('leon-trans') || 'auto', sel: 'N', previa: 'D', rbT: 0, rbBajo: false, danios: 0, ahogado: 0, ltAntes: false };
 let volanteSuave = localStorage.getItem('leon-volante') !== 'rapido';
+// Dirección automática. Umbrales y semianchos de transición en km/h.
+const DIRECCION = {
+  ciudad: 24, carretera: 170, bandaCiudad: 10, bandaCarretera: 20,
+  filtro: .12, confirmar: .2, // segundos de filtrado y de persistencia para el HUD
+  angulo: .54, // radianes en parado
+  lateral: 10.5, // límite aproximado de aceleración lateral (m/s²) sin freno de mano
+  extraRapido: 1.3, // A/T conserva la preferencia de respuesta más rápida
+  // Giro y retorno en 1/s (mayor = más rápido). Curva > 1 afina el centro del stick.
+  rapido:   { giro: 6, retorno: 7, curva: 1.25, sensibilidad: 1 },
+  suave:    { giro: 3, retorno: 6, curva: 1.55, sensibilidad: .94 },
+  muySuave: { giro: 2, retorno: 5, curva: 1.75, sensibilidad: .82 }
+};
+const BATALLA = 2.7; // distancia entre ejes en metros
+const volante = { kmh: null, modo: 'rápido', pendiente: '', tiempo: 0, angulo: 0 };
+
+function direccion(vel, dt) {
+  const d = DIRECCION, kmh = vel * 3.6;
+  const modo = kmh < d.ciudad ? 'rápido' : kmh > d.carretera ? 'muy suave' : 'suave';
+  // La etiqueta exige un cambio sostenido. La física usa una mezcla continua.
+  if (volante.kmh === null) volante.modo = modo;
+  if (modo !== volante.pendiente) { volante.pendiente = modo; volante.tiempo = 0; }
+  volante.tiempo += dt;
+  if (volante.tiempo >= d.confirmar) volante.modo = modo;
+  volante.kmh = lerp(volante.kmh ?? kmh, kmh, -Math.expm1(-dt / d.filtro));
+  function mezcla(limite, banda) {
+    const t = clamp(.5 + (volante.kmh - limite) / (2 * banda), 0, 1);
+    return t * t * (3 - 2 * t);
+  }
+  const a = mezcla(d.ciudad, d.bandaCiudad), b = mezcla(d.carretera, d.bandaCarretera);
+  const valor = k => lerp(lerp(d.rapido[k], d.suave[k], a), d.muySuave[k], b);
+  const entrada = clamp(ENT.giro, -1, 1);
+  const meta = Math.sign(entrada) * Math.pow(Math.abs(entrada), valor('curva'));
+  const tasa = entrada === 0 ? valor('retorno') : valor('giro') * (volanteSuave ? 1 : d.extraRapido);
+  JUG.steer = lerp(JUG.steer, meta, -Math.expm1(-tasa * dt));
+  // Modelo bicicleta: a lateral = v² tan(ángulo) / batalla. Saturación gradual.
+  const v = volante.kmh / 3.6;
+  const maxAng = Math.atan(1 / (1 / Math.tan(d.angulo) + v * v / (BATALLA * d.lateral)));
+  volante.angulo = JUG.steer * maxAng * valor('sensibilidad');
+  return volante.angulo;
+}
 let pausa = true, enJuego = false, sonidoOn = localStorage.getItem('leon-sonido') !== '0';
 
 // ---------- Autos que puedes manejar ----------
@@ -186,7 +226,7 @@ function alternaCrucero() {
   if (TRANS.crucero > 0) { TRANS.crucero = 0; aviso('Acelerador libre'); return; }
   TRANS.crucero = Math.max(.15, ENT.acelCruda || 0); aviso('Acelerador fijo al ' + Math.round(TRANS.crucero * 100) + '% (L3 o freno para soltarlo)');
 }
-function alternaVolante() { volanteSuave = !volanteSuave; localStorage.setItem('leon-volante', volanteSuave ? 'suave' : 'rapido'); aviso('Volante: ' + (volanteSuave ? 'suave' : 'rápido')); }
+function alternaVolante() { volanteSuave = !volanteSuave; localStorage.setItem('leon-volante', volanteSuave ? 'suave' : 'rapido'); aviso('Respuesta del volante: ' + (volanteSuave ? 'suave' : 'rápido')); }
 function subeCambio() {
   const t = TRANS;
   if (t.modo === 'auto') { t.sel = t.sel === 'D' ? 'N' : 'D'; }
@@ -235,6 +275,7 @@ document.addEventListener('click', e => {
 
 // ---------- Colocar el auto ----------
 function colocaEn(c, s, off, dir) {
+  Object.assign(volante, { kmh: null, modo: 'rápido', pendiente: '', tiempo: 0, angulo: 0 });
   const p = c.en(s, off, {});
   JUG.x = p.x; JUG.z = p.z; JUG.y = JUG.yPiso = p.y; JUG.vx = JUG.vz = 0; JUG.yaw = 0; JUG.steer = 0;
   JUG.h = Math.atan2(p.tx * dir, -p.tz * dir); CAMV.yaw = JUG.h; CAMV.listo = false;
@@ -293,16 +334,10 @@ function fisica(dt) {
   const sgn = Math.sign(vF);
   vF -= sgn * Math.min(Math.abs(vF), (.3 + arrastre + .00035 * vF * vF + (a === 0 && fr === 0 ? .7 : 0)) * dt);
   // dirección
-  const gObj = Math.sign(ENT.giro) * Math.pow(Math.abs(ENT.giro), 1.6);   // curva: el centro del stick es más fino
-  // Volante (Jorge 9-dic): el "rápido" es el suave de antes; el suave nuevo es ~55 % menos (a vuelta de rueda en parado sigue dando bien la vuelta)
-  // Jorge (10-dic): en el Bugatti, a menos de 15 km/h el volante gira 30 % más rápido (también en modo suave)
-  const lento = AUTO_ID === 'bugatti' ? lerp(1.3, 1, clamp((Math.abs(vF) * 3.6 - 12) / 3, 0, 1)) : 1;
-  JUG.steer += clamp(gObj - JUG.steer, -1, 1) * Math.min(1, dt * (volanteSuave ? 1.1 : 2.2) * lento);
-  const vel = Math.abs(vF), maxAng = lerp(.5, .06, clamp(vel / 60, 0, 1)) * (volanteSuave ? lerp(.6, .34, clamp(vel / 15, 0, 1)) : .75) * lento;
-  const ang = JUG.steer * maxAng;
-  let objetivo = vF * Math.tan(ang) / 2.7;
+  const vel = Math.abs(vF), ang = direccion(vel, dt);
+  let objetivo = vF * Math.tan(ang) / BATALLA;
   if (ENT.mano && vel > 6) objetivo *= 1.7;
-  JUG.yaw += (objetivo - JUG.yaw) * Math.min(1, dt * (ENT.mano ? 3.5 : 9));
+  JUG.yaw = lerp(JUG.yaw, objetivo, -Math.expm1(-dt * (ENT.mano ? 3.5 : 9)));
   // agarre lateral (con freno de mano derrapa)
   const k = (ENT.mano ? 1.1 : 8.5) * agarre;
   const vRant = vR; vR *= Math.exp(-k * dt);
@@ -404,7 +439,7 @@ function actualizaModelo(dt) {
   g.rotation.set(0, 0, 0); g.rotation.order = 'YZX';
   g.rotation.y = Math.atan2(-JUG.fz, JUG.fx); g.rotation.z = JUG.pitch; g.rotation.x = JUG.roll;
   JUG.giroRueda -= (JUG.vF || 0) / .36 * dt;
-  for (const r of JUG.ruedas) { r.giro.rotation.z = JUG.giroRueda; r.w.rotation.y = r.del ? -JUG.steer * .5 : 0; }
+  for (const r of JUG.ruedas) { r.giro.rotation.z = JUG.giroRueda; r.w.rotation.y = r.del ? -volante.angulo : 0; }
   if (JUG.matCuerpo) JUG.matCuerpo.color.setScalar(.5 + .5 * JUG.salud / 100);
   if (!pausa) humoDe(JUG, JUG.x + JUG.fx * AUTO.humo, JUG.yPiso + 1, JUG.z + JUG.fz * AUTO.humo, dt);
   JUG.calavera.material.color.setHex(ENT.freno > .1 || ENT.mano ? 0xff2020 : TRANS.sel === 'R' ? 0xffffff : CICLO.luces ? 0xc01818 : 0x701010);
@@ -478,7 +513,7 @@ function hud(dt) {
   if (avisoT > 0) { avisoT -= dt; if (avisoT <= 0) $('#aviso').style.opacity = 0; }
   // info
   FPS.n++; FPS.t += dt; if (FPS.t > .5) { FPS.v = Math.round(FPS.n / FPS.t); FPS.n = 0; FPS.t = 0; }
-  $('#info').innerHTML = `Cámara: ${CAM_NOMBRES[CAM_MODO]} · Transmisión: ${TRANS.modo === 'auto' ? 'automática' : 'manual'} · Volante: ${volanteSuave ? 'suave' : 'rápido'} · Choques: ${JUG.choques} · Auto: <b style="color:${JUG.salud > 60 ? '#9ff5c0' : JUG.salud > 30 ? '#ffd166' : '#ff7070'}">${Math.round(JUG.salud)}%</b>${TRANS.crucero > 0 ? ' · <b style="color:#8ecae6">Acelerador fijo ' + Math.round(TRANS.crucero * 100) + '%</b>' : ''}${TRANS.danios ? ' · <b style="color:#ff7070">Daños transmisión: ' + TRANS.danios + '</b>' : ''}${MINI.fps ? ' · ' + FPS.v + ' FPS' : ''}${TRANS.sel === 'N' ? '<br><b style="color:#ffd166">Estás en N (neutral): pulsa RB para meter ' + (TRANS.modo === 'auto' ? 'D' : '1ª') + '</b>' : ''}`;
+  $('#info').innerHTML = `Cámara: ${CAM_NOMBRES[CAM_MODO]} · Transmisión: ${TRANS.modo === 'auto' ? 'automática' : 'manual'} · Volante: ${volante.modo} · Choques: ${JUG.choques} · Auto: <b style="color:${JUG.salud > 60 ? '#9ff5c0' : JUG.salud > 30 ? '#ffd166' : '#ff7070'}">${Math.round(JUG.salud)}%</b>${TRANS.crucero > 0 ? ' · <b style="color:#8ecae6">Acelerador fijo ' + Math.round(TRANS.crucero * 100) + '%</b>' : ''}${TRANS.danios ? ' · <b style="color:#ff7070">Daños transmisión: ' + TRANS.danios + '</b>' : ''}${MINI.fps ? ' · ' + FPS.v + ' FPS' : ''}${TRANS.sel === 'N' ? '<br><b style="color:#ffd166">Estás en N (neutral): pulsa RB para meter ' + (TRANS.modo === 'auto' ? 'D' : '1ª') + '</b>' : ''}`;
   minimapa();
 }
 const FPS = { n: 0, t: 0, v: 0 };
