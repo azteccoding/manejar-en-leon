@@ -10,6 +10,7 @@ const TRANS = { modo: localStorage.getItem('leon-trans') || 'auto', sel: 'N', pr
 let volanteSuave = localStorage.getItem('leon-volante') !== 'rapido';
 // Dirección automática. Umbrales y semianchos de transición en km/h.
 const DIRECCION = {
+  volantazo: { giro: 24, anguloExtra: .65 }, // Stick derecho: respuesta en 1/s y aumento máximo de ángulo
   ciudad: 24, carretera: 170, bandaCiudad: 10, bandaCarretera: 20,
   filtro: .12, confirmar: .2, // segundos de filtrado y de persistencia para el HUD
   angulo: .54, // radianes en parado
@@ -39,13 +40,16 @@ function direccion(vel, dt) {
   const a = mezcla(d.ciudad, d.bandaCiudad), b = mezcla(d.carretera, d.bandaCarretera);
   const valor = k => lerp(lerp(d.rapido[k], d.suave[k], a), d.muySuave[k], b);
   const entrada = clamp(ENT.giro, -1, 1);
-  const meta = Math.sign(entrada) * Math.pow(Math.abs(entrada), valor('curva'));
-  const tasa = entrada === 0 ? valor('retorno') : valor('giro') * (volanteSuave ? 1 : d.extraRapido);
+  const meta = ENT.volantazo ? entrada : Math.sign(entrada) * Math.pow(Math.abs(entrada), valor('curva'));
+  const tasa = ENT.volantazo ? d.volantazo.giro :
+    entrada === 0 ? valor('retorno') : valor('giro') * (volanteSuave ? 1 : d.extraRapido);
   JUG.steer = lerp(JUG.steer, meta, -Math.expm1(-tasa * dt));
   // Modelo bicicleta: a lateral = v² tan(ángulo) / batalla. Saturación gradual.
   const v = volante.kmh / 3.6;
   const maxAng = Math.atan(1 / (1 / Math.tan(d.angulo) + v * v / (BATALLA * d.lateral)));
-  volante.angulo = JUG.steer * maxAng * valor('sensibilidad');
+  // El giro extra entra y sale gradualmente, incluso al pulsar R3 en plena curva.
+  volante.extra = lerp(volante.extra ?? 0, ENT.volantazo ? Math.abs(entrada) : 0, -Math.expm1(-d.volantazo.giro * dt));
+  volante.angulo = JUG.steer * maxAng * valor('sensibilidad') * (1 + volante.extra * d.volantazo.anguloExtra);
   return volante.angulo;
 }
 let pausa = true, enJuego = false, sonidoOn = localStorage.getItem('leon-sonido') !== '0';
@@ -130,6 +134,7 @@ const zm = v => Math.abs(v) < .14 ? 0 : (v - Math.sign(v) * .14) / .86;
 let padPrev = [];
 const ENT = { acel: 0, freno: 0, reversa: 0, giro: 0, mano: false, claxon: false, atras: false, mx: 0, my: 0 };
 function leeEntrada() {
+  ENT.volantazo = false;
   const p = leePad(); const b = i => !!(p && p.buttons[i] && p.buttons[i].pressed);
   const bv = i => p && p.buttons[i] ? p.buttons[i].value : 0;
   let acel = 0, freno = 0, reversa = 0, giro = 0, mx = 0, my = 0;
@@ -142,14 +147,17 @@ function leeEntrada() {
     acel = Math.pow(clamp((acel - .04) / .96, 0, 1), 2.2);
     giro = zm(p.axes[0] || 0); mx = zm(p.axes[2] || 0); my = zm(p.axes[3] || 0);
     if (p.mapping !== 'standard' && p.axes.length >= 6) { mx = zm(p.axes[3] || 0); my = zm(p.axes[4] || 0); }
-    if (ENT.r3 && !mapaGrandeAbierto()) { if (Math.abs(mx) > Math.abs(giro)) giro = mx; mx = 0; my = 0; }   // R3 activado: el stick derecho también es volante
+    if (!b(11) && !mapaGrandeAbierto()) {
+      if (mx !== 0) { giro = mx; ENT.volantazo = true; }
+      mx = my = 0;
+    }
   }
   const k = c => TECLAS.has(c);
   if (k('KeyW') || k('ArrowUp')) acel = 1;
   ENT.acelCruda = acel;
   if (k('KeyS') || k('ArrowDown')) freno = 1;
-  if (k('KeyA') || k('ArrowLeft')) giro = -1;
-  if (k('KeyD') || k('ArrowRight')) giro = 1;
+  if (k('KeyA') || k('ArrowLeft')) { giro = -1; ENT.volantazo = false; }
+  if (k('KeyD') || k('ArrowRight')) { giro = 1; ENT.volantazo = false; }
   if (k('KeyQ')) mx = -1; if (k('KeyE')) mx = 1;
   // L3: acelerador fijo (se suelta con freno, freno de mano o L3 otra vez)
   if (TRANS.crucero > 0) { if (freno > .1 || b(1) || k('Space')) { TRANS.crucero = 0; aviso('Acelerador libre'); } else acel = Math.max(acel, TRANS.crucero); }
@@ -170,7 +178,6 @@ function leeEntrada() {
       if (nuevo(0)) { if (b(4)) { TRANS.pideR = true; TRANS.lbUsado = true; } else alternaVolante(); } // LB + A = meter/sacar reversa; A sola = volante
       if (b(4)) TRANS.lbAbajo = true; else if (TRANS.lbAbajo) { TRANS.lbAbajo = false; if (!TRANS.lbUsado) alternaLuces(); TRANS.lbUsado = false; } // LB solo (al soltarlo) = luces
       if (nuevo(10)) alternaCrucero();
-      if (nuevo(11)) { ENT.r3 = !ENT.r3; aviso(ENT.r3 ? 'R3: el stick derecho ahora maneja, igual que el izquierdo (R3 otra vez = cámara)' : 'R3: el stick derecho vuelve a mover la cámara'); }   // Jorge 10-dic
       if (nuevo(8)) toggleMapa();
       // cruceta: ↑ ↓ cambios (sube / baja), ← → zoom del minimapa
       // cruceta ↑↓ = palanca: R ⇄ N ⇄ D (manual: R ⇄ N ⇄ 1ª ⇄ 2ª …). Abajo desde N mete la reversa.
@@ -188,7 +195,9 @@ function leeEntrada() {
 const GUIA = [
   ['Acelerar', 'RT', 'W  o  ↑'],
   ['Frenar', 'LT', 'S  o  ↓'],
-  ['Volante', 'Stick izquierdo', 'A / D  o  ← →'],
+  ['Dirección normal', 'Stick izquierdo', 'A / D  o  ← →'],
+  ['Volantazo (giro súper rápido)', 'Stick derecho ← → sin pulsar R3', '—'],
+  ['Mirar alrededor (abajo = atrás)', 'Mantén R3 y mueve el stick derecho', 'Q / E · B atrás'],
   ['Palanca R · N · D (abajo = reversa)', 'Cruceta ↑ ↓', 'G cambio · V baja (manual)'],
   ['Cambio N ↔ D (manual: toque sube, mantener baja)', 'RB', 'G'],
   ['Meter / sacar reversa (andando se daña)', 'Cruceta ↓↓  o  LB + A', 'X'],
@@ -196,10 +205,8 @@ const GUIA = [
   ['Freno de mano', 'B', 'Espacio'],
   ['Claxon', 'X', 'H'],
   ['Acelerador fijo', 'L3 (presionar stick izq.)', 'K'],
-  ['Stick derecho maneja como el izquierdo (otra vez = cámara)', 'R3 (presionar stick der.)', '—'],
   ['Volante suave / rápido', 'A', 'T'],
   ['Cambiar cámara', 'Y', 'C'],
-  ['Mirar alrededor (abajo = atrás)', 'Stick derecho', 'Q / E · B atrás'],
   ['Volver al camino', '—', 'R'],
   ['Mapa grande', 'View', 'M'],
   ['Zoom del minimapa', 'Cruceta ← →', '+ / −'],
@@ -275,6 +282,7 @@ document.addEventListener('click', e => {
 
 // ---------- Colocar el auto ----------
 function colocaEn(c, s, off, dir) {
+  volante.extra = 0;
   Object.assign(volante, { kmh: null, modo: 'rápido', pendiente: '', tiempo: 0, angulo: 0 });
   const p = c.en(s, off, {});
   JUG.x = p.x; JUG.z = p.z; JUG.y = JUG.yPiso = p.y; JUG.vx = JUG.vz = 0; JUG.yaw = 0; JUG.steer = 0;
