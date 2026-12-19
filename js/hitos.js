@@ -74,7 +74,6 @@ function plazaFundadores(x, z, m = 42) {   // m = medio lado de la plaza (la rea
   reserva(x - m - 3, z - m - 3, x + m + 3, z + m + 3);
   const piso = new Geo(); piso.quad([x - m, .2, z + m], [x + m, .2, z + m], [x + m, .2, z - m], [x - m, .2, z - m], [0, 0, m / 2, 0, m / 2, m / 2, 0, m / 2]);
   scene.add(piso.malla(new THREE.MeshLambertMaterial({ map: tex('piso-plaza-principal', () => TX.cantera().image) }), 'plaza-fundadores'));
-  for (const [px, pz, w, d] of [[x, z + m, m * 2, .6], [x, z - m, m * 2, .6], [x + m, z, .6, m * 2], [x - m, z, .6, m * 2]]) { g.caja(px, 0, pz, w, .5, d, 0, col3(CANTERA2)); colAgrega({ x: px, z: pz, hx: w / 2, hz: d / 2, a: 0 }); }
   for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]]) ARBOLES.push([x + i * a, z + j * a, 6, 3, '#3f6e2c', 1]);
   // Fuente de los Leones (fotos reales): gran pileta circular de cantera rosada con borde en talud; al centro una plataforma de cantera
   // clara y un núcleo de piedra oscura con CUATRO cabezas de león (melena, fauces abiertas que echan agua) y sus garras hacia afuera;

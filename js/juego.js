@@ -5,7 +5,7 @@
 const JUG = { x: 0, z: 0, y: 0, yPiso: 0, h: 0, vx: 0, vz: 0, yaw: 0, steer: 0, fx: 0, fz: -1, kmh: 0, marcha: 1, rpm: 1000, choques: 0, proy: new Map(), sup: null, ultimo: null, pitch: 0, roll: 0, giroRueda: 0 };
 let CAM_MODO = +(localStorage.getItem('leon-cam') || 0);
 const CAM_NOMBRES = ['Persecución', 'Lejana', 'Cofre'];
-// Transmisión: 'auto' (N/D/R con RB) o 'manual' (RB sube, mantener RB baja). Volante: suave (por defecto) o rápido (A).
+// Transmisión: 'auto' (N/D/R con RB) o 'manual' (RB sube, mantener RB baja). Volante: suave (por defecto) o rápido (T).
 const TRANS = { modo: localStorage.getItem('leon-trans') || 'auto', sel: 'N', previa: 'D', rbT: 0, rbBajo: false, danios: 0, ahogado: 0, ltAntes: false };
 let volanteSuave = localStorage.getItem('leon-volante') !== 'rapido';
 // Dirección automática. Umbrales y semianchos de transición en km/h.
@@ -15,7 +15,7 @@ const DIRECCION = {
   filtro: .12, confirmar: .2, // segundos de filtrado y de persistencia para el HUD
   angulo: .54, // radianes en parado
   lateral: 10.5, // límite aproximado de aceleración lateral (m/s²) sin freno de mano
-  extraRapido: 1.3, // A/T conserva la preferencia de respuesta más rápida
+  extraRapido: 1.3, // T conserva la preferencia de respuesta más rápida
   // Giro y retorno en 1/s (mayor = más rápido). Curva > 1 afina el centro del stick.
   rapido:   { giro: 6, retorno: 7, curva: 1.25, sensibilidad: 1 },
   suave:    { giro: 3, retorno: 6, curva: 1.55, sensibilidad: .94 },
@@ -175,7 +175,7 @@ function leeEntrada() {
     if (mapaGrandeAbierto()) mapaPad(nuevo, mx, my);
     else if (!pausa) {
       if (nuevo(3)) cambiaCamara();
-      if (nuevo(0)) { if (b(4)) { TRANS.pideR = true; TRANS.lbUsado = true; } else alternaVolante(); } // LB + A = meter/sacar reversa; A sola = volante
+      if (nuevo(0)) { if (b(4)) { TRANS.pideR = true; TRANS.lbUsado = true; } else DIN.aceptar = true; }
       if (b(4)) TRANS.lbAbajo = true; else if (TRANS.lbAbajo) { TRANS.lbAbajo = false; if (!TRANS.lbUsado) alternaLuces(); TRANS.lbUsado = false; } // LB solo (al soltarlo) = luces
       if (nuevo(10)) alternaCrucero();
       if (nuevo(8)) toggleMapa();
@@ -205,7 +205,8 @@ const GUIA = [
   ['Freno de mano', 'B', 'Espacio'],
   ['Claxon', 'X', 'H'],
   ['Acelerador fijo', 'L3 (presionar stick izq.)', 'K'],
-  ['Volante suave / rápido', 'A', 'T'],
+  ['Aceptar misión', 'A', 'Enter'],
+  ['Volante suave / rápido', '—', 'T'],
   ['Cambiar cámara', 'Y', 'C'],
   ['Volver al camino', '—', 'R'],
   ['Mapa grande', 'View', 'M'],
@@ -220,6 +221,7 @@ pintaGuia();
 function teclaUna(c) {
   if (mapaGrandeAbierto()) { if (c === 'KeyM' || c === 'Escape' || c === 'KeyP' || c === 'F10') toggleMapa(); if (c === 'Equal' || c === 'NumpadAdd') zoomMapaGrande(1.5); if (c === 'Minus' || c === 'NumpadSubtract') zoomMapaGrande(1 / 1.5); return; }
   if (pausa) { if (c === 'ArrowUp' || c === 'KeyW') mueveFoco(-1); if (c === 'ArrowDown' || c === 'KeyS') mueveFoco(1); if (c === 'Enter' || c === 'Space') activaFoco(); if ((c === 'Escape' || c === 'KeyP' || c === 'F10') && enJuego) cierraPausa(); return; }
+  if (c === 'Enter') DIN.aceptar = true;
   if (c === 'KeyK') alternaCrucero();
   if (c === 'KeyX') TRANS.pideR = true;
   if (c === 'KeyL') alternaLuces();
@@ -288,7 +290,7 @@ function colocaEn(c, s, off, dir) {
   JUG.x = p.x; JUG.z = p.z; JUG.y = JUG.yPiso = p.y; JUG.vx = JUG.vz = 0; JUG.yaw = 0; JUG.steer = 0;
   JUG.h = Math.atan2(p.tx * dir, -p.tz * dir); CAMV.yaw = JUG.h; CAMV.listo = false;
 }
-function irA(k) { const l = LUGARES[k]; if (!l) return; colocaEn(l.c, l.s, l.off, l.dir); ZONA.actual = null; TRANS.sel = 'N'; }
+function irA(k) { const l = LUGARES[k]; if (!l) return; if (DIN.trabajo?.tipo === 'reto') terminaReto('Reto cancelado por viaje rápido'); colocaEn(l.c, l.s, l.off, l.dir); ZONA.actual = null; TRANS.sel = 'N'; }
 function recoloca() {
   const ref = JUG.ultimo; if (!ref) return irA('centro');
   const c = ref.c; const fx = Math.sin(JUG.h), fz = -Math.cos(JUG.h);

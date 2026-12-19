@@ -11,7 +11,7 @@ León al Volante es un juego de conducción 3D ambientado en León, Guanajuato. 
 2. Si usas mando, conéctalo y pulsa un botón para que el navegador lo detecte. Elige auto y punto de salida.
 3. Si aparece **N**, estás en neutral. Pulsa **RB** o **G** para pasar a **D** en automático. Acelera con **RT** o **W**.
 4. Prueba el stick izquierdo en una curva amplia. Para una maniobra repentina mueve el derecho hacia un lado. Para mirar sin dar un volantazo, mantén R3 antes de moverlo y céntralo antes de soltar R3.
-5. Abre el mapa con **View** o **M**. Para ganar tus primeras guacamayas busca una luz verde, recoge el encargo y sigue la señal hasta su destino.
+5. Abre el mapa con **View** o **M**. Para ganar tus primeras guacamayas busca una luz verde, baja de 18 km/h y pulsa A o Enter para recoger el encargo y sigue la señal hasta su destino.
 
 ## Controles
 
@@ -24,7 +24,8 @@ León al Volante es un juego de conducción 3D ambientado en León, Guanajuato. 
 | Mirar atrás | Mantener R3 y llevar el stick hacia abajo | B |
 | Cambiar cámara | Y | C |
 | Freno de mano | B | Espacio |
-| Alternar respuesta suave o rápida | A | T |
+| Alternar respuesta suave o rápida | — | T |
+| Aceptar misión | A | Enter |
 | Cambio automático N ↔ D | RB | G |
 | Subir o bajar en manual | Toque de RB o mantenerlo 0.4 s | G y V |
 | Seleccionar marcha | Cruceta ↑ y ↓ | G, V y X según el modo |
@@ -62,7 +63,7 @@ En automático, desde D pulsa dos veces ↓ para pasar por N y llegar a R. En re
 | 24 a 170 km/h, ambos incluidos | Suave | Recorrer calles y avenidas |
 | Más de 170 km/h | Muy suave | Corregir la trayectoria con precisión |
 
-La velocidad se filtra y los perfiles se mezclan alrededor de los umbrales. El tablero espera 0.2 segundos de cambio sostenido. El ángulo máximo disminuye con la velocidad y el volante vuelve gradualmente al centro. A o T modifica la rapidez de respuesta dentro de los perfiles.
+La velocidad se filtra y los perfiles se mezclan alrededor de los umbrales. El tablero espera 0.2 segundos de cambio sostenido. El ángulo máximo disminuye con la velocidad y el volante vuelve gradualmente al centro. T modifica la rapidez de respuesta dentro de los perfiles.
 
 El stick derecho usa una respuesta lineal con una tasa de giro de 24 por segundo. A fondo, el ángulo puede aumentar hasta un 65 % sobre el normal de esa velocidad. La zona muerta de los sticks es del 14 %.
 
@@ -94,13 +95,18 @@ Al ir a un destino se recoloca el auto y la transmisión queda en neutral. Si qu
 
 ## Economía, encargos y talleres
 
-Empiezas con dos guacamayas. Una cebadina vale dos guacamayas. El juego representa la guacamaya como una torta y la cebadina como una bebida.
+Empiezas con dos guacamayas. Una cebadina vale dos guacamayas. Los cobros usan primero una cebadina por cada par de guacamayas. Si pagas una guacamaya con una cebadina, recibes una guacamaya de cambio. El juego representa la guacamaya como una torta y la cebadina como una bebida.
 
 | Trabajo | Cómo empezar | Pago al completar |
 |---|---|---|
+| Luz naranja del Templo Expiatorio | Pulsa A o Enter en Madero y cruza la luz de la Central de Autobuses en 45 s | 1 cebadina |
+| Luz naranja de la Fuente de los Leones | Cruza bajo el Puente del Milenio en 129 s (2 min 9 s). | 2 cebadinas |
+| Luz naranja del Ovni | Pulsa A o Enter al sur de la glorieta y cruza la luz frente a Altacia en 90 s | 1 cebadina |
 | Encargo verde | Recoge un paquete o mensaje y llévalo a la siguiente señal | 1 guacamaya |
 | Encargo morado | Transporta mercancía ilícita. Si una patrulla observa la recogida o entrega, se activa un delito | 3 guacamayas |
 | Pasaje | Espera cerca de la Central de Autobuses por debajo de 12 km/h durante dos horas del juego | 2 cebadinas |
+
+Acepta los encargos y el pasaje con A o Enter cuando aparezca el aviso. En las contrarrelojes puedes cruzar la meta sin frenar. El viaje rápido cancela el reto.
 
 La espera de pasaje equivale a unos dos minutos de simulación activa. Si te alejas demasiado de la Central, pierdes la espera acumulada. El destino del pasaje se elige al azar.
 

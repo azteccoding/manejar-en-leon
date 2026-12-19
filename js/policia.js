@@ -329,13 +329,13 @@ function talleres(dt) {
   const enOvni = Math.hypot(JUG.x - GLO.x, JUG.z - GLO.z) < GLO.r - 6, quien = enOvni ? '🛸 El ovni' : '☪ En la Media Luna Roja del Puente del Amor te';
   if (!enOvni && !enAmor && JUG.kmh > 8) DIN.avisoOvni = false;   // al irte (o moverte) se puede volver a intentar
   if ((enOvni || enAmor) && JUG.salud < 100 && !DIN.avisoOvni) { DIN.avisoOvni = true; const c = precio(PRECIO.carroceria);
-    if (paga(c)) { JUG.salud = 100; JUG.choques = 0; aviso(quien + (enOvni ? ' arregló' : ' arreglaron') + ' tu carrocería por ' + txtDinero(c) + ': como nueva'); }
+    if (paga(c)) { JUG.salud = 100; JUG.choques = 0; aviso(quien + (enOvni ? ' arregló' : ' arreglaron') + ' tu carrocería por ' + DIN.ultimoPago + ': como nueva'); }
     else aviso('Arreglar la carrocería cuesta ' + txtDinero(c) + ' y no te alcanza'); }
   // Explora: la transmisión
   const ex = HITOS.find(h => h.n === 'Parque Explora'), enEx = ex && Math.hypot(JUG.x - ex.x, JUG.z - ex.z) < 75;
   if (!enEx) DIN.avisoExp = false;
   else if (TRANS.danios > 0 && JUG.kmh < 30 && !DIN.avisoExp) { DIN.avisoExp = true; const c = precio(PRECIO.transmision);
-    if (paga(c)) { TRANS.danios = 0; aviso('🔧 En el Parque Explora te arreglaron la transmisión por ' + txtDinero(c)); }
+    if (paga(c)) { TRANS.danios = 0; aviso('🔧 En el Parque Explora te arreglaron la transmisión por ' + DIN.ultimoPago); }
     else aviso('🔧 Arreglar la transmisión cuesta ' + txtDinero(c) + ' y no te alcanza'); }
   // Feria: pintura (4 veces por juego)
   const fe = HITOS.find(h => h.n === 'Feria de León'), dentro = fe && Math.hypot(JUG.x - fe.x, JUG.z - fe.z) < 150;
@@ -350,7 +350,7 @@ function talleres(dt) {
   const cP = precio(PRECIO.pintura);
   if (!paga(cP)) { _menuPintura(false); aviso('🎨 La pintura cuesta ' + txtDinero(cP) + ' y no te alcanza'); return; }
   const [n, hex] = PINTURAS[elegido]; pintaAuto(hex); POLI.pinturas++; _menuPintura(false);
-  if (POLI.nivel === 3) { POLI.nivel = 1; for (const v of POLI.patrullas) if ((v.poli.estado === 'persigue' || v.poli.estado === 'bloqueo') && v !== POLI.testigo) { v.poli.bloqueo = null; if (v.poli.reserva) poliRespawn(v); else { v.poli.estado = 'ronda'; _aCarrilCercano(v); } } POLI.tPersec = 0; POLI.tSinVer = 0; aviso('🎨 Auto pintado de ' + n.toLowerCase() + ': ya no te buscan por delito grave, solo por infracción'); }
-  else if (POLI.nivel === 2) { aviso('🎨 Auto pintado de ' + n.toLowerCase()); }
-  else aviso('🎨 Auto pintado de ' + n.toLowerCase());
+  if (POLI.nivel === 3) { POLI.nivel = 1; for (const v of POLI.patrullas) if ((v.poli.estado === 'persigue' || v.poli.estado === 'bloqueo') && v !== POLI.testigo) { v.poli.bloqueo = null; if (v.poli.reserva) poliRespawn(v); else { v.poli.estado = 'ronda'; _aCarrilCercano(v); } } POLI.tPersec = 0; POLI.tSinVer = 0; aviso('🎨 Auto pintado de ' + n.toLowerCase() + ' por ' + DIN.ultimoPago + ': ya no te buscan por delito grave, solo por infracción'); }
+  else if (POLI.nivel === 2) { aviso('🎨 Auto pintado de ' + n.toLowerCase() + ' por ' + DIN.ultimoPago); }
+  else aviso('🎨 Auto pintado de ' + n.toLowerCase() + ' por ' + DIN.ultimoPago);
 }

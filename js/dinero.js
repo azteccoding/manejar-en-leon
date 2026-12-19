@@ -6,9 +6,9 @@
 //  · Pasaje: esperas 2 horas (del reloj del juego) en la Central de Autobuses y llevas a los pasajeros a un lugar al azar = 2 cebadinas.
 //  · Precios: pintura 1, carrocería 1, transmisión 2.  Después de las 8 pm al doble; con infracción, delito o delito grave al triple.
 // =====================================================================
-const DIN = { guac: 2, ceb: 0, deuda: 0, ofertas: [], trabajo: null, espera: 0, tTxt: 0, avisoOvni: false, avisoExp: false };
+const DIN = { aceptar: false, guac: 2, ceb: 0, deuda: 0, ofertas: [], trabajo: null, espera: 0, tTxt: 0, avisoOvni: false, avisoExp: false };
 const PRECIO = { pintura: 1, carroceria: 1, transmision: 2 };
-const COLOR_ENCARGO = { verde: 0x39ff6a, morada: 0xc04dff, pasaje: 0x3fd7ff };
+const COLOR_ENCARGO = { verde: 0x39ff6a, morada: 0xc04dff, reto: 0xffa020, pasaje: 0x3fd7ff };
 
 function precio(base) {
   const h = CICLO.hora, noche = h >= 20 || h < 6;
@@ -16,10 +16,19 @@ function precio(base) {
 }
 function txtDinero(n) { return n + (n === 1 ? ' guacamaya' : ' guacamayas'); }
 function saldo() { return DIN.guac + 2 * DIN.ceb; }
-function paga(n) {   // primero guacamayas; si faltan, se cambia una cebadina por 2 guacamayas
+function txtCebadinas(n) { return n + (n === 1 ? ' cebadina' : ' cebadinas'); }
+function paga(n) {
   if (saldo() < n) return false;
-  if (DIN.guac >= n) DIN.guac -= n;
-  else { const r = n - DIN.guac, k = Math.ceil(r / 2); DIN.guac = k * 2 - r; DIN.ceb -= k; }
+  // Usa una cebadina por par. Si falta la última guacamaya, devuelve el cambio.
+  const pares = Math.min(DIN.ceb, Math.floor(n / 2));
+  const resto = n - 2 * pares;
+  const cambio = resto > DIN.guac ? 1 : 0;
+  DIN.ceb -= pares + cambio;
+  DIN.guac += 2 * cambio - resto;
+  const pago = [];
+  if (pares + cambio) pago.push(txtCebadinas(pares + cambio));
+  if (resto && !cambio) pago.push(txtDinero(resto));
+  DIN.ultimoPago = pago.join(' y ') + (cambio ? ' con 1 guacamaya de cambio' : '');
   pintaCartera(true); return true;
 }
 function cobra(g, c) {   // lo que ganas paga primero tu deuda (en guacamayas)
@@ -31,7 +40,7 @@ function cobra(g, c) {   // lo que ganas paga primero tu deuda (en guacamayas)
 //  infracción: 4 guacamayas (o 2 cebadinas); si no te alcanza, te quitan lo que traes y quedas a deber el resto
 function cobraMulta() {
   const n = 4;
-  if (paga(n)) return '📝 Te infraccionaron: pagaste ' + txtDinero(n);
+  if (paga(n)) return '📝 Te infraccionaron: pagaste ' + DIN.ultimoPago;
   const falta = n - saldo(); DIN.guac = 0; DIN.ceb = 0; DIN.deuda += falta; pintaCartera(true);
   return '📝 Te infraccionaron: te quitaron lo que traías y quedas a deber ' + txtDinero(falta);
 }
@@ -130,7 +139,44 @@ function _teVieron(que) {
 function _lejos(p) { const d = Math.hypot(p.x - JUG.x, p.z - JUG.z); return d < 1000 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(1) + ' km'; }
 function _llego(p, r = 9) { return Math.hypot(p.x - JUG.x, p.z - JUG.z) < r && JUG.kmh < 18; }
 
+function agregaRetos() {
+  const lm = LUGARES.altacia.c;
+  const [fx, fz] = TRAZO.lugares.fundadores.c;
+  const puente = zEnCamino(lm, oX(5190) - 48); // tablero de puertaMilenio
+  const rutas = [
+    ['Fuente de los Leones', { x: fx + 13, z: fz, y: .2 },
+      'Puente del Milenio', lm.en(puente.s, 10.75, {}), 129, 2],
+    ['Templo Expiatorio', LUGARES.expiatorio.c.en(EXP.s, 2.25, {}),
+      'Central de Autobuses', caminoPorNombre('Central de Autobuses').en(52, 0, {}), 45],
+    ['Ovni', { x: GLO.x, z: GLO.z + GLO.r },
+      'Altacia', lm.en(frenteA(lm, [5223, 3746], 0).s, -10.75, {}), 90]
+  ];
+  for (const [inicio, A, destino, B, segundos, premio = 1] of rutas) {
+    const o = { tipo: 'reto', A, B, inicio, destino, segundos, premio, g: hazDeLuz(COLOR_ENCARGO.reto) };
+    _colocaHaz(o, A);
+    DIN.ofertas.push(o);
+  }
+}
+function terminaReto(mensaje) {
+  quitaHaz(DIN.trabajo.g);
+  DIN.trabajo = null;
+  DIN.tTxt = 0;
+  pintaEncargo('');
+  aviso(mensaje);
+}
+function actualizaReto(o, dt) {
+  o.segundos -= dt;
+  if (o.segundos < 0) return terminaReto('Se acabó el tiempo. Regresa a ' + o.inicio + ' para reintentar');
+  if (Math.hypot(JUG.x - o.B.x, JUG.z - o.B.z) <= 20) {
+    cobra(0, o.premio);
+    return terminaReto('🏁 ¡Llegaste a ' + o.destino + '! +' + txtCebadinas(o.premio) + ' 🥤');
+  }
+  pintaEncargo('🏁 ' + o.destino + ' · <b>' + Math.ceil(o.segundos) + ' s</b><br>' + _lejos(o.B) + ' · Cruza la luz naranja · ' + o.premio + ' 🥤');
+}
+
 function actualizaDinero(dt, t) {
+  const aceptar = DIN.aceptar;
+  DIN.aceptar = false;
   if (!enJuego) return;
   if (!document.getElementById('cartera')) { pintaCartera(); puntosAmor(); }
   // pulso de las luces
@@ -139,6 +185,7 @@ function actualizaDinero(dt, t) {
   for (const g of hazes) if (g) { const m = g.userData.mats; m[0].opacity = .22 * pul; m[1].opacity = .55 * pul; m[2].opacity = .7 * pul; }
   const W = DIN.trabajo;
   if (W) {
+    if (W.tipo === 'reto') return actualizaReto(W, dt);
     if (_llego(W.B)) {
       quitaHaz(W.g); DIN.trabajo = null;
       if (W.tipo === 'pasaje') { cobra(0, 2); aviso('🥤 Los pasajeros se bajaron en ' + W.B.calle + ': +2 cebadinas'); }
@@ -152,20 +199,32 @@ function actualizaDinero(dt, t) {
     return;
   }
   // ofertas: solo 2 verdes y 1 morada en TODA la ciudad (Jorge 10-dic): búscalas en el mapa grande
-  const nV = DIN.ofertas.filter(o => o.tipo === 'verde').length, nM = DIN.ofertas.length - nV;
+  if (!DIN.ofertas.length) agregaRetos();
+  const nV = DIN.ofertas.filter(o => o.tipo === 'verde').length, nM = DIN.ofertas.filter(o => o.tipo === 'morada').length;
   if (nV < 2 || nM < 1) { const o = _nuevaOferta(nV < 2 ? 'verde' : 'morada'); if (o) { _colocaHaz(o, o.A); DIN.ofertas.push(o); } }
   for (const o of DIN.ofertas) if (o.g) o.g.visible = true;
   // recoger un encargo
-  for (const o of DIN.ofertas) if (_llego(o.A)) {
+  for (const o of DIN.ofertas) {
+    const reto = o.tipo === 'reto';
+    if (reto ? Math.hypot(JUG.x - o.A.x, JUG.z - o.A.z) > 22 : !_llego(o.A)) continue;
+    DIN.tTxt = 0;
+    if (!aceptar) {
+      const detalle = reto ? o.inicio + ' → ' + o.destino + ' · ' + o.segundos + ' s · ' + o.premio + ' 🥤'
+        : o.que + ' → ' + o.B.calle + ' · ' + o.paga + ' 🥪';
+      pintaEncargo(detalle + '<br><b>A / Enter para aceptar</b>');
+      return;
+    }
     DIN.ofertas.splice(DIN.ofertas.indexOf(o), 1); for (const q of DIN.ofertas) quitaHaz(q.g); DIN.ofertas.length = 0;
     _colocaHaz(o, o.B); DIN.trabajo = o; DIN.espera = 0;
+    if (reto) return actualizaReto(o, 0);
+    pintaEncargo('');
     aviso(o.tipo === 'morada' ? '💜 Recogiste ' + o.que + '. Llévala a ' + o.B.calle : '📦 Recogiste ' + o.que + '. Llévalo a ' + o.B.calle);
     if (o.tipo === 'morada') _teVieron('recogiendo mercancía ilícita');
     return;
   }
   // Central de Autobuses: esperar 2 horas del juego por pasaje
   const cen = HITOS.find(h => h.n === 'Central de Autobuses');
-  let txt = '🟢 Luz verde: paquete (1 🥪) · 🟣 Luz morada: ilícito (3 🥪)<br><small>Búscalas en el mapa grande (Back o M)</small><br><small>🚌 O espera 2 horas en la Central de Autobuses por pasaje (2 🥤)</small>';
+  let txt = '🟢 Paquete · 🟣 Ilícito · 🟠 Contrarreloj<br><small>Expiatorio → Central · Ovni → Altacia<br>Fuente de los Leones → Puente del Milenio<br>Mapa con Back / M · A / Enter para aceptar<br>🚌 Pasaje en la Central tras 2 h de juego</small>';
   if (cen) {
     const d = Math.hypot(cen.x - JUG.x, cen.z - JUG.z);
     if (d < 110) {
@@ -173,6 +232,9 @@ function actualizaDinero(dt, t) {
       const h = Math.floor(DIN.espera), m = Math.floor((DIN.espera % 1) * 60);
       txt = `🚌 Esperando pasaje en la Central: <b>${h}:${m < 10 ? '0' : ''}${m}</b> de 2:00<br><small>Quédate quieto o despacio adentro de la Central</small>`;
       if (DIN.espera >= 2) {
+        DIN.espera = 2;
+        DIN.tTxt = 0;
+        if (!aceptar) return pintaEncargo('🚕 Pasaje listo · 2 🥤<br><b>A / Enter para aceptar</b>');
         const B = _puntoCalle(JUG.x, JUG.z, 1200, 4500) || _puntoCalle(JUG.x, JUG.z, 600, 9000);
         if (B) { for (const q of DIN.ofertas) quitaHaz(q.g); DIN.ofertas.length = 0; DIN.espera = 0;
           const o = { tipo: 'pasaje', B, g: hazDeLuz(COLOR_ENCARGO.pasaje) }; _colocaHaz(o, B); DIN.trabajo = o;
