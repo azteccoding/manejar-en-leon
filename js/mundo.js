@@ -644,22 +644,77 @@ function centro() {
   conMarco(EXP.mx, EXP.mz, EXP.mang, () => { expiatorio(); plazaExpiatorio(); }, 0, EXP.z);
   hitosExtras();
 }
+// Coordenadas de la plaza: +x hacia Portal Aldama, +z hacia Madero.
+function jardinPrincipal() {
+  const g = DEC.vc, centro = 5;
+  const piedra = col3('#c8aa91'), hierro = col3('#26493d');
+  // La cantera queda a la vista en los andadores y en la glorieta del kiosco.
+  // Cada sector se recorta contra los dos ejes y el sendero diagonal del plano.
+  function cesped(borde, color, inicio, fin) {
+    const forma = new THREE.Shape();
+    borde.forEach(([x, z], i) => {
+      if (i) forma.lineTo(x, -z);
+      else forma.moveTo(x, -z);
+    });
+    // La separación entre lados opuestos es de seis metros, incluso al llegar al anillo.
+    for (let i = 0; i <= 12; i++) {
+      const t = fin + (inicio - fin) * i / 12;
+      forma.lineTo(11 * Math.cos(t), -11 * Math.sin(t));
+    }
+    g.agregaGeom(new THREE.ShapeGeometry(forma), mat4(0, .26, centro, 0, 1, 1, 1, -Math.PI / 2), col3(color));
+  }
+  const cuarto = Math.PI / 2, margen = Math.asin(3 / 11), diagonalNO = -Math.atan2(26, 21);
+  cesped([[21, 3], [21, 26], [3, 26]], '#74984e', margen, cuarto - margen);
+  cesped([[-3, 26], [-21, 26], [-21, 3]], '#699347', cuarto + margen, Math.PI - margen);
+  cesped([[-21, -3], [-21, -26], [-3, -26]], '#769d51', -Math.PI + margen, -cuarto - margen);
+  cesped([[3, -26], [17.5, -26]], '#71964a', -cuarto + margen, diagonalNO - .2);
+  cesped([[21, -22], [21, -3]], '#679044', diagonalNO + .2, -margen);
+
+  // Laureles alternados con arbustos bajos. Las copas dejan libre la vista del kiosco.
+  const tonos = ['#476e2f', '#638733', '#385f32', '#77933b'];
+  const mata = new THREE.SphereGeometry(1, 8, 5);
+  for (const lado of [-1, 1]) for (const fondo of [-1, 1]) {
+    const diagonal = lado > 0 && fondo < 0;
+    const puntos = [[6, 14], [6, 22], [13, 6], [18, 11], [12, 23], [18, 5]];
+    if (!diagonal) puntos.push([12, 15], [18, 22]);
+    puntos.forEach(([u, v], i) => {
+      const x = lado * u, z = centro + fondo * v, r = 2 + (i * 7 % 5) * .23;
+      ARBOLES.push([x, z, 6, r, tonos[(i + (lado + fondo + 2) / 2) % 4], 1]);
+      g.agregaGeom(mata, mat4(x, .32, z, 0, 1.65, .58, 1.45), col3('#42632d'));
+    });
+    // Bancas a los costados del paseo central.
+    const x = lado * 3.1, z = centro + fondo * 17;
+    g.caja(x, .65, z, .65, .12, 3, 0, hierro);
+    for (const dz of [-1.15, 1.15]) g.caja(x, .22, z + dz, .5, .44, .1, 0, hierro);
+    for (const y of [.86, 1.09]) g.caja(x + lado * .29, y, z, .1, .16, 3, 0, hierro);
+  }
+  // Setos recortados en tramos, con pasos abiertos hacia los portales.
+  function seto(x, z, ancho, largo) {
+    g.caja(x, .22, z, ancho, 1.45, largo, 0, col3('#35562c'));
+    g.caja(x, 1.67, z, ancho - .28, .24, largo - .28, 0, col3('#537737'));
+  }
+  for (const lado of [-1, 1]) {
+    for (const z of [-17, -2, 15, 29]) seto(lado * 28, z, 3.4, 10);
+    seto(lado * 13, 38, 18, 3);
+  }
+  // Asta en la explanada del Palacio y anillo de cantera alrededor del kiosco.
+  g.agregaGeom(new THREE.CylinderGeometry(3.2, 3.5, .34, 8), mat4(-13, .38, -33, Math.PI / 8), piedra);
+  bandera(-13, -33, .55);
+  colAgrega({ x: -13, z: -33, r: .3 });
+  g.agregaGeom(new THREE.RingGeometry(10.35, 10.85, 48), mat4(0, .255, centro, 0, 1, 1, 1, -Math.PI / 2), piedra);
+  kiosco(0, centro);
+  HITOS.push({ n: 'Plaza Principal', x: 0, z: centro, h: 14, ico: '★', col: '#2d7a4a' });
+}
+
 function plazaPrincipal() {
   const g = DEC.vc;
   reserva(-39, -48, 39, 48);
-  // piso de la plaza (cantera) y bordes
+  // Cantera continua, sin barda ni colisión perimetral.
   const piso = new Geo(); piso.quad([-35, .22, 44], [35, .22, 44], [35, .22, -44], [-35, .22, -44], [0, 0, 17.5, 0, 17.5, 22, 0, 22]);   // la plaza real mide unos 70 m de norte a sur y 104 de oriente a poniente
   scene.add(piso.malla(new THREE.MeshLambertMaterial({ map: tex('piso-plaza-principal', () => TX.cantera().image) }), 'plaza'));
-  for (const [x, z, w, d] of [[0, 44, 70, .6], [0, -44, 70, .6], [35, 0, .6, 88], [-35, 0, .6, 88]]) { g.caja(x, 0, z, w, .5, d, 0, col3(CANTERA2)); colAgrega({ x, z, hx: w / 2, hz: d / 2, a: 0 }); }
-  // laureles de la India recortados
-  for (let i = -3; i <= 3; i++) for (let j = -3; j <= 3; j++) { if (Math.abs(i) < 2 && Math.abs(j) < 2) continue; if (i === 0 && j === -3) continue; if ((i + j) % 2) continue; ARBOLES.push([i * 9.2, j * 11.5, 6, 3.2, '#3f6e2c', 1]); }
-  // bancas de hierro
-  for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2; g.caja(Math.sin(a) * 15, .22, Math.cos(a) * 15, 2.2, .5, .6, a, col3('#2d4a3a')); }
-  // ---- Kiosco (la Fuente de los Leones está en la Plaza Fundadores, la plaza de junto) ----
+  jardinPrincipal();
   const f = DEC.vc;
-  kiosco(0, 0);
-  HITOS.push({ n: 'Plaza Principal', x: 0, z: 0, h: 14, ico: '★', col: '#2d7a4a' });
-  // ---- Palacio Municipal (lado norte, mira al sur) ----
+  // ---- Palacio Municipal (al poniente, mira al jardín) ----
   reserva(-46, -148, 46, -55);
   const pm = new Geo(), z0 = -58;
   pm.caja(0, 0, -96, 80, 17, 76, 0, [1, 1, 1], [16, 17], true);
