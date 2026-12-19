@@ -308,6 +308,13 @@ function choqueCaja(p, r, o) { // o: {x,z,hx,hz,c,s}
   const nx = nlx * o.c + nlz * o.s, nz = -nlx * o.s + nlz * o.c; p.x += nx * pen; p.z += nz * pen; return { nx, nz, pen };
 }
 let sacude = 0;
+const LIMITE_FUERA_KMH = 20;
+function factorFueraDelCamino(x, z) {
+  const rapidez = Math.hypot(x, z);
+  const limite = LIMITE_FUERA_KMH / 3.6;
+  return rapidez > limite ? limite / rapidez : 1;
+}
+
 function fisica(dt) {
   const fx = Math.sin(JUG.h), fz = -Math.cos(JUG.h), rx = Math.cos(JUG.h), rz = Math.sin(JUG.h);
   let vF = JUG.vx * fx + JUG.vz * fz, vR = JUG.vx * rx + JUG.vz * rz;
@@ -342,6 +349,11 @@ function fisica(dt) {
   const sgn = Math.sign(vF);
   vF -= sgn * Math.min(Math.abs(vF), (.3 + arrastre + .00035 * vF * vF + (a === 0 && fr === 0 ? .7 : 0)) * dt);
   // dirección
+  // Mismo criterio que el tablero. Conserva el sentido del movimiento al derrapar o retroceder.
+  if (!sup) {
+    const factor = factorFueraDelCamino(vF, vR);
+    vF *= factor; vR *= factor;
+  }
   const vel = Math.abs(vF), ang = direccion(vel, dt);
   let objetivo = vF * Math.tan(ang) / BATALLA;
   if (ENT.mano && vel > 6) objetivo *= 1.7;
@@ -412,6 +424,11 @@ function fisica(dt) {
   // límites del mapa
   JUG.x = clamp(JUG.x, -1450, oX(7750)); JUG.z = clamp(JUG.z, -1350, oZ(1450));
   // velocidad, marchas y rpm (para el tablero y el sonido)
+  // Los choques pueden volver a impulsar el auto.
+  if (!sup) {
+    const factor = factorFueraDelCamino(JUG.vx, JUG.vz);
+    JUG.vx *= factor; JUG.vz *= factor;
+  }
   const vF2 = JUG.vx * Math.sin(JUG.h) - JUG.vz * Math.cos(JUG.h);
   JUG.vF = vF2; JUG.kmh = Math.abs(vF2) * 3.6;
   let m = 1; while (m < MARCHAS.length - 1 && JUG.kmh > MARCHAS[m]) m++;
