@@ -124,6 +124,7 @@ addEventListener('pointerdown', despiertaAudio);
 function leePad() { const ps = navigator.getGamepads ? navigator.getGamepads() : []; for (const p of ps) if (p && p.connected) return p; return null; }
 const zm = v => Math.abs(v) < .14 ? 0 : (v - Math.sign(v) * .14) / .86;
 let padPrev = [];
+let vistaR3 = false, esperarCentroR3 = false;
 const ENT = { acel: 0, freno: 0, reversa: 0, giro: 0, mano: false, claxon: false, atras: false, mx: 0, my: 0 };
 function leeEntrada() {
   ENT.volantazo = false;
@@ -139,8 +140,16 @@ function leeEntrada() {
     acel = Math.pow(clamp((acel - .04) / .96, 0, 1), 2.2);
     giro = zm(p.axes[0] || 0); mx = zm(p.axes[2] || 0); my = zm(p.axes[3] || 0);
     if (p.mapping !== 'standard' && p.axes.length >= 6) { mx = zm(p.axes[3] || 0); my = zm(p.axes[4] || 0); }
-    if (!b(11) && !mapaGrandeAbierto()) {
-      if (mx !== 0) { giro = mx; ENT.volantazo = true; }
+    const mapa = mapaGrandeAbierto();
+    if (!pausa && !mapa && b(11) && !padPrev[11]) {
+      vistaR3 = !vistaR3;
+      esperarCentroR3 = !vistaR3;
+      aviso(vistaR3 ? 'Stick derecho · Vista' : 'Stick derecho · Volantazo');
+    }
+    // Al salir de la vista, no convertir el movimiento de cámara en un giro.
+    if (!mx && !my) esperarCentroR3 = false;
+    if (!vistaR3 && !mapa) {
+      if (!esperarCentroR3 && mx !== 0) { giro = mx; ENT.volantazo = true; }
       mx = my = 0;
     }
   }
@@ -181,6 +190,9 @@ function leeEntrada() {
       if (nuevo(9)) abrePausa();
     } else navMenu(p, nuevo);
     padPrev = p.buttons.map(x => x.pressed);
+  } else if (padPrev.length) {
+    padPrev = [];
+    vistaR3 = esperarCentroR3 = false;
   }
 }
 // ---------- Guía de comandos (control y teclado): sale en el menú de inicio y al abrir la pausa ----------
@@ -188,8 +200,8 @@ const GUIA = [
   ['Acelerar', 'RT', 'W  o  ↑'],
   ['Frenar', 'LT', 'S  o  ↓'],
   ['Dirección automática', 'Stick izquierdo', 'A / D  o  ← →'],
-  ['Volantazo (giro súper rápido)', 'Stick derecho ← → sin pulsar R3', '—'],
-  ['Mirar alrededor (abajo = atrás)', 'Mantén R3 y mueve el stick derecho', 'Q / E · B atrás'],
+  ['Volantazo (giro súper rápido)', 'Stick derecho ← → en modo volantazo', '—'],
+  ['Mirar alrededor (abajo = atrás)', 'R3 alterna vista y volantazo', 'Q / E · B atrás'],
   ['Palanca R · N · D (abajo = reversa)', 'Cruceta ↑ ↓', 'G cambio · V baja (manual)'],
   ['Cambio N ↔ D (manual: toque sube, mantener baja)', 'RB', 'G'],
   ['Meter / sacar reversa (andando se daña)', 'Cruceta ↓↓  o  LB + A', 'X'],
@@ -536,7 +548,7 @@ function hud(dt) {
   if (avisoT > 0) { avisoT -= dt; if (avisoT <= 0) $('#aviso').style.opacity = 0; }
   // info
   FPS.n++; FPS.t += dt; if (FPS.t > .5) { FPS.v = Math.round(FPS.n / FPS.t); FPS.n = 0; FPS.t = 0; }
-  $('#info').innerHTML = `Cámara: ${CAM_NOMBRES[CAM_MODO]} · Transmisión: ${TRANS.modo === 'auto' ? 'automática' : 'manual'} · Choques: ${JUG.choques} · Auto: <b style="color:${JUG.salud > 60 ? '#9ff5c0' : JUG.salud > 30 ? '#ffd166' : '#ff7070'}">${Math.round(JUG.salud)}%</b>${TRANS.crucero > 0 ? ' · <b style="color:#8ecae6">Acelerador fijo ' + Math.round(TRANS.crucero * 100) + '%</b>' : ''}${TRANS.danios ? ' · <b style="color:#ff7070">Daños transmisión: ' + TRANS.danios + '</b>' : ''}${MINI.fps ? ' · ' + FPS.v + ' FPS' : ''}${TRANS.sel === 'N' ? '<br><b style="color:#ffd166">Estás en N (neutral): pulsa RB para meter ' + (TRANS.modo === 'auto' ? 'D' : '1ª') + '</b>' : ''}`;
+  $('#info').innerHTML = `Cámara: ${CAM_NOMBRES[CAM_MODO]}${vistaR3 ? " · R3: Vista" : ""} · Transmisión: ${TRANS.modo === 'auto' ? 'automática' : 'manual'} · Choques: ${JUG.choques} · Auto: <b style="color:${JUG.salud > 60 ? '#9ff5c0' : JUG.salud > 30 ? '#ffd166' : '#ff7070'}">${Math.round(JUG.salud)}%</b>${TRANS.crucero > 0 ? ' · <b style="color:#8ecae6">Acelerador fijo ' + Math.round(TRANS.crucero * 100) + '%</b>' : ''}${TRANS.danios ? ' · <b style="color:#ff7070">Daños transmisión: ' + TRANS.danios + '</b>' : ''}${MINI.fps ? ' · ' + FPS.v + ' FPS' : ''}${TRANS.sel === 'N' ? '<br><b style="color:#ffd166">Estás en N (neutral): pulsa RB para meter ' + (TRANS.modo === 'auto' ? 'D' : '1ª') + '</b>' : ''}`;
   minimapa();
 }
 const FPS = { n: 0, t: 0, v: 0 };

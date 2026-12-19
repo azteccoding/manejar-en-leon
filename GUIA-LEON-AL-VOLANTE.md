@@ -10,7 +10,7 @@ León al Volante es un juego de conducción 3D ambientado en León, Guanajuato. 
 1. Abre [index.html](index.html) en un navegador con WebGL. En Windows también puedes ejecutar `jugar.bat` con Python instalado. En Raspberry Pi 4, `./jugar.sh` abre Chromium. Usa calidad Ligera si baja el rendimiento.
 2. Si usas mando, conéctalo y pulsa un botón para que el navegador lo detecte. Elige auto y punto de salida.
 3. Si aparece **N**, estás en neutral. Pulsa **RB** o **G** para pasar a **D** en automático. Acelera con **RT** o **W**.
-4. Prueba el stick izquierdo en una curva amplia. Para una maniobra repentina mueve el derecho hacia un lado. Para mirar sin dar un volantazo, mantén R3 antes de moverlo y céntralo antes de soltar R3.
+4. Prueba el stick izquierdo en una curva amplia. Para una maniobra repentina mueve el derecho hacia un lado. Para mirar sin dar un volantazo, pulsa R3 una vez y mueve el stick derecho. Pulsa R3 otra vez para volver al volantazo.
 5. Abre el mapa con **View** o **M**. Para ganar tus primeras guacamayas busca una luz verde, baja de 18 km/h y pulsa A o Enter para recoger el encargo y sigue la señal hasta su destino.
 
 ## Controles
@@ -19,9 +19,9 @@ León al Volante es un juego de conducción 3D ambientado en León, Guanajuato. 
 |---|---|---|
 | Acelerar y frenar | RT y LT | W y S o ↑ y ↓ |
 | Dirección adaptativa | Stick izquierdo | A y D o ← y → |
-| Volantazo | Stick derecho horizontal sin pulsar R3 | Sin tecla específica |
-| Mirar alrededor | Mantener R3 y mover el stick derecho | Q y E |
-| Mirar atrás | Mantener R3 y llevar el stick hacia abajo | B |
+| Volantazo | Stick derecho horizontal en modo volantazo | Sin tecla específica |
+| Mirar alrededor | Pulsar R3 y mover el stick derecho | Q y E |
+| Mirar atrás | En modo vista, mover el stick hacia abajo | B |
 | Cambiar cámara | Y | C |
 | Freno de mano | B | Espacio |
 | Aceptar misión | A | Enter |
@@ -37,7 +37,7 @@ León al Volante es un juego de conducción 3D ambientado en León, Guanajuato. 
 | Ampliar o reducir minimapa | Cruceta → o ← | + o − |
 | Pausa y guía | Start / Menu | F10, P o Esc |
 
-Con el mapa grande abierto, el stick derecho o las flechas desplazan el mapa. La cruceta horizontal cambia el zoom. En conducción, R3 solo activa la vista mientras lo mantienes pulsado. Al soltarlo, el stick derecho vuelve a dirigir. Si ambos sticks giran, el derecho tiene prioridad al salir de su zona muerta. Las teclas de dirección tienen prioridad sobre ambos.
+Con el mapa grande abierto, el stick derecho o las flechas desplazan el mapa. La cruceta horizontal cambia el zoom. En conducción, cada clic en R3 alterna entre vista y volantazo. Si sales de la vista con el stick inclinado, céntralo antes del siguiente volantazo. Si ambos sticks giran, el derecho tiene prioridad al salir de su zona muerta. Las teclas de dirección tienen prioridad sobre ambos.
 
 El acelerador fijo mantiene la posición del acelerador. La velocidad puede variar. Para cancelarlo, frena, usa el freno de mano o vuelve a pulsar L3 o K.
 
