@@ -23,7 +23,8 @@ León al Volante es un juego de conducción 3D ambientado en León, Guanajuato. 
 | Mirar alrededor | Pulsar R3 y mover el stick derecho | Q y E |
 | Mirar atrás | En modo vista, mover el stick hacia abajo | B |
 | Cambiar cámara | Y | C |
-| Freno de mano | B | Espacio |
+| Freno de mano | Mantén B para derrapar con volantazo en el stick izquierdo | Espacio |
+| Giro máximo | Ambos sticks al mismo lado en modo volantazo | — |
 | Aceptar misión | A | Enter |
 | Cambio automático N ↔ D | RB | G |
 | Subir o bajar en manual | Toque de RB o mantenerlo 0.4 s | G y V |
@@ -37,7 +38,7 @@ León al Volante es un juego de conducción 3D ambientado en León, Guanajuato. 
 | Ampliar o reducir minimapa | Cruceta → o ← | + o − |
 | Pausa y guía | Start / Menu | F10, P o Esc |
 
-Con el mapa grande abierto, el stick derecho o las flechas desplazan el mapa. La cruceta horizontal cambia el zoom. En conducción, cada clic en R3 alterna entre vista y volantazo. Si sales de la vista con el stick inclinado, céntralo antes del siguiente volantazo. Si ambos sticks giran, el derecho tiene prioridad al salir de su zona muerta. Las teclas de dirección tienen prioridad sobre ambos.
+Con el mapa grande abierto, el stick derecho o las flechas desplazan el mapa. La cruceta horizontal cambia el zoom. En conducción, cada clic en R3 alterna entre vista y volantazo. Si sales de la vista con el stick inclinado, céntralo antes del siguiente volantazo. En modo volantazo, si ambos sticks salen de su zona muerta hacia el mismo lado, se pide el giro máximo. Si apuntan en sentidos opuestos, manda el derecho. En modo vista el derecho solo mueve la cámara. Las teclas de dirección tienen prioridad sobre ambos.
 
 El acelerador fijo mantiene la posición del acelerador. La velocidad puede variar. Para cancelarlo, frena, usa el freno de mano o vuelve a pulsar L3 o K.
 

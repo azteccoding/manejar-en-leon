@@ -8,7 +8,7 @@ Juego de manejo en León, Guanajuato. Funciona con el control de Xbox o con el t
 - Conecta el control **antes** de abrir el juego y aprieta cualquier botón para que el navegador lo detecte.
 
 ## Controles (Xbox)
-- **RT** acelerar · **LT** frenar · **B** freno de mano.
+- **RT** acelerar · **LT** frenar · **B** freno de mano con volantazo en el stick izquierdo. En modo volantazo, mueve ambos sticks al mismo lado para girar al máximo.
 - **RB** cambio. En automático pasa de N a D y de D a N. En manual, un toque sube la velocidad y mantenerlo 0.4 s la baja. El tipo de transmisión se elige en la pausa.
 - **Cruceta abajo** te lleva a reversa: desde D baja a N y otro toque abajo mete la R (cruceta arriba regresa a N y luego a D). También **LB + A** mete la reversa (o la saca). Detenido no pasa nada; si lo haces andando, se daña la transmisión: el auto pierde fuerza y velocidad máxima. Se repara en la pausa. En reversa, **RT** te lleva hacia atrás. Para volver a avanzar: LB + A otra vez, o RB.
 - **LB** solo prende y apaga las luces del auto (faros que iluminan el camino y calaveras).

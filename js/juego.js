@@ -149,7 +149,11 @@ function leeEntrada() {
     // Al salir de la vista, no convertir el movimiento de cámara en un giro.
     if (!mx && !my) esperarCentroR3 = false;
     if (!vistaR3 && !mapa) {
-      if (!esperarCentroR3 && mx !== 0) { giro = mx; ENT.volantazo = true; }
+      if (!esperarCentroR3 && mx !== 0) {
+        // Ambos sticks ya pasaron la zona muerta. Si coinciden, pedir todo el giro.
+        giro = giro * mx > 0 ? Math.sign(mx) : mx;
+        ENT.volantazo = true;
+      }
       mx = my = 0;
     }
   }
@@ -163,7 +167,9 @@ function leeEntrada() {
   // L3: acelerador fijo (se suelta con freno, freno de mano o L3 otra vez)
   if (TRANS.crucero > 0) { if (freno > .1 || b(1) || k('Space')) { TRANS.crucero = 0; aviso('Acelerador libre'); } else acel = Math.max(acel, TRANS.crucero); }
   ENT.acel = acel; ENT.freno = freno; ENT.reversa = reversa; ENT.giro = giro; ENT.mx = mx; ENT.my = my;
-  ENT.mano = b(1) || k('Space'); { const ant = ENT.claxon; ENT.claxon = b(2) || k('KeyH'); if (ENT.claxon && !ant && enJuego && !pausa && traficoOn) respondePitazo(); } ENT.atras = (my > .85 || k('KeyB')) && !pausa;
+  ENT.mano = b(1) || k('Space');
+  if (b(1)) ENT.volantazo = true;
+  { const ant = ENT.claxon; ENT.claxon = b(2) || k('KeyH'); if (ENT.claxon && !ant && enJuego && !pausa && traficoOn) respondePitazo(); } ENT.atras = (my > .85 || k('KeyB')) && !pausa;
   // RB: toque = cambio (N<->D en automático, sube en manual); mantener 0.4 s = baja (manual)
   const rb = b(5) || k('KeyG');
   if (!pausa) {
@@ -206,7 +212,8 @@ const GUIA = [
   ['Cambio N ↔ D (manual: toque sube, mantener baja)', 'RB', 'G'],
   ['Meter / sacar reversa (andando se daña)', 'Cruceta ↓↓  o  LB + A', 'X'],
   ['Luces', 'LB', 'L'],
-  ['Freno de mano', 'B', 'Espacio'],
+  ['Freno de mano', 'B (mantén para dar volantazos)', 'Espacio'],
+  ['Giro máximo', 'Ambos sticks al mismo lado', '—'],
   ['Claxon', 'X', 'H'],
   ['Acelerador fijo', 'L3 (presionar stick izq.)', 'K'],
   ['Aceptar misión', 'A', 'Enter'],
