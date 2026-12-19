@@ -145,11 +145,11 @@ function agregaRetos() {
   const puente = zEnCamino(lm, oX(5190) - 48); // tablero de puertaMilenio
   const rutas = [
     ['Fuente de los Leones', { x: fx + 13, z: fz, y: .2 },
-      'Puente del Milenio', lm.en(puente.s, 10.75, {}), 159, 2],
+      'Puente del Milenio', lm.en(puente.s, 10.75, {}), 179, 2],
     ['Templo Expiatorio', LUGARES.expiatorio.c.en(EXP.s, 2.25, {}),
-      'Central de Autobuses', caminoPorNombre('Central de Autobuses').en(52, 0, {}), 89],
+      'Central de Autobuses', caminoPorNombre('Central de Autobuses').en(52, 0, {}), 109],
     ['Ovni', { x: GLO.x, z: GLO.z + GLO.r },
-      'Altacia', lm.en(frenteA(lm, [5223, 3746], 0).s, -10.75, {}), 120]
+      'Altacia', lm.en(frenteA(lm, [5223, 3746], 0).s, -10.75, {}), 140]
   ];
   for (const [inicio, A, destino, B, segundos, premio = 1] of rutas) {
     const o = { tipo: 'reto', A, B, inicio, destino, segundos, premio, g: hazDeLuz(COLOR_ENCARGO.reto) };
