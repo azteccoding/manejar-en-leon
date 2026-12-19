@@ -24,7 +24,6 @@ León al Volante es un juego de conducción 3D ambientado en León, Guanajuato. 
 | Mirar atrás | Mantener R3 y llevar el stick hacia abajo | B |
 | Cambiar cámara | Y | C |
 | Freno de mano | B | Espacio |
-| Alternar respuesta suave o rápida | — | T |
 | Aceptar misión | A | Enter |
 | Cambio automático N ↔ D | RB | G |
 | Subir o bajar en manual | Toque de RB o mantenerlo 0.4 s | G y V |
@@ -57,17 +56,11 @@ En automático, desde D pulsa dos veces ↓ para pasar por N y llegar a R. En re
 
 ## Dirección y terreno
 
-| Velocidad | Modo del tablero | Uso |
-|---|---|---|
-| Menos de 24 km/h | Rápido | Estacionar y doblar en poco espacio |
-| 24 a 170 km/h, ambos incluidos | Suave | Recorrer calles y avenidas |
-| Más de 170 km/h | Muy suave | Corregir la trayectoria con precisión |
-
-La velocidad se filtra y los perfiles se mezclan alrededor de los umbrales. El tablero espera 0.2 segundos de cambio sostenido. El ángulo máximo disminuye con la velocidad y el volante vuelve gradualmente al centro. T modifica la rapidez de respuesta dentro de los perfiles.
+La dirección se adapta automáticamente a la velocidad. A baja velocidad permite giros amplios para estacionar. Al pasar por 24 y 170 km/h, la respuesta se ajusta gradualmente para facilitar las correcciones en carretera. El stick derecho permite dar un volantazo sin cambiar la configuración.
 
 El stick derecho usa una respuesta lineal con una tasa de giro de 24 por segundo. A fondo, el ángulo puede aumentar hasta un 65 % sobre el normal de esa velocidad. La zona muerta de los sticks es del 14 %.
 
-**Fuera del camino** limita el auto del jugador a **20 km/h** desde el paso de física que detecta la salida. Se aplica en ambos autos, con cualquier transmisión, incluso en reversa o derrapando. Si entras más rápido, la reducción es inmediata. En cuanto vuelve a detectarse una vía puedes acelerar de nuevo. Una terracería registrada como vía puede seguir contando como camino.
+**Fuera del camino**, si entras a más de **20 km/h**, el auto pierde velocidad de forma progresiva. La reducción es mayor al principio y se suaviza al acercarte al límite. Desde 100 km/h tarda unos 4 segundos en línea recta sin frenar. Se aplica en ambos autos, incluso en reversa o derrapando. En cuanto vuelve a detectarse una vía puedes acelerar de nuevo. Una terracería registrada como vía puede seguir contando como camino.
 
 El límite usa la velocidad horizontal total. El tablero muestra la componente longitudinal, así que durante un derrape puede marcar menos. El freno de mano reduce el agarre lateral y aumenta el giro cuando llevas suficiente velocidad.
 
@@ -130,7 +123,7 @@ De 20:00 a antes de las 06:00 se cobra el doble. Con búsqueda policial activa s
 
 El reloj arranca a mediodía. Cada minuto de simulación equivale a una hora del juego. Al anochecer se encienden luminarias y faros del tráfico. Activa tus luces con LB o L. La pausa detiene el avance del reloj.
 
-El tablero permite consultar velocidad, marcha, ubicación, estado del auto y modo de dirección. Desde pausa puedes ajustar vehículo, transmisión, respuesta del volante, calidad, sonido y tráfico. Varias preferencias se conservan en el almacenamiento local del navegador.
+El tablero permite consultar velocidad, marcha, ubicación y estado del auto. Desde pausa puedes ajustar vehículo, transmisión, calidad, sonido y tráfico. Varias preferencias se conservan en el almacenamiento local del navegador.
 
 ## Referencia para modificar el juego
 
@@ -163,7 +156,7 @@ El proyecto usa HTML, JavaScript y Three.js. Los scripts comparten variables glo
 1. Ejecuta `node --check js/juego.js` y `git diff --check`. Abre el juego y revisa la consola del navegador.
 2. Prueba ambos autos en automático y manual. Comprueba salida desde N, reversa, frenado, retorno al centro y recolocación.
 3. Acelera y frena en curva pasando por 10, 24, 60, 120, 170, 200 y 250 km/h con un auto que alcance esas velocidades.
-4. Alterna volante, vista con R3 y mapa. Comprueba que el stick derecho no dirija mientras miras y que las dos guías coincidan.
+4. Prueba la dirección a distintas velocidades, el volantazo, la vista con R3 y el mapa. Comprueba que el stick derecho no dirija mientras miras y que las dos guías coincidan.
 5. Sal del camino a más de 20 km/h, prueba reversa y derrape, y confirma que recuperas la aceleración al volver a una vía.
 6. Completa un encargo y comprueba el saldo antes y después de visitar un taller. Repite al cambiar el horario para comprobar los recargos.
 

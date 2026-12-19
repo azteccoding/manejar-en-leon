@@ -15,12 +15,12 @@ Juego de manejo en León, Guanajuato. Funciona con el control de Xbox o con el t
 
 ## Día y noche
 El juego empieza a mediodía y **cada minuto real es una hora**: atardece, se hace de noche (se prenden los postes de luz y los faros del tráfico) y vuelve a amanecer. La hora sale arriba a la derecha. Al oscurecer te avisa para que prendas tus luces con LB.
-- **A** o **Enter** acepta misiones. Las luces naranjas inician contrarrelojes. **T** cambia la respuesta del volante.
+- **A** o **Enter** acepta misiones. Las luces naranjas inician contrarrelojes. La dirección se ajusta automáticamente a la velocidad.
 - **L3** (presionar el stick izquierdo) deja el acelerador fijo. Se quita al frenar con LT, con el freno de mano o con otro L3.
-- **Stick izquierdo** volante · **stick derecho** mirar alrededor (hasta abajo = mirar atrás) · **X** claxon · **Y** cámara · **R3** volver al camino · **Back/View** mapa grande · **Start** pausa · **cruceta ↑↓** palanca: R ⇄ N ⇄ D (en manual R ⇄ N ⇄ 1ª ⇄ 2ª…) · **cruceta ←→** zoom del minimapa.
+- **Stick izquierdo** volante · **stick derecho** volantazo · **mantén R3** para mirar con el stick derecho · **X** claxon · **Y** cámara · **Back/View** mapa grande · **Start** pausa · **cruceta ↑↓** palanca: R ⇄ N ⇄ D (en manual R ⇄ N ⇄ 1ª ⇄ 2ª…) · **cruceta ←→** zoom del minimapa.
 - **Pitazos:** si estorbas a un auto (parado enfrente de él) te pita. Si tú le pitas a uno que te estorba: 1 de cada 3 se echa para atrás, 1 de cada 3 te pita de vuelta más fuerte y 1 de cada 3 te avienta el carro para pasar él.
 - **Glorieta del ovni:** la isla no tiene barda; despacio la banqueta te detiene, pero a más de unos 30 km/h la brincas y entras al pasto. Los camiones ya no paran en la glorieta: paran frente a la Primaria Miguel Hidalgo, sobre el Cañaveral.
-- **Teclado:** W acelerar · S frenar · X meter/sacar reversa · L luces · A/D volante · Espacio freno de mano · G cambio (V baja en manual) · T volante · C cámara · H claxon · R volver al camino · M mapa · + / − zoom del minimapa · F10, P o Esc pausa (la pausa muestra la guía de comandos).
+- **Teclado:** W acelerar · S frenar · X meter/sacar reversa · L luces · A/D volante · Espacio freno de mano · G cambio (V baja en manual) · C cámara · H claxon · R volver al camino · M mapa · + / − zoom del minimapa · F10, P o Esc pausa (la pausa muestra la guía de comandos).
 
 Hay una imagen con los controles: `CONTROLES.png`.
 

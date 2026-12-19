@@ -5,33 +5,25 @@
 const JUG = { x: 0, z: 0, y: 0, yPiso: 0, h: 0, vx: 0, vz: 0, yaw: 0, steer: 0, fx: 0, fz: -1, kmh: 0, marcha: 1, rpm: 1000, choques: 0, proy: new Map(), sup: null, ultimo: null, pitch: 0, roll: 0, giroRueda: 0 };
 let CAM_MODO = +(localStorage.getItem('leon-cam') || 0);
 const CAM_NOMBRES = ['Persecución', 'Lejana', 'Cofre'];
-// Transmisión: 'auto' (N/D/R con RB) o 'manual' (RB sube, mantener RB baja). Volante: suave (por defecto) o rápido (T).
+// Transmisión: 'auto' (N/D/R con RB) o 'manual' (RB sube, mantener RB baja).
 const TRANS = { modo: localStorage.getItem('leon-trans') || 'auto', sel: 'N', previa: 'D', rbT: 0, rbBajo: false, danios: 0, ahogado: 0, ltAntes: false };
-let volanteSuave = localStorage.getItem('leon-volante') !== 'rapido';
 // Dirección automática. Umbrales y semianchos de transición en km/h.
 const DIRECCION = {
-  volantazo: { giro: 24, anguloExtra: .65 }, // Stick derecho: respuesta en 1/s y aumento máximo de ángulo
+  volantazo: { giro: 27, anguloExtra: .65 }, // Stick derecho: respuesta en 1/s y aumento máximo de ángulo
   ciudad: 24, carretera: 170, bandaCiudad: 10, bandaCarretera: 20,
-  filtro: .12, confirmar: .2, // segundos de filtrado y de persistencia para el HUD
+  filtro: .12, // segundos para filtrar la velocidad
   angulo: .54, // radianes en parado
   lateral: 10.5, // límite aproximado de aceleración lateral (m/s²) sin freno de mano
-  extraRapido: 1.3, // T conserva la preferencia de respuesta más rápida
   // Giro y retorno en 1/s (mayor = más rápido). Curva > 1 afina el centro del stick.
   rapido:   { giro: 6, retorno: 7, curva: 1.25, sensibilidad: 1 },
   suave:    { giro: 3, retorno: 6, curva: 1.55, sensibilidad: .94 },
   muySuave: { giro: 2, retorno: 5, curva: 1.75, sensibilidad: .82 }
 };
 const BATALLA = 2.7; // distancia entre ejes en metros
-const volante = { kmh: null, modo: 'rápido', pendiente: '', tiempo: 0, angulo: 0 };
+const volante = { kmh: null, angulo: 0 };
 
 function direccion(vel, dt) {
   const d = DIRECCION, kmh = vel * 3.6;
-  const modo = kmh < d.ciudad ? 'rápido' : kmh > d.carretera ? 'muy suave' : 'suave';
-  // La etiqueta exige un cambio sostenido. La física usa una mezcla continua.
-  if (volante.kmh === null) volante.modo = modo;
-  if (modo !== volante.pendiente) { volante.pendiente = modo; volante.tiempo = 0; }
-  volante.tiempo += dt;
-  if (volante.tiempo >= d.confirmar) volante.modo = modo;
   volante.kmh = lerp(volante.kmh ?? kmh, kmh, -Math.expm1(-dt / d.filtro));
   function mezcla(limite, banda) {
     const t = clamp(.5 + (volante.kmh - limite) / (2 * banda), 0, 1);
@@ -42,7 +34,7 @@ function direccion(vel, dt) {
   const entrada = clamp(ENT.giro, -1, 1);
   const meta = ENT.volantazo ? entrada : Math.sign(entrada) * Math.pow(Math.abs(entrada), valor('curva'));
   const tasa = ENT.volantazo ? d.volantazo.giro :
-    entrada === 0 ? valor('retorno') : valor('giro') * (volanteSuave ? 1 : d.extraRapido);
+    entrada === 0 ? valor('retorno') : valor('giro');
   JUG.steer = lerp(JUG.steer, meta, -Math.expm1(-tasa * dt));
   // Modelo bicicleta: a lateral = v² tan(ángulo) / batalla. Saturación gradual.
   const v = volante.kmh / 3.6;
@@ -195,7 +187,7 @@ function leeEntrada() {
 const GUIA = [
   ['Acelerar', 'RT', 'W  o  ↑'],
   ['Frenar', 'LT', 'S  o  ↓'],
-  ['Dirección normal', 'Stick izquierdo', 'A / D  o  ← →'],
+  ['Dirección automática', 'Stick izquierdo', 'A / D  o  ← →'],
   ['Volantazo (giro súper rápido)', 'Stick derecho ← → sin pulsar R3', '—'],
   ['Mirar alrededor (abajo = atrás)', 'Mantén R3 y mueve el stick derecho', 'Q / E · B atrás'],
   ['Palanca R · N · D (abajo = reversa)', 'Cruceta ↑ ↓', 'G cambio · V baja (manual)'],
@@ -206,7 +198,6 @@ const GUIA = [
   ['Claxon', 'X', 'H'],
   ['Acelerador fijo', 'L3 (presionar stick izq.)', 'K'],
   ['Aceptar misión', 'A', 'Enter'],
-  ['Volante suave / rápido', '—', 'T'],
   ['Cambiar cámara', 'Y', 'C'],
   ['Volver al camino', '—', 'R'],
   ['Mapa grande', 'View', 'M'],
@@ -225,7 +216,7 @@ function teclaUna(c) {
   if (c === 'KeyK') alternaCrucero();
   if (c === 'KeyX') TRANS.pideR = true;
   if (c === 'KeyL') alternaLuces();
-  if (c === 'KeyC') cambiaCamara(); if (c === 'KeyT') alternaVolante(); if (c === 'KeyV' && TRANS.modo === 'manual') bajaCambio(); if (c === 'KeyR') recoloca(); if (c === 'KeyM') toggleMapa();
+  if (c === 'KeyC') cambiaCamara(); if (c === 'KeyV' && TRANS.modo === 'manual') bajaCambio(); if (c === 'KeyR') recoloca(); if (c === 'KeyM') toggleMapa();
   if (c === 'Escape' || c === 'KeyP' || c === 'F10') abrePausa();
   if (c === 'KeyF') { MINI.fps = !MINI.fps; }
   if (c === 'Equal' || c === 'NumpadAdd') { if (mapaGrandeAbierto()) zoomMapaGrande(1.5); else MINI.zoom = Math.min(3, MINI.zoom * 1.5); }
@@ -235,7 +226,6 @@ function alternaCrucero() {
   if (TRANS.crucero > 0) { TRANS.crucero = 0; aviso('Acelerador libre'); return; }
   TRANS.crucero = Math.max(.15, ENT.acelCruda || 0); aviso('Acelerador fijo al ' + Math.round(TRANS.crucero * 100) + '% (L3 o freno para soltarlo)');
 }
-function alternaVolante() { volanteSuave = !volanteSuave; localStorage.setItem('leon-volante', volanteSuave ? 'suave' : 'rapido'); aviso('Respuesta del volante: ' + (volanteSuave ? 'suave' : 'rápido')); }
 function subeCambio() {
   const t = TRANS;
   if (t.modo === 'auto') { t.sel = t.sel === 'D' ? 'N' : 'D'; }
@@ -267,7 +257,7 @@ function navMenu(p, nuevo) {
 function abreMenu(el) { document.querySelectorAll('.panel').forEach(p => p.classList.add('hide')); el.classList.remove('hide'); menuActivo = el; ponFoco(0); pausa = true; }
 function abrePausa() { actualizaTextosPausa(); abreMenu($('#pausa')); }
 function cierraPausa() { $('#pausa').classList.add('hide'); menuActivo = null; pausa = false; }
-function actualizaTextosPausa() { $('#calTxt').textContent = CAL === 'ligera' ? 'Ligera (Raspberry Pi / laptop)' : 'Normal'; $('#sonTxt').textContent = sonidoOn ? 'Sí' : 'No'; $('#trafTxt').textContent = traficoOn ? 'Sí' : 'No'; $('#transTxt').textContent = TRANS.modo === 'auto' ? 'Automática (RB: N ↔ D)' : 'Manual (RB sube, mantener RB baja)'; $('#volTxt').textContent = volanteSuave ? 'Suave' : 'Rápido'; $('#danTxt').textContent = `carrocería ${Math.round(JUG.salud)} % · transmisión: ${TRANS.danios ? TRANS.danios + ' daños' : 'bien'}`; document.querySelectorAll('.autoTxt').forEach(e => e.textContent = AUTO.nombre); }
+function actualizaTextosPausa() { $('#calTxt').textContent = CAL === 'ligera' ? 'Ligera (Raspberry Pi / laptop)' : 'Normal'; $('#sonTxt').textContent = sonidoOn ? 'Sí' : 'No'; $('#trafTxt').textContent = traficoOn ? 'Sí' : 'No'; $('#transTxt').textContent = TRANS.modo === 'auto' ? 'Automática (RB: N ↔ D)' : 'Manual (RB sube, mantener RB baja)'; $('#danTxt').textContent = `carrocería ${Math.round(JUG.salud)} % · transmisión: ${TRANS.danios ? TRANS.danios + ' daños' : 'bien'}`; document.querySelectorAll('.autoTxt').forEach(e => e.textContent = AUTO.nombre); }
 document.addEventListener('click', e => {
   const b = e.target.closest('.btn'); if (!b) return;
   if (b.dataset.ir) { irA(b.dataset.ir); enJuego = true; $('#hud').classList.remove('hide'); cierraPausa(); $('#inicio').classList.add('hide'); }
@@ -277,7 +267,6 @@ document.addEventListener('click', e => {
   if (a === 'sonido') { sonidoOn = !sonidoOn; localStorage.setItem('leon-sonido', sonidoOn ? '1' : '0'); actualizaTextosPausa(); }
   if (a === 'trans') { TRANS.modo = TRANS.modo === 'auto' ? 'manual' : 'auto'; localStorage.setItem('leon-trans', TRANS.modo); TRANS.sel = 'N'; actualizaTextosPausa(); }
   if (a === 'auto') { AUTO_ID = AUTO_ID === 'bugatti' ? 'attitude' : 'bugatti'; AUTO = AUTOS[AUTO_ID]; localStorage.setItem('leon-auto', AUTO_ID); creaJugador(); TRANS.sel = 'N'; actualizaTextosPausa(); }
-  if (a === 'volante') { alternaVolante(); actualizaTextosPausa(); }
   if (a === 'reparar') { TRANS.danios = 0; JUG.choques = 0; JUG.salud = 100; aviso('Auto reparado: sin golpes y transmisión como nueva'); actualizaTextosPausa(); }
   if (a === 'trafico') { traficoOn = !traficoOn; localStorage.setItem('leon-trafico', traficoOn ? '1' : '0'); aplicaTraficoVisible(); actualizaTextosPausa(); }
 });
@@ -285,7 +274,7 @@ document.addEventListener('click', e => {
 // ---------- Colocar el auto ----------
 function colocaEn(c, s, off, dir) {
   volante.extra = 0;
-  Object.assign(volante, { kmh: null, modo: 'rápido', pendiente: '', tiempo: 0, angulo: 0 });
+  Object.assign(volante, { kmh: null, angulo: 0 });
   const p = c.en(s, off, {});
   JUG.x = p.x; JUG.z = p.z; JUG.y = JUG.yPiso = p.y; JUG.vx = JUG.vz = 0; JUG.yaw = 0; JUG.steer = 0;
   JUG.h = Math.atan2(p.tx * dir, -p.tz * dir); CAMV.yaw = JUG.h; CAMV.listo = false;
@@ -311,9 +300,14 @@ function choqueCaja(p, r, o) { // o: {x,z,hx,hz,c,s}
 }
 let sacude = 0;
 const LIMITE_FUERA_KMH = 20;
-function factorFueraDelCamino(x, z) {
+// El exceso de velocidad cae con una curva cuadrática. Desde 100 km/h tarda unos 4 s.
+function limiteFueraDelCamino(rapidez, dt) {
+  const base = LIMITE_FUERA_KMH / 3.6;
+  const exceso = Math.max(0, rapidez - base);
+  return base + Math.max(0, Math.sqrt(exceso) - 1.2 * dt) ** 2;
+}
+function factorFueraDelCamino(x, z, limite) {
   const rapidez = Math.hypot(x, z);
-  const limite = LIMITE_FUERA_KMH / 3.6;
   return rapidez > limite ? limite / rapidez : 1;
 }
 
@@ -322,6 +316,8 @@ function fisica(dt) {
   let vF = JUG.vx * fx + JUG.vz * fz, vR = JUG.vx * rx + JUG.vz * rz;
   // superficie
   const sup = superficie(JUG.x, JUG.z, JUG.y); JUG.sup = sup;
+  // Un solo límite por paso, antes del motor. Los frenos pueden reducir más la velocidad.
+  const limiteFuera = sup ? Infinity : limiteFueraDelCamino(Math.hypot(vF, vR), dt);
   let agarre = 1, arrastre = 0;
   if (sup) { JUG.ultimo = sup; if (sup.d > sup.c.medioAsf) { agarre = .9; arrastre = .4; } }
   else { agarre = .55; arrastre = 2.2; }
@@ -353,7 +349,7 @@ function fisica(dt) {
   // dirección
   // Mismo criterio que el tablero. Conserva el sentido del movimiento al derrapar o retroceder.
   if (!sup) {
-    const factor = factorFueraDelCamino(vF, vR);
+    const factor = factorFueraDelCamino(vF, vR, limiteFuera);
     vF *= factor; vR *= factor;
   }
   const vel = Math.abs(vF), ang = direccion(vel, dt);
@@ -428,7 +424,7 @@ function fisica(dt) {
   // velocidad, marchas y rpm (para el tablero y el sonido)
   // Los choques pueden volver a impulsar el auto.
   if (!sup) {
-    const factor = factorFueraDelCamino(JUG.vx, JUG.vz);
+    const factor = factorFueraDelCamino(JUG.vx, JUG.vz, limiteFuera);
     JUG.vx *= factor; JUG.vz *= factor;
   }
   const vF2 = JUG.vx * Math.sin(JUG.h) - JUG.vz * Math.cos(JUG.h);
@@ -540,7 +536,7 @@ function hud(dt) {
   if (avisoT > 0) { avisoT -= dt; if (avisoT <= 0) $('#aviso').style.opacity = 0; }
   // info
   FPS.n++; FPS.t += dt; if (FPS.t > .5) { FPS.v = Math.round(FPS.n / FPS.t); FPS.n = 0; FPS.t = 0; }
-  $('#info').innerHTML = `Cámara: ${CAM_NOMBRES[CAM_MODO]} · Transmisión: ${TRANS.modo === 'auto' ? 'automática' : 'manual'} · Volante: ${volante.modo} · Choques: ${JUG.choques} · Auto: <b style="color:${JUG.salud > 60 ? '#9ff5c0' : JUG.salud > 30 ? '#ffd166' : '#ff7070'}">${Math.round(JUG.salud)}%</b>${TRANS.crucero > 0 ? ' · <b style="color:#8ecae6">Acelerador fijo ' + Math.round(TRANS.crucero * 100) + '%</b>' : ''}${TRANS.danios ? ' · <b style="color:#ff7070">Daños transmisión: ' + TRANS.danios + '</b>' : ''}${MINI.fps ? ' · ' + FPS.v + ' FPS' : ''}${TRANS.sel === 'N' ? '<br><b style="color:#ffd166">Estás en N (neutral): pulsa RB para meter ' + (TRANS.modo === 'auto' ? 'D' : '1ª') + '</b>' : ''}`;
+  $('#info').innerHTML = `Cámara: ${CAM_NOMBRES[CAM_MODO]} · Transmisión: ${TRANS.modo === 'auto' ? 'automática' : 'manual'} · Choques: ${JUG.choques} · Auto: <b style="color:${JUG.salud > 60 ? '#9ff5c0' : JUG.salud > 30 ? '#ffd166' : '#ff7070'}">${Math.round(JUG.salud)}%</b>${TRANS.crucero > 0 ? ' · <b style="color:#8ecae6">Acelerador fijo ' + Math.round(TRANS.crucero * 100) + '%</b>' : ''}${TRANS.danios ? ' · <b style="color:#ff7070">Daños transmisión: ' + TRANS.danios + '</b>' : ''}${MINI.fps ? ' · ' + FPS.v + ' FPS' : ''}${TRANS.sel === 'N' ? '<br><b style="color:#ffd166">Estás en N (neutral): pulsa RB para meter ' + (TRANS.modo === 'auto' ? 'D' : '1ª') + '</b>' : ''}`;
   minimapa();
 }
 const FPS = { n: 0, t: 0, v: 0 };
