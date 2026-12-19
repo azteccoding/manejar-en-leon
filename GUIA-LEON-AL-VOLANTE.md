@@ -92,9 +92,9 @@ Empiezas con dos guacamayas. Una cebadina vale dos guacamayas. Los cobros usan p
 
 | Trabajo | Cómo empezar | Pago al completar |
 |---|---|---|
-| Luz naranja del Templo Expiatorio | Pulsa A o Enter en Madero y cruza la luz de la Central de Autobuses en 45 s | 1 cebadina |
-| Luz naranja de la Fuente de los Leones | Cruza bajo el Puente del Milenio en 129 s (2 min 9 s). | 2 cebadinas |
-| Luz naranja del Ovni | Pulsa A o Enter al sur de la glorieta y cruza la luz frente a Altacia en 90 s | 1 cebadina |
+| Luz naranja del Templo Expiatorio | Pulsa A o Enter en Madero y cruza la luz de la Central de Autobuses en 75 s | 1 cebadina |
+| Luz naranja de la Fuente de los Leones | Cruza bajo el Puente del Milenio en 159 s (2 min 39 s). | 2 cebadinas |
+| Luz naranja del Ovni | Pulsa A o Enter al sur de la glorieta y cruza la luz frente a Altacia en 120 s | 1 cebadina |
 | Encargo verde | Recoge un paquete o mensaje y llévalo a la siguiente señal | 1 guacamaya |
 | Encargo morado | Transporta mercancía ilícita. Si una patrulla observa la recogida o entrega, se activa un delito | 3 guacamayas |
 | Pasaje | Espera cerca de la Central de Autobuses por debajo de 12 km/h durante dos horas del juego | 2 cebadinas |
