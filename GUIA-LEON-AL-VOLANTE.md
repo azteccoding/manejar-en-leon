@@ -61,7 +61,7 @@ La dirección se adapta automáticamente a la velocidad. A baja velocidad permit
 
 El stick derecho usa una respuesta lineal con una tasa de giro de 24 por segundo. A fondo, el ángulo puede aumentar hasta un 65 % sobre el normal de esa velocidad. La zona muerta de los sticks es del 14 %.
 
-**Fuera del camino**, si entras a más de **20 km/h**, el auto pierde velocidad de forma progresiva. La reducción es mayor al principio y se suaviza al acercarte al límite. Desde 100 km/h tarda unos 4 segundos en línea recta sin frenar. Se aplica en ambos autos, incluso en reversa o derrapando. En cuanto vuelve a detectarse una vía puedes acelerar de nuevo. Una terracería registrada como vía puede seguir contando como camino.
+**Fuera del camino**, el límite general es de **20 km/h**. Sube a **55 km/h** en la Plaza Expiatorio, el centro (Plaza Principal y Plaza Fundadores), los estacionamientos de Altacia y Vía Alta y la Feria de León (explanada y juegos). Si superas el límite al entrar, el auto pierde velocidad de forma progresiva. La reducción es mayor al principio y se suaviza al acercarte al límite. Para bajar de 100 a 20 km/h tarda unos 4 segundos en línea recta sin frenar. Se aplica en ambos autos, incluso en reversa o derrapando. En cuanto vuelve a detectarse una vía puedes acelerar de nuevo. Una terracería registrada como vía puede seguir contando como camino.
 
 El límite usa la velocidad horizontal total. El tablero muestra la componente longitudinal, así que durante un derrape puede marcar menos. El freno de mano reduce el agarre lateral y aumenta el giro cuando llevas suficiente velocidad.
 

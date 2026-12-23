@@ -5,6 +5,21 @@
 const MAT_VC = new THREE.MeshLambertMaterial({ vertexColors: true });
 const MAT_VC2 = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
 const ZONAS = [];   // {n, sub, x, z, r}
+// Rectángulos definidos en el mismo marco local que el piso de cada recinto.
+const zonas55 = [];
+function zona55(x0, z0, x1, z1) {
+  const [x, z] = mW((x0 + x1) / 2, (z0 + z1) / 2);
+  zonas55.push({ x, z, hx: Math.abs(x1 - x0) / 2, hz: Math.abs(z1 - z0) / 2,
+    c: MARCO.on ? MARCO.c : 1, s: MARCO.on ? MARCO.s : 0 });
+}
+function enZona55(x, z) {
+  for (const r of zonas55) {
+    const dx = x - r.x, dz = z - r.z;
+    if (Math.abs(dx * r.c - dz * r.s) <= r.hx && Math.abs(dx * r.s + dz * r.c) <= r.hz) return true;
+  }
+  return false;
+}
+
 const LUGARES = {}; // puntos de inicio / "ir a"
 const ANIMA = [];   // funciones (dt,t) de cosas que se mueven (rueda de la fortuna, agua…)
 const ESTACIONES = []; // paradas del Optibús {s}
@@ -712,6 +727,7 @@ function plazaPrincipal() {
   // Cantera continua, sin barda ni colisión perimetral.
   const piso = new Geo(); piso.quad([-35, .22, 44], [35, .22, 44], [35, .22, -44], [-35, .22, -44], [0, 0, 17.5, 0, 17.5, 22, 0, 22]);   // la plaza real mide unos 70 m de norte a sur y 104 de oriente a poniente
   scene.add(piso.malla(new THREE.MeshLambertMaterial({ map: tex('piso-plaza-principal', () => TX.cantera().image) }), 'plaza'));
+  zona55(-35, -44, 35, 44);
   jardinPrincipal();
   const f = DEC.vc;
   // ---- Palacio Municipal (al poniente, mira al jardín) ----
@@ -1008,6 +1024,8 @@ function lopezMateos() {
       letrero('liverpool', 28, 5, 232, 16, 3.2, 0, { fondo: '#ffffff', color: '#e10098', borde: false, fuente: 'Arial, sans-serif' }, false);
       colAgrega({ x: 212, z: -70, hx: 40, hz: 65, a: 0 });
       // estacionamiento enorme entre el centro comercial y López Mateos: filas de cajones con camellones y arbolitos
+      zona55(-250, 34, 250, 182);
+      zona55(-262.5, 34, -249.6, 199);
       LOTE.m = { x: q.x, z: q.z, ang: q.ang };
       for (let z = 40; z < 182; z += 24) { estacionamiento(-250, z, 250, z + 16, LOTE); if (z + 20 < 182) { g.caja(0, 0, z + 20, 480, .25, 3, 0, col3('#b9b4a6')); for (let x = -230; x <= 230; x += 46) ARBOLES.push([x, z + 20, 4.5, 2, '#5f9a45', 0]); } }
       // acceso poniente con casetas y PLUMAS (Jorge 10-dic): carril de entrada (x≈-252.6) y de salida (x≈-259.4) entre el estacionamiento y López Mateos;
@@ -1039,7 +1057,10 @@ function lopezMateos() {
   for (const [x, h] of [[4360, 62], [4580, 48]]) edificio(x, 800, 34, 30, h, 0, 'vidrio');
   g.caja(4470, 0, 943, 50, 22, 6, 0, col3('#2d2f33'));
   letrero('VÍA ALTA', 30, 5.5, 4470, 17, 946.2, 0, { fondo: '#2d2f33', color: '#ffffff', borde: false }, false);
-  estacionamiento(4320, 946, 4440, 975, 0); estacionamiento(4500, 946, 4630, 975, 0);
+  for (const [x0, x1] of [[4320, 4440], [4500, 4630]]) {
+    zona55(x0, 946, x1, 975);
+    estacionamiento(x0, 946, x1, 975, 0);
+  }
   planoArte('via-alta-entrada', 45, 30, 4470, 15, 946.4, 0);
   });
   // ---- letreros elevados (señalamiento verde) ----
@@ -1224,6 +1245,8 @@ function poliforum(x, z, f = 1, o = {}) {   // f = -1: la fachada principal mira
 function feria(L) {
   const g = DEC.vc, [xe, ze0] = L.entrada, ze = Math.max(30, ze0 - 12), [xj, zj] = L.juegos;
   const xA = L.bares[0] - 55, xB = xe + 66, zF = L.palenque[1] + 96, zJ0 = zj - 52, zJ1 = zj + 62, xJ0 = xj - 62;   // explanada principal [xA..xB] × [24..zF] y área de juegos [xJ0..xA] × [zJ0..zJ1]
+  zona55(xA, 24, xB, zF);
+  zona55(xJ0, zJ0, xA, zJ1);
   reserva(xA - 2, 22, xB + 2, zF + 2); reserva(xJ0 - 2, zJ0 - 2, xA, zJ1 + 2);
   const piso = new Geo();
   piso.quad([xA, .03, zF], [xB, .03, zF], [xB, .03, 24], [xA, .03, 24], [0, 0, (xB - xA) / 16, 0, (xB - xA) / 16, (zF - 24) / 16, 0, (zF - 24) / 16]);

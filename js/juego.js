@@ -318,10 +318,10 @@ function choqueCaja(p, r, o) { // o: {x,z,hx,hz,c,s}
   const nx = nlx * o.c + nlz * o.s, nz = -nlx * o.s + nlz * o.c; p.x += nx * pen; p.z += nz * pen; return { nx, nz, pen };
 }
 let sacude = 0;
-const LIMITE_FUERA_KMH = 20;
+const LIMITE_FUERA_KMH = 20, LIMITE_RECINTO_KMH = 55;
 // El exceso de velocidad cae con una curva cuadrática. Desde 100 km/h tarda unos 4 s.
-function limiteFueraDelCamino(rapidez, dt) {
-  const base = LIMITE_FUERA_KMH / 3.6;
+function limiteFueraDelCamino(rapidez, dt, recinto) {
+  const base = (recinto ? LIMITE_RECINTO_KMH : LIMITE_FUERA_KMH) / 3.6;
   const exceso = Math.max(0, rapidez - base);
   return base + Math.max(0, Math.sqrt(exceso) - 1.2 * dt) ** 2;
 }
@@ -336,9 +336,11 @@ function fisica(dt) {
   // superficie
   const sup = superficie(JUG.x, JUG.z, JUG.y); JUG.sup = sup;
   // Un solo límite por paso, antes del motor. Los frenos pueden reducir más la velocidad.
-  const limiteFuera = sup ? Infinity : limiteFueraDelCamino(Math.hypot(vF, vR), dt);
+  const recinto = !sup && enZona55(JUG.x, JUG.z);
+  const limiteFuera = sup ? Infinity : limiteFueraDelCamino(Math.hypot(vF, vR), dt, recinto);
   let agarre = 1, arrastre = 0;
   if (sup) { JUG.ultimo = sup; if (sup.d > sup.c.medioAsf) { agarre = .9; arrastre = .4; } }
+  else if (recinto) { agarre = .9; arrastre = .4; }
   else { agarre = .55; arrastre = 2.2; }
   // motor y frenos
   const fr = ENT.freno, T = TRANS; let a = ENT.acel;

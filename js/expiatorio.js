@@ -240,6 +240,7 @@ function expiatorio() {
 function plazaExpiatorio() {
   const g = DEC.vc, x0 = 8.2, x1 = 80, z0 = EXP.zZar + 13, z1 = EXP.z - 22, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
   const CAN = col3('#bdb7ab'), CAN2 = col3('#8f887b'), OSC = col3('#6f695e'), HIE = col3('#23262a'), MADE = col3('#6b4a2b'), VER = col3('#4f7f3a');
+  zona55(x0, z0, x1, z1);
   reserva(x0 - .5, z0 - .5, x1 + .5, z1 + 1.5);
   // piso: adoquín de cantera gris (textura que se repite) y, encima, cenefas en retícula
   const tp = new THREE.CanvasTexture(lienzo(256, 256, (x, w, h) => {

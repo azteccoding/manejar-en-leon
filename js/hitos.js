@@ -71,6 +71,7 @@ function chorrosLeones(x, z, Y0) {
 // ---------- Plaza Fundadores con la Fuente de los Leones ----------
 function plazaFundadores(x, z, m = 42) {   // m = medio lado de la plaza (la real mide unos 62 × 69 m)
   const g = DEC.vc, a = m - 12;
+  zona55(x - m, z - m, x + m, z + m);
   reserva(x - m - 3, z - m - 3, x + m + 3, z + m + 3);
   const piso = new Geo(); piso.quad([x - m, .2, z + m], [x + m, .2, z + m], [x + m, .2, z - m], [x - m, .2, z - m], [0, 0, m / 2, 0, m / 2, m / 2, 0, m / 2]);
   scene.add(piso.malla(new THREE.MeshLambertMaterial({ map: tex('piso-plaza-principal', () => TX.cantera().image) }), 'plaza-fundadores'));
