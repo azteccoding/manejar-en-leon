@@ -9,7 +9,7 @@ const CAM_NOMBRES = ['Persecución', 'Lejana', 'Cofre'];
 const TRANS = { modo: localStorage.getItem('leon-trans') || 'auto', sel: 'N', previa: 'D', rbT: 0, rbBajo: false, danios: 0, ahogado: 0, ltAntes: false };
 // Dirección automática. Umbrales y semianchos de transición en km/h.
 const DIRECCION = {
-  volantazo: { giro: 27, anguloExtra: .65 }, // Stick derecho: respuesta en 1/s y aumento máximo de ángulo
+  volantazo: { giro: 27, anguloExtra: .65, giroDoble: 40, curvaExtra: .55 }, // Stick derecho: respuesta en 1/s y aumento máximo de ángulo
   ciudad: 24, carretera: 170, bandaCiudad: 10, bandaCarretera: 20,
   filtro: .12, // segundos para filtrar la velocidad
   angulo: .54, // radianes en parado
@@ -33,15 +33,19 @@ function direccion(vel, dt) {
   const valor = k => lerp(lerp(d.rapido[k], d.suave[k], a), d.muySuave[k], b);
   const entrada = clamp(ENT.giro, -1, 1);
   const meta = ENT.volantazo ? entrada : Math.sign(entrada) * Math.pow(Math.abs(entrada), valor('curva'));
-  const tasa = ENT.volantazo ? d.volantazo.giro :
+  const respuesta = ENT.doble ? d.volantazo.giroDoble : d.volantazo.giro;
+  const tasa = ENT.volantazo ? respuesta :
     entrada === 0 ? valor('retorno') : valor('giro');
   JUG.steer = lerp(JUG.steer, meta, -Math.expm1(-tasa * dt));
   // Modelo bicicleta: a lateral = v² tan(ángulo) / batalla. Saturación gradual.
   const v = volante.kmh / 3.6;
   const maxAng = Math.atan(1 / (1 / Math.tan(d.angulo) + v * v / (BATALLA * d.lateral)));
   // El giro extra entra y sale gradualmente, incluso al pulsar R3 en plena curva.
-  volante.extra = lerp(volante.extra ?? 0, ENT.volantazo ? Math.abs(entrada) : 0, -Math.expm1(-d.volantazo.giro * dt));
+  volante.extra = lerp(volante.extra ?? 0, ENT.volantazo ? Math.abs(entrada) : 0, -Math.expm1(-respuesta * dt));
   volante.angulo = JUG.steer * maxAng * valor('sensibilidad') * (1 + volante.extra * d.volantazo.anguloExtra);
+  // En el modelo bicicleta la curvatura es proporcional a la tangente del ángulo.
+  volante.doble = lerp(volante.doble ?? 0, ENT.doble ? 1 : 0, -Math.expm1(-respuesta * dt));
+  volante.angulo = Math.atan(Math.tan(volante.angulo) * (1 + volante.doble * d.volantazo.curvaExtra));
   return volante.angulo;
 }
 let pausa = true, enJuego = false, sonidoOn = localStorage.getItem('leon-sonido') !== '0';
@@ -127,6 +131,7 @@ let padPrev = [];
 let vistaR3 = false, esperarCentroR3 = false;
 const ENT = { acel: 0, freno: 0, reversa: 0, giro: 0, mano: false, claxon: false, atras: false, mx: 0, my: 0 };
 function leeEntrada() {
+  ENT.doble = false;
   ENT.volantazo = false;
   const p = leePad(); const b = i => !!(p && p.buttons[i] && p.buttons[i].pressed);
   const bv = i => p && p.buttons[i] ? p.buttons[i].value : 0;
@@ -151,7 +156,8 @@ function leeEntrada() {
     if (!vistaR3 && !mapa) {
       if (!esperarCentroR3 && mx !== 0) {
         // Ambos sticks ya pasaron la zona muerta. Si coinciden, pedir todo el giro.
-        giro = giro * mx > 0 ? Math.sign(mx) : mx;
+        ENT.doble = giro * mx > 0;
+        giro = ENT.doble ? Math.sign(mx) : mx;
         ENT.volantazo = true;
       }
       mx = my = 0;
@@ -161,8 +167,8 @@ function leeEntrada() {
   if (k('KeyW') || k('ArrowUp')) acel = 1;
   ENT.acelCruda = acel;
   if (k('KeyS') || k('ArrowDown')) freno = 1;
-  if (k('KeyA') || k('ArrowLeft')) { giro = -1; ENT.volantazo = false; }
-  if (k('KeyD') || k('ArrowRight')) { giro = 1; ENT.volantazo = false; }
+  if (k('KeyA') || k('ArrowLeft')) { giro = -1; ENT.doble = ENT.volantazo = false; }
+  if (k('KeyD') || k('ArrowRight')) { giro = 1; ENT.doble = ENT.volantazo = false; }
   if (k('KeyQ')) mx = -1; if (k('KeyE')) mx = 1;
   // L3: acelerador fijo (se suelta con freno, freno de mano o L3 otra vez)
   if (TRANS.crucero > 0) { if (freno > .1 || b(1) || k('Space')) { TRANS.crucero = 0; aviso('Acelerador libre'); } else acel = Math.max(acel, TRANS.crucero); }
@@ -292,7 +298,7 @@ document.addEventListener('click', e => {
 
 // ---------- Colocar el auto ----------
 function colocaEn(c, s, off, dir) {
-  volante.extra = 0;
+  volante.doble = volante.extra = 0;
   Object.assign(volante, { kmh: null, angulo: 0 });
   const p = c.en(s, off, {});
   JUG.x = p.x; JUG.z = p.z; JUG.y = JUG.yPiso = p.y; JUG.vx = JUG.vz = 0; JUG.yaw = 0; JUG.steer = 0;
@@ -336,11 +342,13 @@ function fisica(dt) {
   // superficie
   const sup = superficie(JUG.x, JUG.z, JUG.y); JUG.sup = sup;
   // Un solo límite por paso, antes del motor. Los frenos pueden reducir más la velocidad.
-  const recinto = !sup && enZona55(JUG.x, JUG.z);
-  const limiteFuera = sup ? Infinity : limiteFueraDelCamino(Math.hypot(vF, vR), dt, recinto);
+  JUG.banqueta = !sup && banquetaExtra(JUG.x, JUG.z);
+  const enCamino = sup || JUG.banqueta;
+  const recinto = !enCamino && enZona55(JUG.x, JUG.z);
+  const limiteFuera = enCamino ? Infinity : limiteFueraDelCamino(Math.hypot(vF, vR), dt, recinto);
   let agarre = 1, arrastre = 0;
   if (sup) { JUG.ultimo = sup; if (sup.d > sup.c.medioAsf) { agarre = .9; arrastre = .4; } }
-  else if (recinto) { agarre = .9; arrastre = .4; }
+  else if (JUG.banqueta || recinto) { agarre = .9; arrastre = .4; }
   else { agarre = .55; arrastre = 2.2; }
   // motor y frenos
   const fr = ENT.freno, T = TRANS; let a = ENT.acel;
@@ -369,7 +377,7 @@ function fisica(dt) {
   vF -= sgn * Math.min(Math.abs(vF), (.3 + arrastre + .00035 * vF * vF + (a === 0 && fr === 0 ? .7 : 0)) * dt);
   // dirección
   // Mismo criterio que el tablero. Conserva el sentido del movimiento al derrapar o retroceder.
-  if (!sup) {
+  if (!enCamino) {
     const factor = factorFueraDelCamino(vF, vR, limiteFuera);
     vF *= factor; vR *= factor;
   }
@@ -427,7 +435,7 @@ function fisica(dt) {
           if (v.dormido) _despierta(v);   // auto estacionado: deja de ser instancia quieta y se vuelve un auto de verdad ANTES del golpe (Jorge 10-dic)
           JUG.vx -= c.nx * vn * 1.02; JUG.vz -= c.nz * vn * 1.02; JUG.vx *= .92; JUG.vz *= .92; golpe(Math.abs(vn)); poliChoque(v, Math.abs(vn));   // casi sin rebote
           const f = Math.abs(vn); v.salud = Math.max(0, (v.salud ?? 100) - Math.max(0, f - 2.5) * 4.5);
-          const umbral = v.tipo === 'optibus' ? 1e9 : v.tipo === 'camion' ? 17 : v.tipo === 'narco' ? 13.5 : ['lujo', 'trabajo'].includes(v.tipo) ? 11.5 : 9;   // camionetas de narcos: más difíciles de volcar (Jorge 10-dic)
+          const umbral = v.poli ? (v.tipo === 'patrulla' ? 16 : 24) : v.tipo === 'optibus' ? 1e9 : v.tipo === 'camion' ? 17 : v.tipo === 'narco' ? 13.5 : ['lujo', 'trabajo'].includes(v.tipo) ? 11.5 : 9;   // camionetas de narcos: más difíciles de volcar (Jorge 10-dic)
           if (!v.volc && f >= umbral) { volcarAuto(v, -c.nx, -c.nz, f); if (v.tipo === 'narco') botinNarco(v); }
           else if (v.volc) { v.volc.vx -= c.nx * f * .3; v.volc.vz -= c.nz * f * .3; }
           else if (v.embiste > 0) { // te avienta para pasar: empujón hacia el lado donde estás
@@ -444,7 +452,7 @@ function fisica(dt) {
   JUG.x = clamp(JUG.x, -1450, oX(7750)); JUG.z = clamp(JUG.z, -1350, oZ(1450));
   // velocidad, marchas y rpm (para el tablero y el sonido)
   // Los choques pueden volver a impulsar el auto.
-  if (!sup) {
+  if (!enCamino) {
     const factor = factorFueraDelCamino(JUG.vx, JUG.vz, limiteFuera);
     JUG.vx *= factor; JUG.vz *= factor;
   }
@@ -546,7 +554,7 @@ function hud(dt) {
   x.fillStyle = '#fff'; x.font = 'bold 40px Segoe UI, Arial'; x.fillText(Math.round(JUG.kmh), cx, cy + 12);
   x.font = '13px Arial'; x.fillText('km/h', cx, cy + 30); x.font = 'bold 18px Arial'; x.fillStyle = '#ffd166'; x.fillText(JUG.marcha, cx, cy + 58);
   // calle actual
-  const nom = JUG.sup ? (JUG.sup.c.nombreEn ? JUG.sup.c.nombreEn(JUG.x, JUG.z, JUG.sup.s) : JUG.sup.c.nombre) : 'Fuera del camino';
+  const nom = JUG.sup ? (JUG.sup.c.nombreEn ? JUG.sup.c.nombreEn(JUG.x, JUG.z, JUG.sup.s) : JUG.sup.c.nombre) : JUG.banqueta || 'Fuera del camino';
   const ce = $('#calle'); if (ce.textContent !== nom) ce.textContent = nom;
   // zona
   let zn = null, best = 1e9;
