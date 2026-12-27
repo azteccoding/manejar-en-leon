@@ -6,6 +6,19 @@ const MAT_VC = new THREE.MeshLambertMaterial({ vertexColors: true });
 const MAT_VC2 = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
 const ZONAS = [];   // {n, sub, x, z, r}
 // Rectángulos definidos en el mismo marco local que el piso de cada recinto.
+// Banquetas modeladas por separado de los perfiles de calle.
+const banquetasExtra = [];
+function registraBanqueta(x, z, ancho, largo, ang, nombre) {
+  banquetasExtra.push({ x, z, hx: ancho / 2, hz: largo / 2, c: Math.cos(ang), s: Math.sin(ang), nombre });
+}
+function banquetaExtra(x, z) {
+  for (const r of banquetasExtra) {
+    const dx = x - r.x, dz = z - r.z;
+    if (Math.abs(dx * r.c - dz * r.s) <= r.hx && Math.abs(dx * r.s + dz * r.c) <= r.hz) return r.nombre;
+  }
+  return null;
+}
+
 const zonas55 = [];
 function zona55(x0, z0, x1, z1) {
   const [x, z] = mW((x0 + x1) / 2, (z0 + z1) / 2);
@@ -377,7 +390,7 @@ function marcoFundadores(cx, cz, ang, m) {
       { const q = Q(0, d / 2 - P4 / 2); TECHOS.caja(q[0], .02, q[1], w, .06, P4, ba, PISO, null, false); TECHOS.caja(q[0], 4.45, q[1], w - .2, .1, P4 - .2, ba, col3('#efe6d8'), null, false); }   // piso y plafón del portal
       for (let i = 0; i < 3; i++) { const q = Q(-w / 2 + 2 + i * 4, -P4 / 2 + (d - P4) / 2 + .05); TECHOS.caja(q[0], 0, q[1], 1.6, 3, .1, ba, col3('#4a3018'), null, false); }   // puertas al fondo del portal
       { const q = Q(0, d / 2 - .25); TECHOS.caja(q[0], 4.55, q[1], w + .1, .22, .6, ba, CAN, null, false); }
-      { const q = Q(0, d / 2 + 1.9); TECHOS.caja(q[0], .02, q[1], w + .6, .2, 3.8, ba, PISO, null, false); }   // banqueta de cantera hasta la plaza
+      { const q = Q(0, d / 2 + 1.9); registraBanqueta(q[0], q[1], w + .6, 3.8, ba, 'Plaza Fundadores'); TECHOS.caja(q[0], .02, q[1], w + .6, .2, 3.8, ba, PISO, null, false); }   // banqueta de cantera hasta la plaza
       decoColonial(X, Z, w, d, h, ba, t, true, true);
       colAgrega({ x: X, z: Z - 0, hx: w / 2, hz: d / 2, a: ba });
     }
@@ -1410,7 +1423,7 @@ function canaveral() {
     });
     // milpa al sur: surcos de maíz
     // banquetas de los dos lados (la milpa llega casi hasta la calle; Jorge)
-    for (const d of [5.6, -5.6]) { const q = at(tm, d); g.caja(q[0], 0, q[1], 2.2, .18, largo + 20, angU, col3('#cfc8b8')); }
+    for (const d of [5.6, -5.6]) { const q = at(tm, d); registraBanqueta(q[0], q[1], 2.2, largo + 20, angU, 'Camino a Pirules'); g.caja(q[0], 0, q[1], 2.2, .18, largo + 20, angU, col3('#cfc8b8')); }
     const m = at(tm, -39); conMarco(m[0], m[1], angU, () => {   // local +z = a lo largo de Pirules; de 7 a 71 m de la calle
       reserva(-32, -largo / 2 + 4, 32, largo / 2 - 4);
       DEC.vc2.quad([-32, .04, largo / 2 - 4], [32, .04, largo / 2 - 4], [32, .04, -largo / 2 + 4], [-32, .04, -largo / 2 + 4], undefined, col3('#7a5f3e'));

@@ -272,7 +272,7 @@ function actualizaPolicia(dt) {
           if (r && _apareceCerca(r, 220, 360, false)) { if (r.carril && r.carril.coches) { const i = r.carril.coches.indexOf(r); if (i >= 0) r.carril.coches.splice(i, 1); } r.poli.estado = 'ronda'; persigue(r); aviso('📻 Radio: "Unidad ' + r.poli.unidad + ' se suma a la persecución"'); }
         }
         if ((POLI.tBloqueo -= dt) <= 0) POLI.tBloqueo = _ponBloqueo() ? 45 : 6;
-        if ((POLI.tRadio -= dt) <= 0) { POLI.tRadio = 30; const calle = JUG.sup ? JUG.sup.c.nombre : 'fuera del camino'; aviso('📻 Radio: "Central a unidades: sujeto en ' + AUTO.nombre + ' sobre ' + calle + '. ¡Apoyen!"'); }
+        if ((POLI.tRadio -= dt) <= 0) { POLI.tRadio = 30; const calle = JUG.sup ? JUG.sup.c.nombre : JUG.banqueta || 'fuera del camino'; aviso('📻 Radio: "Central a unidades: sujeto en ' + AUTO.nombre + ' sobre ' + calle + '. ¡Apoyen!"'); }
       }
     }
   }

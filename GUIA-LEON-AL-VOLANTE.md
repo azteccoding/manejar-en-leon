@@ -38,7 +38,7 @@ León al Volante es un juego de conducción 3D ambientado en León, Guanajuato. 
 | Ampliar o reducir minimapa | Cruceta → o ← | + o − |
 | Pausa y guía | Start / Menu | F10, P o Esc |
 
-Con el mapa grande abierto, el stick derecho o las flechas desplazan el mapa. La cruceta horizontal cambia el zoom. En conducción, cada clic en R3 alterna entre vista y volantazo. Si sales de la vista con el stick inclinado, céntralo antes del siguiente volantazo. En modo volantazo, si ambos sticks salen de su zona muerta hacia el mismo lado, se pide el giro máximo. Si apuntan en sentidos opuestos, manda el derecho. En modo vista el derecho solo mueve la cámara. Las teclas de dirección tienen prioridad sobre ambos.
+Con el mapa grande abierto, el stick derecho o las flechas desplazan el mapa. La cruceta horizontal cambia el zoom. En conducción, cada clic en R3 alterna entre vista y volantazo. Si sales de la vista con el stick inclinado, céntralo antes del siguiente volantazo. En modo volantazo, si ambos sticks salen de su zona muerta hacia el mismo lado, el giro entra más rápido y alcanza un 55 % más de curvatura que con el stick derecho a fondo. Si apuntan en sentidos opuestos, manda el derecho. En modo vista el derecho solo mueve la cámara. Las teclas de dirección tienen prioridad sobre ambos.
 
 El acelerador fijo mantiene la posición del acelerador. La velocidad puede variar. Para cancelarlo, frena, usa el freno de mano o vuelve a pulsar L3 o K.
 
@@ -60,6 +60,8 @@ En automático, desde D pulsa dos veces ↓ para pasar por N y llegar a R. En re
 La dirección se adapta automáticamente a la velocidad. A baja velocidad permite giros amplios para estacionar. Al pasar por 24 y 170 km/h, la respuesta se ajusta gradualmente para facilitar las correcciones en carretera. El stick derecho permite dar un volantazo sin cambiar la configuración.
 
 El stick derecho usa una respuesta lineal con una tasa de giro de 24 por segundo. A fondo, el ángulo puede aumentar hasta un 65 % sobre el normal de esa velocidad. La zona muerta de los sticks es del 14 %.
+
+Las banquetas cuentan como camino y conservan su resistencia adicional.
 
 **Fuera del camino**, el límite general es de **20 km/h**. Sube a **55 km/h** en la Plaza Expiatorio, el centro (Plaza Principal y Plaza Fundadores), los estacionamientos de Altacia y Vía Alta y la Feria de León (explanada y juegos). Si superas el límite al entrar, el auto pierde velocidad de forma progresiva. La reducción es mayor al principio y se suaviza al acercarte al límite. Para bajar de 100 a 20 km/h tarda unos 4 segundos en línea recta sin frenar. Se aplica en ambos autos, incluso en reversa o derrapando. En cuanto vuelve a detectarse una vía puedes acelerar de nuevo. Una terracería registrada como vía puede seguir contando como camino.
 
